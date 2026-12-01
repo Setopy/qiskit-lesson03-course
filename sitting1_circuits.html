@@ -1,0 +1,1567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum Circuits</title>
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] } };
+</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js"></script>
+<style>
+  :root {
+    --bg: #fbfaf7; --panel: #f1efe9; --ink: #1c1d21; --muted: #5d6068; --rule: #d9d5cc;
+    --keep: #0f766e; --keep-soft: #d5efeb;      /* teal: outcome 0 / kept part / Π0 */
+    --other: #b45309; --other-soft: #f8e5cf;    /* amber: outcome 1 / Π1 */
+    --gate: #2557c7; --gate-soft: #e3eafb;      /* blue: gates and given state */
+    --faint: #b8b4aa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16171a; --panel: #212328; --ink: #e8e6e1; --muted: #a2a5ad; --rule: #383a41;
+      --keep: #4fd1c0; --keep-soft: #173a37; --other: #f3a65a; --other-soft: #3e2a17;
+      --gate: #8eaefc; --gate-soft: #1f2a45; --faint: #5b5e66;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16171a; --panel: #212328; --ink: #e8e6e1; --muted: #a2a5ad; --rule: #383a41;
+    --keep: #4fd1c0; --keep-soft: #173a37; --other: #f3a65a; --other-soft: #3e2a17;
+    --gate: #8eaefc; --gate-soft: #1f2a45; --faint: #5b5e66;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 17px/1.65 Georgia, "Iowan Old Style", "Times New Roman", serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font: 600 1.9rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0 0 6px; }
+  h2 { font: 600 1.35rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 44px 0 10px;
+       padding-top: 14px; border-top: 1px solid var(--rule); }
+  h3 { font: 600 1.08rem/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 26px 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  p, li { overflow-wrap: anywhere; }
+  code { font: 0.9em ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--panel);
+         padding: 1px 4px; border-radius: 4px; }
+  .box { background: var(--panel); border-left: 4px solid var(--gate); padding: 10px 14px; margin: 16px 0;
+         border-radius: 0 6px 6px 0; }
+  .box.keep { border-left-color: var(--keep); }
+  .box.other { border-left-color: var(--other); }
+  .takeaway { font-style: italic; }
+  .math-scroll { overflow-x: auto; overflow-y: hidden; }
+  figure { margin: 20px 0; }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { color: var(--muted); font-size: 0.92rem; margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { border-bottom: 1px solid var(--rule); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .tbl { overflow-x: auto; }
+  details { background: var(--panel); border-radius: 6px; padding: 10px 14px; margin-top: 14px; }
+  summary { cursor: pointer; font: 600 1rem system-ui, -apple-system, sans-serif; }
+  ol.steps li, ul li { margin: 4px 0; }
+  /* SVG classes: colours come from the tokens above */
+  .s-ink { fill: var(--ink); } .s-muted { fill: var(--muted); }
+  .s-keep { fill: var(--keep); } .s-other { fill: var(--other); } .s-gate { fill: var(--gate); }
+  .f-bg { fill: var(--bg); } .f-panel { fill: var(--panel); }
+  .f-keep-soft { fill: var(--keep-soft); } .f-other-soft { fill: var(--other-soft); } .f-gate-soft { fill: var(--gate-soft); }
+  .l-ink { stroke: var(--ink); fill: none; } .l-faint { stroke: var(--faint); fill: none; }
+  .l-keep { stroke: var(--keep); fill: none; } .l-other { stroke: var(--other); fill: none; }
+  .l-gate { stroke: var(--gate); fill: none; } .l-muted { stroke: var(--muted); fill: none; }
+  .t { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .ts { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+  /* ---------- paced steps ---------- */
+  section.step { margin-top: 44px; padding-top: 10px; border-top: 2px solid var(--rule); }
+  section.step > h2 { border-top: 0; margin-top: 4px; padding-top: 0; }
+  .part { font: 600 0.78rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.06em;
+          text-transform: uppercase; color: var(--muted); margin: 28px 0 4px; }
+  .progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+              font: 600 0.9rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+  .dots { display: none; flex-wrap: wrap; gap: 2px; }
+  .dot { width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer;
+         display: inline-flex; align-items: center; justify-content: center; }
+  .dot::before { content: ""; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box;
+                 border: 2px solid var(--faint); background: transparent; }
+  .dot.final::before { border-radius: 3px; }
+  .dot.is-open::before { border-color: var(--keep); background: var(--keep-soft); }
+  .dot.is-here::before { border-color: var(--keep); background: var(--keep); }
+  .dot:disabled { cursor: default; }
+  .dot:focus-visible { outline: 2px solid var(--gate); outline-offset: 1px; border-radius: 4px; }
+  .checkpoint { background: var(--panel); border: 1px solid var(--rule); border-left: 4px solid var(--other);
+                border-radius: 0 8px 8px 0; padding: 4px 16px 14px; margin: 30px 0 10px; }
+  .checkpoint > h3 { margin-top: 14px; }
+  .checkpoint details { background: var(--bg); }
+  .cp-controls { display: none; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px;
+                 font: 0.95rem system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .cp-controls label { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .cp-input { width: 9.5em; font: 1rem ui-monospace, "SF Mono", Menlo, Consolas, monospace; padding: 5px 8px;
+              background: var(--bg); color: var(--ink); border: 1px solid var(--faint); border-radius: 6px; }
+  .btn { font: 600 0.92rem system-ui, -apple-system, "Segoe UI", sans-serif; padding: 6px 12px; border-radius: 6px;
+         border: 1px solid var(--gate); background: var(--gate-soft); color: var(--ink); cursor: pointer; }
+  .btn.quiet { background: transparent; border-color: var(--faint); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn:focus-visible, .cp-input:focus-visible { outline: 2px solid var(--gate); outline-offset: 1px; }
+  .cp-feedback { min-height: 1.2em; margin: 6px 0 0; font: 0.95rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .cp-feedback.ok { color: var(--keep); } .cp-feedback.no { color: var(--other); }
+  .stepnav { display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+             margin: 22px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); }
+  .nav-status { flex: 1 1 200px; color: var(--muted); font: 0.9rem/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .paced-only { display: none; }
+  .paced .paced-only { display: block; }
+  .paced .dots { display: inline-flex; }
+  .paced .cp-controls, .paced .stepnav { display: flex; }
+  .paced section.step { display: none; border-top: 0; margin-top: 28px; }
+  .paced section.step.is-current { display: block; }
+</style>
+<style>mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}mjx-container:not([display="true"]){display:inline-block;vertical-align:middle}mjx-assistive-mml{max-width:100%!important}</style>
+<style>
+  .g-box { fill: var(--gate-soft); stroke: var(--gate); stroke-width: 2; }
+  .g-old { fill: var(--panel); stroke: var(--faint); stroke-width: 1.5; }
+  .g-bg { fill: var(--bg); stroke: var(--gate); stroke-width: 2; }
+  .wire { stroke: var(--ink); stroke-width: 1.6; fill: none; }
+  .wire-y { stroke: var(--keep); stroke-width: 2; fill: none; }
+  .wire-x { stroke: var(--other); stroke-width: 2; fill: none; }
+  .colab { font: 0.88rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted); margin: 0 0 10px; }
+</style>
+
+<style id="code-blocks">
+details.codeblock { margin: 18px 0 8px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+details.codeblock > summary { cursor: pointer; padding: 10px 14px; font: 600 0.92rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-tag { display: inline-block; font-size: 0.72rem; letter-spacing: .02em; padding: 2px 7px; border-radius: 6px; margin-right: 6px;
+  background: var(--gate-soft); color: var(--gate); }
+.code-note { margin: 0 14px 8px; font-size: 0.85rem; color: var(--muted); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-wrap { position: relative; margin: 0 10px 10px; }
+pre.hl { margin: 0; padding: 12px 14px; border-radius: 8px; overflow-x: auto; max-width: 100%;
+  font: 0.82rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #ffffff; border: 1px solid var(--rule); }
+pre.hl code { font: inherit; background: none; border: 0; padding: 0; }
+.copy-code { position: absolute; top: 6px; right: 6px; font: 0.75rem -apple-system, sans-serif; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; }
+details.code-out { margin: 0 10px 12px; }
+details.code-out > summary { cursor: pointer; font: 0.85rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--muted); padding: 4px 2px; }
+pre.out { margin: 6px 0; padding: 10px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto;
+  font: 0.8rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; border-radius: 0; }
+div.out-math { margin: 6px 0; padding: 4px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.hl .hll { background-color: #ffffcc }
+.hl { background: #f8f8f8; }
+.hl .c { color: #3D7B7B; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #008000; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #9C6500 } /* Comment.Preproc */
+.hl .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.hl .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #E40000 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #008400 } /* Generic.Inserted */
+.hl .go { color: #717171 } /* Generic.Output */
+.hl .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #008000 } /* Keyword.Pseudo */
+.hl .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #B00040 } /* Keyword.Type */
+.hl .m { color: #666 } /* Literal.Number */
+.hl .s { color: #BA2121 } /* Literal.String */
+.hl .na { color: #687822 } /* Name.Attribute */
+.hl .nb { color: #008000 } /* Name.Builtin */
+.hl .nc { color: #00F; font-weight: bold } /* Name.Class */
+.hl .no { color: #800 } /* Name.Constant */
+.hl .nd { color: #A2F } /* Name.Decorator */
+.hl .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.hl .nf { color: #00F } /* Name.Function */
+.hl .nl { color: #767600 } /* Name.Label */
+.hl .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #19177C } /* Name.Variable */
+.hl .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #666 } /* Literal.Number.Bin */
+.hl .mf { color: #666 } /* Literal.Number.Float */
+.hl .mh { color: #666 } /* Literal.Number.Hex */
+.hl .mi { color: #666 } /* Literal.Number.Integer */
+.hl .mo { color: #666 } /* Literal.Number.Oct */
+.hl .sa { color: #BA2121 } /* Literal.String.Affix */
+.hl .sb { color: #BA2121 } /* Literal.String.Backtick */
+.hl .sc { color: #BA2121 } /* Literal.String.Char */
+.hl .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.hl .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #BA2121 } /* Literal.String.Double */
+.hl .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.hl .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.hl .sx { color: #008000 } /* Literal.String.Other */
+.hl .sr { color: #A45A77 } /* Literal.String.Regex */
+.hl .s1 { color: #BA2121 } /* Literal.String.Single */
+.hl .ss { color: #19177C } /* Literal.String.Symbol */
+.hl .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #00F } /* Name.Function.Magic */
+.hl .vc { color: #19177C } /* Name.Variable.Class */
+.hl .vg { color: #19177C } /* Name.Variable.Global */
+.hl .vi { color: #19177C } /* Name.Variable.Instance */
+.hl .vm { color: #19177C } /* Name.Variable.Magic */
+.hl .il { color: #666 } /* Literal.Number.Integer.Long */
+.hl { background: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root:not([data-theme="light"]) .hl .hll { background-color: #49483e }
+:root:not([data-theme="light"]) .hl { background: #272822; color: #F8F8F2 }
+:root:not([data-theme="light"]) .hl .c { color: #959077 } /* Comment */
+:root:not([data-theme="light"]) .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root:not([data-theme="light"]) .hl .esc { color: #F8F8F2 } /* Escape */
+:root:not([data-theme="light"]) .hl .g { color: #F8F8F2 } /* Generic */
+:root:not([data-theme="light"]) .hl .k { color: #66D9EF } /* Keyword */
+:root:not([data-theme="light"]) .hl .l { color: #AE81FF } /* Literal */
+:root:not([data-theme="light"]) .hl .n { color: #F8F8F2 } /* Name */
+:root:not([data-theme="light"]) .hl .o { color: #FF4689 } /* Operator */
+:root:not([data-theme="light"]) .hl .x { color: #F8F8F2 } /* Other */
+:root:not([data-theme="light"]) .hl .p { color: #F8F8F2 } /* Punctuation */
+:root:not([data-theme="light"]) .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root:not([data-theme="light"]) .hl .cm { color: #959077 } /* Comment.Multiline */
+:root:not([data-theme="light"]) .hl .cp { color: #959077 } /* Comment.Preproc */
+:root:not([data-theme="light"]) .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root:not([data-theme="light"]) .hl .c1 { color: #959077 } /* Comment.Single */
+:root:not([data-theme="light"]) .hl .cs { color: #959077 } /* Comment.Special */
+:root:not([data-theme="light"]) .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root:not([data-theme="light"]) .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root:not([data-theme="light"]) .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme="light"]) .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root:not([data-theme="light"]) .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root:not([data-theme="light"]) .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root:not([data-theme="light"]) .hl .go { color: #66D9EF } /* Generic.Output */
+:root:not([data-theme="light"]) .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root:not([data-theme="light"]) .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme="light"]) .hl .gu { color: #959077 } /* Generic.Subheading */
+:root:not([data-theme="light"]) .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root:not([data-theme="light"]) .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root:not([data-theme="light"]) .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root:not([data-theme="light"]) .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root:not([data-theme="light"]) .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root:not([data-theme="light"]) .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root:not([data-theme="light"]) .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root:not([data-theme="light"]) .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root:not([data-theme="light"]) .hl .m { color: #AE81FF } /* Literal.Number */
+:root:not([data-theme="light"]) .hl .s { color: #E6DB74 } /* Literal.String */
+:root:not([data-theme="light"]) .hl .na { color: #A6E22E } /* Name.Attribute */
+:root:not([data-theme="light"]) .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root:not([data-theme="light"]) .hl .nc { color: #A6E22E } /* Name.Class */
+:root:not([data-theme="light"]) .hl .no { color: #66D9EF } /* Name.Constant */
+:root:not([data-theme="light"]) .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root:not([data-theme="light"]) .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root:not([data-theme="light"]) .hl .ne { color: #A6E22E } /* Name.Exception */
+:root:not([data-theme="light"]) .hl .nf { color: #A6E22E } /* Name.Function */
+:root:not([data-theme="light"]) .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root:not([data-theme="light"]) .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root:not([data-theme="light"]) .hl .nx { color: #A6E22E } /* Name.Other */
+:root:not([data-theme="light"]) .hl .py { color: #F8F8F2 } /* Name.Property */
+:root:not([data-theme="light"]) .hl .nt { color: #FF4689 } /* Name.Tag */
+:root:not([data-theme="light"]) .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root:not([data-theme="light"]) .hl .ow { color: #FF4689 } /* Operator.Word */
+:root:not([data-theme="light"]) .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root:not([data-theme="light"]) .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root:not([data-theme="light"]) .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root:not([data-theme="light"]) .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root:not([data-theme="light"]) .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root:not([data-theme="light"]) .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root:not([data-theme="light"]) .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root:not([data-theme="light"]) .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root:not([data-theme="light"]) .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root:not([data-theme="light"]) .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root:not([data-theme="light"]) .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root:not([data-theme="light"]) .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root:not([data-theme="light"]) .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root:not([data-theme="light"]) .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root:not([data-theme="light"]) .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root:not([data-theme="light"]) .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root:not([data-theme="light"]) .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root:not([data-theme="light"]) .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root:not([data-theme="light"]) .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root:not([data-theme="light"]) .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root:not([data-theme="light"]) .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root:not([data-theme="light"]) .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root:not([data-theme="light"]) .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root:not([data-theme="light"]) .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root:not([data-theme="light"]) .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root:not([data-theme="light"]) .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root:not([data-theme="light"]) .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+}
+:root[data-theme="dark"] pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root[data-theme="dark"] .hl .hll { background-color: #49483e }
+:root[data-theme="dark"] .hl { background: #272822; color: #F8F8F2 }
+:root[data-theme="dark"] .hl .c { color: #959077 } /* Comment */
+:root[data-theme="dark"] .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root[data-theme="dark"] .hl .esc { color: #F8F8F2 } /* Escape */
+:root[data-theme="dark"] .hl .g { color: #F8F8F2 } /* Generic */
+:root[data-theme="dark"] .hl .k { color: #66D9EF } /* Keyword */
+:root[data-theme="dark"] .hl .l { color: #AE81FF } /* Literal */
+:root[data-theme="dark"] .hl .n { color: #F8F8F2 } /* Name */
+:root[data-theme="dark"] .hl .o { color: #FF4689 } /* Operator */
+:root[data-theme="dark"] .hl .x { color: #F8F8F2 } /* Other */
+:root[data-theme="dark"] .hl .p { color: #F8F8F2 } /* Punctuation */
+:root[data-theme="dark"] .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root[data-theme="dark"] .hl .cm { color: #959077 } /* Comment.Multiline */
+:root[data-theme="dark"] .hl .cp { color: #959077 } /* Comment.Preproc */
+:root[data-theme="dark"] .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root[data-theme="dark"] .hl .c1 { color: #959077 } /* Comment.Single */
+:root[data-theme="dark"] .hl .cs { color: #959077 } /* Comment.Special */
+:root[data-theme="dark"] .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root[data-theme="dark"] .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root[data-theme="dark"] .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme="dark"] .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root[data-theme="dark"] .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root[data-theme="dark"] .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root[data-theme="dark"] .hl .go { color: #66D9EF } /* Generic.Output */
+:root[data-theme="dark"] .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root[data-theme="dark"] .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root[data-theme="dark"] .hl .gu { color: #959077 } /* Generic.Subheading */
+:root[data-theme="dark"] .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root[data-theme="dark"] .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root[data-theme="dark"] .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root[data-theme="dark"] .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root[data-theme="dark"] .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root[data-theme="dark"] .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root[data-theme="dark"] .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root[data-theme="dark"] .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root[data-theme="dark"] .hl .m { color: #AE81FF } /* Literal.Number */
+:root[data-theme="dark"] .hl .s { color: #E6DB74 } /* Literal.String */
+:root[data-theme="dark"] .hl .na { color: #A6E22E } /* Name.Attribute */
+:root[data-theme="dark"] .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root[data-theme="dark"] .hl .nc { color: #A6E22E } /* Name.Class */
+:root[data-theme="dark"] .hl .no { color: #66D9EF } /* Name.Constant */
+:root[data-theme="dark"] .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root[data-theme="dark"] .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root[data-theme="dark"] .hl .ne { color: #A6E22E } /* Name.Exception */
+:root[data-theme="dark"] .hl .nf { color: #A6E22E } /* Name.Function */
+:root[data-theme="dark"] .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root[data-theme="dark"] .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root[data-theme="dark"] .hl .nx { color: #A6E22E } /* Name.Other */
+:root[data-theme="dark"] .hl .py { color: #F8F8F2 } /* Name.Property */
+:root[data-theme="dark"] .hl .nt { color: #FF4689 } /* Name.Tag */
+:root[data-theme="dark"] .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root[data-theme="dark"] .hl .ow { color: #FF4689 } /* Operator.Word */
+:root[data-theme="dark"] .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root[data-theme="dark"] .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root[data-theme="dark"] .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root[data-theme="dark"] .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root[data-theme="dark"] .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root[data-theme="dark"] .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root[data-theme="dark"] .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root[data-theme="dark"] .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root[data-theme="dark"] .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root[data-theme="dark"] .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root[data-theme="dark"] .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root[data-theme="dark"] .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root[data-theme="dark"] .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root[data-theme="dark"] .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root[data-theme="dark"] .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root[data-theme="dark"] .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root[data-theme="dark"] .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root[data-theme="dark"] .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root[data-theme="dark"] .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root[data-theme="dark"] .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root[data-theme="dark"] .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root[data-theme="dark"] .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root[data-theme="dark"] .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root[data-theme="dark"] .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root[data-theme="dark"] .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root[data-theme="dark"] .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root[data-theme="dark"] .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+</style>
+</head>
+<body>
+<main>
+
+<h1>Sitting 1: Circuits, wires and the gate gallery</h1>
+<p class="sub">Lesson 03 (Watrous), section “Circuits Flow Left to Right While Matrix Products Reverse”, with its gate table (CNOT, SWAP, Toffoli, Fredkin, controlled-U, measurement), up to “Inner Products Turn Quantum Geometry Into Exact Algebra”. Includes the document's Bell-circuit figure, redrawn and checked.</p>
+
+<div class="box">
+  <strong>Where we start.</strong> You know single-qubit gates as \(2\times2\) matrices (\(H\), \(S\), \(T\)), two-qubit states as \(4\)-component columns, and the tensor product \(\otimes\). This sitting turns those pieces into <em>circuits</em>: pictures you read left to right, that stand for one matrix.
+</div>
+
+<h3>Where we are going</h3>
+<p>One question runs through the sitting: <em>how do you turn a circuit diagram into a matrix, and back, without getting the order wrong?</em> Order goes wrong in two places (time order versus product order, and wire order versus tensor-slot order), so we fix both, then use them on the Bell circuit. Seven steps, one idea each:</p>
+<ol class="steps">
+  <li><strong>Circuits run left to right, matrices multiply right to left.</strong> \(H\to S\to H\to T\) is \(U = T\,H\,S\,H\).</li>
+  <li><strong>Two wires and tensor order.</strong> Top wire \(Y\) is the right symbol in \(|x\,y\rangle\); index \(2x+y\); \(H\) on \(Y\) is \(I\otimes H\).</li>
+  <li><strong>CNOT with control on the top wire.</strong> The slide's \((a,b)\) labels, the rule \(|x\,y\rangle\mapsto|x\oplus y,\,y\rangle\), and its matrix.</li>
+  <li><strong>The Bell circuit and its four outputs.</strong> \(U = \mathrm{CNOT}\,(I\otimes H)\), and why its outputs are entangled.</li>
+  <li><strong>The \(-\Psi^-\) sign.</strong> Invisible on one input, decisive on a superposition.</li>
+  <li><strong>Measuring the Bell state.</strong> The two classical bits always agree.</li>
+  <li><strong>The gate gallery.</strong> SWAP, Toffoli, Fredkin, controlled-\(U\), and the measurement symbol.</li>
+</ol>
+
+<h3>What we need</h3>
+<ul>
+  <li>The three single-qubit gates, in the standard basis \(\{|0\rangle,|1\rangle\}\):
+    <div class="math-scroll">\[ H = \tfrac{1}{\sqrt2}\begin{pmatrix}1&1\\1&-1\end{pmatrix},\qquad S = \begin{pmatrix}1&0\\0&i\end{pmatrix},\qquad T = \begin{pmatrix}1&0\\0&e^{i\pi/4}\end{pmatrix}. \]</div>
+    So \(H|0\rangle = |+\rangle = (|0\rangle+|1\rangle)/\sqrt2\), \(H|1\rangle = |-\rangle = (|0\rangle-|1\rangle)/\sqrt2\), \(S\) multiplies the \(|1\rangle\) amplitude by \(i\), \(T\) by \(e^{i\pi/4}\).</li>
+  <li>A ket is a column; a matrix acts on it from the left: \(A|\psi\rangle\).</li>
+  <li>Tensor product of kets: \(|x\rangle\otimes|y\rangle\), written \(|x\,y\rangle\). The <strong>mixed-product rule</strong>: \((A\otimes B)(|u\rangle\otimes|v\rangle) = A|u\rangle\otimes B|v\rangle\).</li>
+  <li>Linearity: \(U(\alpha|u\rangle + \beta|v\rangle) = \alpha\,U|u\rangle + \beta\,U|v\rangle\).</li>
+</ul>
+<p>Companion code: <code>qiskit_lesson03_colab.py</code>. Each step names the Colab section (the <code>show(...)</code> banner) that checks it.</p>
+
+<div class="box keep paced-only">
+  <strong>How this page works.</strong> You see one step at a time. Each step ends with a checkpoint: predict the answer, then type it and press <em>Check</em> (or work it on paper and press <em>I've tried it</em>). That opens the next step. The working stays folded until you open it. You can go back to any earlier step with <em>Back</em> or the dots.
+</div>
+
+<!-- ======================================================= -->
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Setup: run this first</summary><p class="code-note">To run the lesson code yourself, paste <code>qiskit_lesson03_colab.py</code> into one Google Colab or Jupyter cell, or paste these blocks in order, starting here.</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># Lesson 3: all lecture code in one Colab cell.</span>
+<span class="c1"># Paste everything into ONE Colab cell and run it.</span>
+
+<span class="o">%</span><span class="n">pip</span> <span class="n">install</span> <span class="o">-</span><span class="n">q</span> <span class="n">qiskit</span> <span class="n">sympy</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qiskit</span><span class="w"> </span><span class="kn">import</span> <span class="n">QuantumCircuit</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qiskit.quantum_info</span><span class="w"> </span><span class="kn">import</span> <span class="n">Operator</span><span class="p">,</span> <span class="n">Statevector</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">display</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">show</span><span class="p">(</span><span class="n">title</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="s2">&quot;=&quot;</span> <span class="o">*</span> <span class="mi">60</span> <span class="o">+</span> <span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="n">title</span> <span class="o">+</span> <span class="s2">&quot;</span><span class="se">\n</span><span class="s2">&quot;</span> <span class="o">+</span> <span class="s2">&quot;=&quot;</span> <span class="o">*</span> <span class="mi">60</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">Note: you may need to restart the kernel to use updated packages.
+</pre></details></details>
+<section class="step" id="step-1" aria-labelledby="h-step-1">
+<div class="progress"><span class="plabel">Step 1 of 7</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-1" tabindex="-1">Step 1: Circuits run left to right, matrices multiply right to left</h2>
+<p class="colab">Colab: section “1.3 Gate order: the last gate is the leftmost matrix”.</p>
+
+<p class="part">Intuition</p>
+<p>A circuit is a timeline. A wire carries a qubit from left to right, and each box it meets changes the state. Time and information only flow forward: there are no loops. The puzzle is that when we write the whole circuit as one matrix, the gates appear in the <em>opposite</em> order. The reason is simple: a matrix acts on the ket standing to its right, so the gate that acts first has to stand next to the ket, at the right end.</p>
+
+<p class="part">The concrete case</p>
+<p>One qubit passes through \(H\), then \(S\), then \(H\), then \(T\). The figure adds one gate per row. Blue marks the gate just added, and the blue letter in the product shows where its matrix goes.</p>
+<figure>
+<svg viewBox="0 0 640 330" role="img" aria-label="Build-up of the circuit H then S then H then T, one gate per row; the product grows on the left: H, then S·H, then H·S·H, then T·H·S·H">
+  <defs><marker id="ar-time" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="s-muted"/></marker></defs>
+  <text x="45" y="16" class="ts s-muted" font-size="13">time (circuit order)</text>
+  <line x1="45" y1="26" x2="245" y2="26" class="l-muted" stroke-width="1.4" marker-end="url(#ar-time)"/>
+  <text x="290" y="16" class="ts s-muted" font-size="13">matrix of the circuit so far</text>
+  <!-- row 1 -->
+  <text x="12" y="65" class="t s-ink" font-size="15">|ψ⟩</text>
+  <line x1="45" y1="60" x2="255" y2="60" class="wire"/>
+  <rect x="62" y="44" width="36" height="32" class="g-box"/><text x="80" y="66" class="ts s-gate" font-size="17" font-weight="600" text-anchor="middle">H</text>
+  <text x="290" y="66" class="t s-ink" font-size="17">U = <tspan class="s-gate" font-weight="700">H</tspan></text>
+  <!-- row 2 -->
+  <text x="12" y="130" class="t s-ink" font-size="15">|ψ⟩</text>
+  <line x1="45" y1="125" x2="255" y2="125" class="wire"/>
+  <rect x="62" y="109" width="36" height="32" class="g-old"/><text x="80" y="131" class="ts s-muted" font-size="17" text-anchor="middle">H</text>
+  <rect x="112" y="109" width="36" height="32" class="g-box"/><text x="130" y="131" class="ts s-gate" font-size="17" font-weight="600" text-anchor="middle">S</text>
+  <text x="290" y="131" class="t s-ink" font-size="17">U = <tspan class="s-gate" font-weight="700">S</tspan> · H</text>
+  <text x="470" y="131" class="ts s-muted" font-size="13">new gate → left end</text>
+  <!-- row 3 -->
+  <text x="12" y="195" class="t s-ink" font-size="15">|ψ⟩</text>
+  <line x1="45" y1="190" x2="255" y2="190" class="wire"/>
+  <rect x="62" y="174" width="36" height="32" class="g-old"/><text x="80" y="196" class="ts s-muted" font-size="17" text-anchor="middle">H</text>
+  <rect x="112" y="174" width="36" height="32" class="g-old"/><text x="130" y="196" class="ts s-muted" font-size="17" text-anchor="middle">S</text>
+  <rect x="162" y="174" width="36" height="32" class="g-box"/><text x="180" y="196" class="ts s-gate" font-size="17" font-weight="600" text-anchor="middle">H</text>
+  <text x="290" y="196" class="t s-ink" font-size="17">U = <tspan class="s-gate" font-weight="700">H</tspan> · S · H</text>
+  <text x="470" y="196" class="ts s-muted" font-size="13">new gate → left end</text>
+  <!-- row 4 -->
+  <text x="12" y="260" class="t s-ink" font-size="15">|ψ⟩</text>
+  <line x1="45" y1="255" x2="255" y2="255" class="wire"/>
+  <rect x="62" y="239" width="36" height="32" class="g-old"/><text x="80" y="261" class="ts s-muted" font-size="17" text-anchor="middle">H</text>
+  <rect x="112" y="239" width="36" height="32" class="g-old"/><text x="130" y="261" class="ts s-muted" font-size="17" text-anchor="middle">S</text>
+  <rect x="162" y="239" width="36" height="32" class="g-old"/><text x="180" y="261" class="ts s-muted" font-size="17" text-anchor="middle">H</text>
+  <rect x="212" y="239" width="36" height="32" class="g-box"/><text x="230" y="261" class="ts s-gate" font-size="17" font-weight="600" text-anchor="middle">T</text>
+  <text x="290" y="261" class="t s-ink" font-size="17">U = <tspan class="s-gate" font-weight="700">T</tspan> · H · S · H</text>
+  <text x="470" y="261" class="ts s-muted" font-size="13">new gate → left end</text>
+  <text x="12" y="312" class="ts s-muted" font-size="13">Read U from right to left to replay the circuit: H acts first on |ψ⟩, T acts last.</text>
+</svg>
+<figcaption>Build-up of \(H\to S\to H\to T\). Grey boxes: gates already placed. Blue: the gate added in that row. Each new gate is applied to the output of everything before it, so its matrix joins the product on the left.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>If a circuit applies unitaries \(U_1, U_2, \dots, U_n\) to a wire, in that time order (left to right in the drawing), the circuit's matrix is</p>
+<div class="math-scroll">\[ U = U_n\,U_{n-1}\cdots U_2\,U_1 . \]</div>
+<p>\(U_1\) is the first gate in time and sits rightmost, next to the input ket; \(U_n\) is the last gate in time and sits leftmost. For our wire \(U_1 = H,\ U_2 = S,\ U_3 = H,\ U_4 = T\).</p>
+
+<p class="part">Derivation</p>
+<ol>
+  <li>After the first gate the state is \(H|\psi\rangle\).</li>
+  <li>\(S\) acts on <em>that</em> state: \(S\big(H|\psi\rangle\big)\). Matrix multiplication is associative, so this equals \((S H)|\psi\rangle\). The new gate stands to the left.</li>
+  <li>The third gate acts on the result: \(H\big(SH|\psi\rangle\big) = (HSH)|\psi\rangle\).</li>
+  <li>The fourth: \(T\big(HSH|\psi\rangle\big) = (THSH)|\psi\rangle\). So \(U = T\,H\,S\,H\), the diagram order written backwards.</li>
+</ol>
+<p>Now multiply it out, one factor at a time from the right.</p>
+<div class="math-scroll">\[ SH = \tfrac{1}{\sqrt2}\begin{pmatrix}1&1\\ i&-i\end{pmatrix}\ (\text{S multiplies the bottom row by } i),\qquad
+HSH = \tfrac12\begin{pmatrix}1+i&1-i\\ 1-i&1+i\end{pmatrix}. \]</div>
+<p>For \(HSH\): top-left entry is \(\tfrac{1}{\sqrt2}\cdot\tfrac{1}{\sqrt2}(1\cdot1 + 1\cdot i) = \tfrac{1+i}{2}\); top-right \(\tfrac12(1 - i)\); bottom-left \(\tfrac12(1 - i)\); bottom-right \(\tfrac12(1 + i)\). Finally \(T\) multiplies the bottom row by \(e^{i\pi/4} = \tfrac{1+i}{\sqrt2}\):</p>
+<div class="math-scroll">\[ e^{i\pi/4}\,\tfrac{1-i}{2} = \tfrac{(1+i)(1-i)}{2\sqrt2} = \tfrac{2}{2\sqrt2} = \tfrac{1}{\sqrt2},\qquad e^{i\pi/4}\,\tfrac{1+i}{2} = \tfrac{(1+i)^2}{2\sqrt2} = \tfrac{2i}{2\sqrt2} = \tfrac{i}{\sqrt2}, \]</div>
+<div class="math-scroll">\[ U = THSH = \begin{pmatrix}\tfrac{1+i}{2} & \tfrac{1-i}{2}\\[2pt] \tfrac{1}{\sqrt2} & \tfrac{i}{\sqrt2}\end{pmatrix} \approx \begin{pmatrix}0.5+0.5i & 0.5-0.5i\\ 0.7071 & 0.7071\,i\end{pmatrix}. \]</div>
+
+<p class="part">Verification</p>
+<ul>
+  <li>Colab 1.3 builds the circuit with <code>qc.h(0); qc.s(0); qc.h(0); qc.t(0)</code> and prints <code>U = T·H·S·H ? True</code> and <code>U = H·S·H·T ? False</code>. Qiskit's <code>Operator(qc)</code> gives exactly the matrix above.</li>
+  <li>Unitarity check on the result: column 1 has squared length \(|\tfrac{1+i}{2}|^2 + |\tfrac{1}{\sqrt2}|^2 = \tfrac12 + \tfrac12 = 1\); column 2 likewise \(\tfrac12+\tfrac12 = 1\).</li>
+  <li>The wrong order really is different: these gates do not commute (for example \(SH \ne HS\)), so reversing the product changes the matrix.</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>Two readings of the same object: the <strong>diagram</strong> is the experimenter's timeline (what you do first is on the left); the <strong>formula</strong> is the mathematician's composition (what you do first is next to the ket). Both say the same thing. Whenever you translate between them, reverse the order.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: the gate applied first sits rightmost in the product, so a circuit drawn \(H\to S\to H\to T\) has matrix \(T\,H\,S\,H\).</p>
+
+<div class="checkpoint" data-answer="0.70710678" data-tol="0.005" data-wrong="i/√2|i/sqrt2|i/sqrt(2)|i/√(2)|0.7071i|0.707i|0.71i|0.7i|1j/√2|0.7071j|0.707j|i0.7071|i*0.7071|i/1.414|1/√2i|i√2/2">
+  <h3>Checkpoint</h3>
+  <p>A new circuit: \(|0\rangle \to S \to H\) (first \(S\), then \(H\)). Write its matrix as a product, apply it to \(|0\rangle\), and predict the <strong>amplitude of \(|1\rangle\)</strong> in the output. (The two possible orders give different answers here, so this tests the rule.)</p>
+  <div class="cp-controls">
+    <label>amplitude of |1⟩ = <input class="cp-input" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. 1/√2"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>The circuit is \(H\,S\); the output is \(H S|0\rangle = |+\rangle\), so the \(|1\rangle\) amplitude is \(1/\sqrt2 \approx 0.7071\).</strong></p>
+    <ol>
+      <li>\(S\) acts first, so it stands next to the ket: \(U = H\,S\).</li>
+      <li>\(S|0\rangle = |0\rangle\) (S only touches the \(|1\rangle\) amplitude, and there is none).</li>
+      <li>\(H|0\rangle = \tfrac{1}{\sqrt2}(|0\rangle + |1\rangle)\). Amplitude of \(|1\rangle\): \(\tfrac{1}{\sqrt2}\).</li>
+    </ol>
+    <p>The wrong order, \(S\,H|0\rangle = S\tfrac{1}{\sqrt2}(|0\rangle+|1\rangle) = \tfrac{1}{\sqrt2}(|0\rangle + i|1\rangle)\), would give \(i/\sqrt2\). Numerically (numpy): \(HS|0\rangle = [0.7071,\ 0.7071]\), \(SH|0\rangle = [0.7071,\ 0.7071i]\). If you typed \(i/\sqrt2\), you applied \(H\) first.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 1</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ------------------------------------------------------------</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;1.3 Gate order: the last gate is the leftmost matrix&quot;</span><span class="p">)</span>
+<span class="n">qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">qc</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">qc</span><span class="o">.</span><span class="n">s</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">qc</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">qc</span><span class="o">.</span><span class="n">t</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">qc</span><span class="o">.</span><span class="n">draw</span><span class="p">())</span>
+
+<span class="n">H</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">S</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="n">j</span><span class="p">]])</span>
+<span class="n">T</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span><span class="p">)]])</span>
+
+<span class="n">U</span> <span class="o">=</span> <span class="n">Operator</span><span class="p">(</span><span class="n">qc</span><span class="p">)</span><span class="o">.</span><span class="n">data</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;U = T·H·S·H ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">U</span><span class="p">,</span> <span class="n">T</span> <span class="o">@</span> <span class="n">H</span> <span class="o">@</span> <span class="n">S</span> <span class="o">@</span> <span class="n">H</span><span class="p">))</span>   <span class="c1"># True</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;U = H·S·H·T ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">U</span><span class="p">,</span> <span class="n">H</span> <span class="o">@</span> <span class="n">S</span> <span class="o">@</span> <span class="n">H</span> <span class="o">@</span> <span class="n">T</span><span class="p">))</span>   <span class="c1"># False</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+1.3 Gate order: the last gate is the leftmost matrix
+============================================================
+   ┌───┐┌───┐┌───┐┌───┐
+q: ┤ H ├┤ S ├┤ H ├┤ T ├
+   └───┘└───┘└───┘└───┘
+U = T·H·S·H ? True
+U = H·S·H·T ? False
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-2" aria-labelledby="h-step-2">
+<div class="progress"><span class="plabel">Step 2 of 7</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-2" tabindex="-1">Step 2: Two wires and tensor order</h2>
+<p class="colab">Colab: section “1.4 Two wires: top wire Y is the RIGHT symbol in |x y&gt;”.</p>
+
+<p class="part">Intuition</p>
+<p>With two wires there is a second ordering question: which wire is the left symbol of the ket and which is the right? The convention (Qiskit's, adopted by Watrous) is <em>read the wires from the bottom up, and write the symbols from left to right</em>. The bottom wire \(X\) goes first (left), the top wire \(Y\) goes second (right). Tilting the drawing 90° clockwise lines the wires up with the ket.</p>
+
+<p class="part">The concrete case</p>
+<p>Teal is the top wire \(Y\) (Qiskit qubit 0), amber the bottom wire \(X\) (Qiskit qubit 1). The figure shows where each wire lands in the ket, the index of each basis state, and the two ways of putting one \(H\) on two wires.</p>
+<figure>
+<svg viewBox="0 0 640 410" role="img" aria-label="Top wire Y maps to the right slot of the ket x y, bottom wire X to the left slot; index 2x plus y with indices of 10 and 11 left to predict; H on the top wire is I tensor H and changes the right symbol, H on the bottom wire is H tensor I and changes the left symbol">
+  <defs>
+    <marker id="ar-y" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="s-keep"/></marker>
+    <marker id="ar-x" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="s-other"/></marker>
+  </defs>
+  <text x="20" y="22" class="ts s-ink" font-size="14" font-weight="600">Which wire is which slot</text>
+  <text x="100" y="70" class="t s-keep" font-size="15" text-anchor="end">Y · q0</text>
+  <text x="100" y="130" class="t s-other" font-size="15" text-anchor="end">X · q1</text>
+  <line x1="110" y1="65" x2="250" y2="65" class="wire-y"/>
+  <line x1="110" y1="125" x2="250" y2="125" class="wire-x"/>
+  <text x="180" y="52" class="ts s-muted" font-size="12" text-anchor="middle">top wire</text>
+  <text x="180" y="146" class="ts s-muted" font-size="12" text-anchor="middle">bottom wire</text>
+  <text x="372" y="107" class="t s-ink" font-size="36">|</text>
+  <text x="392" y="107" class="t s-other" font-size="36" font-weight="700">x</text>
+  <text x="430" y="107" class="t s-keep" font-size="36" font-weight="700">y</text>
+  <text x="456" y="107" class="t s-ink" font-size="36">⟩</text>
+  <path d="M252,65 C330,65 420,40 438,72" class="l-keep" stroke-width="1.6" marker-end="url(#ar-y)"/>
+  <path d="M252,125 C330,125 395,140 402,116" class="l-other" stroke-width="1.6" marker-end="url(#ar-x)"/>
+  <text x="492" y="72" class="ts s-keep" font-size="13">right slot = Y</text>
+  <text x="492" y="120" class="ts s-other" font-size="13">left slot = X</text>
+  <!-- index table -->
+  <text x="20" y="192" class="ts s-ink" font-size="14" font-weight="600">Position in the 4-component column: index = 2x + y</text>
+  <rect x="20" y="206" width="138" height="40" class="f-panel"/><text x="89" y="232" class="t s-ink" font-size="15" text-anchor="middle">|00⟩ → 0</text>
+  <rect x="174" y="206" width="138" height="40" class="f-panel"/><text x="243" y="232" class="t s-ink" font-size="15" text-anchor="middle">|01⟩ → 1</text>
+  <rect x="328" y="206" width="138" height="40" class="f-other-soft"/><text x="397" y="232" class="t s-other" font-size="15" text-anchor="middle">|10⟩ → ?</text>
+  <rect x="482" y="206" width="138" height="40" class="f-panel"/><text x="551" y="232" class="t s-muted" font-size="15" text-anchor="middle">|11⟩ → ?</text>
+  <!-- I⊗H vs H⊗I -->
+  <text x="20" y="290" class="ts s-ink" font-size="14" font-weight="600">One H on two wires, input |00⟩</text>
+  <text x="44" y="330" class="t s-keep" font-size="13" text-anchor="end">Y</text>
+  <text x="44" y="375" class="t s-other" font-size="13" text-anchor="end">X</text>
+  <line x1="50" y1="326" x2="160" y2="326" class="wire-y"/>
+  <line x1="50" y1="371" x2="160" y2="371" class="wire-x"/>
+  <rect x="88" y="310" width="32" height="32" class="g-box"/><text x="104" y="332" class="ts s-gate" font-size="16" font-weight="600" text-anchor="middle">H</text>
+  <text x="170" y="345" class="t s-ink" font-size="13">(|00⟩+|01⟩)/√2</text>
+  <text x="170" y="365" class="ts s-keep" font-size="12">I ⊗ H: right symbol changes</text>
+  <text x="364" y="330" class="t s-keep" font-size="13" text-anchor="end">Y</text>
+  <text x="364" y="375" class="t s-other" font-size="13" text-anchor="end">X</text>
+  <line x1="370" y1="326" x2="480" y2="326" class="wire-y"/>
+  <line x1="370" y1="371" x2="480" y2="371" class="wire-x"/>
+  <rect x="408" y="355" width="32" height="32" class="g-box"/><text x="424" y="377" class="ts s-gate" font-size="16" font-weight="600" text-anchor="middle">H</text>
+  <text x="490" y="345" class="t s-ink" font-size="13">(|00⟩+|10⟩)/√2</text>
+  <text x="490" y="365" class="ts s-other" font-size="12">H ⊗ I: left changes</text>
+  <line x1="330" y1="300" x2="330" y2="400" class="l-faint" stroke-width="1"/>
+</svg>
+<figcaption>Teal: top wire \(Y\) = Qiskit qubit 0 = the <em>right</em> symbol. Amber: bottom wire \(X\) = Qiskit qubit 1 = the <em>left</em> symbol. The amber “?” is this step's checkpoint. Bottom row: \(H\) on the top wire (left) and on the bottom wire (right) give different states.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>The two-wire state space has basis \(|x\,y\rangle = |x\rangle\otimes|y\rangle\) with \(x, y\in\{0,1\}\). Here \(x\) is the classical value of the bottom wire \(X\) (left tensor slot) and \(y\) the value of the top wire \(Y\) (right tensor slot). As a column of 4 numbers, \(|x\,y\rangle\) has a single 1 at</p>
+<div class="math-scroll">\[ \text{index} = 2x + y \qquad (\text{reading } x\,y \text{ as a binary number}). \]</div>
+<p>A gate \(G\) on the top wire alone is the \(4\times4\) matrix \(I\otimes G\) (identity in the left slot, \(G\) in the right slot); a gate on the bottom wire alone is \(G\otimes I\).</p>
+
+<p class="part">Derivation</p>
+<h3>Why \(H\) on \(Y\) is \(I\otimes H\)</h3>
+<ol>
+  <li>\(H\) touches the top wire only, so the bottom wire's ket is left alone (identity), and the top wire's ket gets \(H\). In the ket the top wire is the right slot, so the operator is \(I\otimes H\).</li>
+  <li>Mixed-product rule on \(|00\rangle = |0\rangle\otimes|0\rangle\): \((I\otimes H)(|0\rangle\otimes|0\rangle) = I|0\rangle\otimes H|0\rangle = |0\rangle\otimes\tfrac{1}{\sqrt2}(|0\rangle+|1\rangle)\).</li>
+  <li>Distribute: \(\tfrac{1}{\sqrt2}\big(|0\rangle\otimes|0\rangle + |0\rangle\otimes|1\rangle\big) = \tfrac{1}{\sqrt2}\big(|00\rangle + |01\rangle\big)\). The <strong>right</strong> symbol changed; the column is \([\tfrac{1}{\sqrt2}, \tfrac{1}{\sqrt2}, 0, 0]\) (indices 0 and 1).</li>
+</ol>
+<p>As matrices (the Kronecker product puts a copy of the right factor in each block of the left factor):</p>
+<div class="math-scroll">\[ I\otimes H = \tfrac{1}{\sqrt2}\begin{pmatrix}1&1&0&0\\1&-1&0&0\\0&0&1&1\\0&0&1&-1\end{pmatrix},\qquad
+H\otimes I = \tfrac{1}{\sqrt2}\begin{pmatrix}1&0&1&0\\0&1&0&1\\1&0&-1&0\\0&1&0&-1\end{pmatrix}. \]</div>
+<p>\(I\otimes H\) is block-diagonal: it mixes index 0 with 1 (\(x=0\) block) and index 2 with 3 (\(x=1\) block), never changing \(x\). \(H\otimes I\) mixes 0 with 2 and 1 with 3: it changes \(x\) and leaves \(y\). Its first column is \(\tfrac{1}{\sqrt2}(|00\rangle + |10\rangle)\), the right-hand state in the figure.</p>
+
+<p class="part">Verification</p>
+<ul>
+  <li>Colab 1.4 runs <code>qc.h(0)</code> (qubit 0 = \(Y\)) and prints <code>H on Y is I⊗H ? True</code>, and the state is <code>[0.7071, 0.7071, 0, 0]</code> = \((|00\rangle+|01\rangle)/\sqrt2\).</li>
+  <li>Numpy check: \((H\otimes I)|00\rangle = [0.7071, 0, 0.7071, 0]\), a different column, so the two placements are really different gates.</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>When Qiskit prints a bitstring such as <code>'10'</code>, it is written \(q_1 q_0\) = \(x\,y\): the <em>bottom</em> wire's value comes first. Mixing this up is the most common source of “my matrix is right but my answer is wrong”. Note also that \(I\otimes H\) is not a new gate: it is \(H\) on one wire, written so that it can act on the two-wire column.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: bottom-to-top wires read left-to-right in the ket, so the top wire \(Y\) is the right slot, \(|x\,y\rangle\) sits at index \(2x+y\), and a gate on \(Y\) is \(I\otimes G\).</p>
+
+<div class="checkpoint" data-answer="2" data-tol="0.01">
+  <h3>Checkpoint</h3>
+  <p>The state with bottom wire \(X = 1\) and top wire \(Y = 0\) is \(|1\,0\rangle\). (i) At which index (0 to 3) is its 1 in the column? Type it. (ii) On paper: which Qiskit qubit, 0 or 1, holds the 1?</p>
+  <div class="cp-controls">
+    <label>index of |10⟩ = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0 to 3"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>(i) Index 2. (ii) Qiskit qubit 1 (the bottom wire \(X\)).</strong></p>
+    <p>\(2x + y = 2\cdot1 + 0 = 2\), so \(|10\rangle = [0, 0, 1, 0]\). The full table: \(|00\rangle\to0\), \(|01\rangle\to1\), \(|10\rangle\to2\), \(|11\rangle\to3\). The 1 is in the left symbol, which is \(X\), which is qubit 1; in Qiskit, <code>Statevector.from_label('10')</code> is the state with qubit 1 = 1 and qubit 0 = 0, at index 2.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 2</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ------------------------------------------------------------</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;1.4 Two wires: top wire Y is the RIGHT symbol in |x y&gt;&quot;</span><span class="p">)</span>
+<span class="c1"># In Qiskit: Y = qubit 0 (top), X = qubit 1</span>
+<span class="n">qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">qc</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>          <span class="c1"># H on Y</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">qc</span><span class="o">.</span><span class="n">draw</span><span class="p">())</span>
+
+<span class="n">I</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;H on Y is I⊗H ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">Operator</span><span class="p">(</span><span class="n">qc</span><span class="p">)</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">I</span><span class="p">,</span> <span class="n">H</span><span class="p">)))</span>   <span class="c1"># True</span>
+<span class="n">display</span><span class="p">(</span><span class="n">Statevector</span><span class="p">(</span><span class="n">qc</span><span class="p">)</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="s1">&#39;latex&#39;</span><span class="p">))</span>   <span class="c1"># (|00&gt; + |01&gt;)/√2 : the RIGHT symbol changes</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+1.4 Two wires: top wire Y is the RIGHT symbol in |x y&gt;
+============================================================
+     ┌───┐
+q_0: ┤ H ├
+     └───┘
+q_1: ─────
+          
+H on Y is I⊗H ? True
+</pre><div class="out out-math">\[\frac{\sqrt{2}}{2} |00\rangle+\frac{\sqrt{2}}{2} |01\rangle\]</div></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-3" aria-labelledby="h-step-3">
+<div class="progress"><span class="plabel">Step 3 of 7</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-3" tabindex="-1">Step 3: CNOT with control on the top wire</h2>
+<p class="colab">Colab: section “1.5 Bell circuit: H on Y, then CNOT (control Y, target X)”, the line <code>bell.cx(0, 1)</code>.</p>
+
+<p class="part">Intuition</p>
+<p>The controlled-NOT is a classical gate first: <em>if the control bit is 1, flip the target bit; otherwise do nothing</em>. The control is never changed. Because it only rearranges classical states, its matrix just moves basis kets around. The work is in placing it correctly on our two slots.</p>
+
+<p class="part">The concrete case</p>
+<p>The lecture slide labels the CNOT inputs as control \(|b\rangle\) (top) and target \(|a\rangle\) (bottom), with output \(|a\oplus b\rangle\) on the target. In our labels the top wire is \(Y\) and the bottom wire is \(X\), so \(b = y\) (control) and \(a = x\) (target).</p>
+<figure>
+<svg viewBox="0 0 640 350" role="img" aria-label="Left: lecture slide CNOT with control b on top and target a below, output a xor b on the target. Right: the same gate in our labels, control y on top wire Y, target x on bottom wire X, output x xor y. Below: the four basis inputs, with the output for 01 left to predict">
+  <text x="20" y="24" class="ts s-ink" font-size="14" font-weight="600">Lecture slide</text>
+  <text x="62" y="75" class="t s-keep" font-size="15" text-anchor="end">|b⟩</text>
+  <text x="62" y="145" class="t s-other" font-size="15" text-anchor="end">|a⟩</text>
+  <line x1="70" y1="70" x2="230" y2="70" class="wire"/>
+  <line x1="70" y1="140" x2="230" y2="140" class="wire"/>
+  <line x1="150" y1="70" x2="150" y2="153" class="l-gate" stroke-width="2"/>
+  <circle cx="150" cy="70" r="6.5" class="s-gate"/>
+  <circle cx="150" cy="140" r="13" class="g-bg"/>
+  <line x1="137" y1="140" x2="163" y2="140" class="l-gate" stroke-width="2"/>
+  <text x="238" y="75" class="t s-keep" font-size="15">|b⟩</text>
+  <text x="238" y="145" class="t s-other" font-size="15">|a⊕b⟩</text>
+  <text x="150" y="182" class="ts s-muted" font-size="12" text-anchor="middle">control b (top), target a (bottom)</text>
+  <line x1="320" y1="10" x2="320" y2="190" class="l-faint" stroke-width="1"/>
+  <text x="340" y="24" class="ts s-ink" font-size="14" font-weight="600">Our labels</text>
+  <text x="402" y="75" class="t s-keep" font-size="15" text-anchor="end">Y: |y⟩</text>
+  <text x="402" y="145" class="t s-other" font-size="15" text-anchor="end">X: |x⟩</text>
+  <line x1="410" y1="70" x2="540" y2="70" class="wire"/>
+  <line x1="410" y1="140" x2="540" y2="140" class="wire"/>
+  <line x1="475" y1="70" x2="475" y2="153" class="l-gate" stroke-width="2"/>
+  <circle cx="475" cy="70" r="6.5" class="s-gate"/>
+  <circle cx="475" cy="140" r="13" class="g-bg"/>
+  <line x1="462" y1="140" x2="488" y2="140" class="l-gate" stroke-width="2"/>
+  <text x="548" y="75" class="t s-keep" font-size="15">|y⟩</text>
+  <text x="548" y="145" class="t s-other" font-size="15">|x⊕y⟩</text>
+  <text x="475" y="182" class="ts s-muted" font-size="12" text-anchor="middle">b = y (control), a = x (target)</text>
+  <line x1="10" y1="200" x2="630" y2="200" class="l-faint" stroke-width="1"/>
+  <text x="20" y="228" class="t s-ink" font-size="15">|x y⟩ ↦ |x⊕y, y⟩   (flip x when y = 1)</text>
+  <rect x="20" y="246" width="280" height="36" class="f-panel"/><text x="36" y="270" class="t s-ink" font-size="15">|00⟩ ↦ |00⟩   (y = 0)</text>
+  <rect x="320" y="246" width="300" height="36" class="f-panel"/><text x="336" y="270" class="t s-ink" font-size="15">|10⟩ ↦ |10⟩   (y = 0)</text>
+  <rect x="20" y="292" width="280" height="36" class="f-other-soft"/><text x="36" y="316" class="t s-other" font-size="15">|01⟩ ↦ ?     (y = 1)</text>
+  <rect x="320" y="292" width="300" height="36" class="f-gate-soft"/><text x="336" y="316" class="t s-ink" font-size="15">|11⟩ ↦ |01⟩   (y = 1)</text>
+</svg>
+<figcaption>Blue: the CNOT (dot = control, ⊕ = target). Teal: control wire, amber: target wire. The slide's \(b\) is our \(y\) and its \(a\) is our \(x\). Rows with \(y=0\) pass unchanged; rows with \(y=1\) flip \(x\). The amber row is the checkpoint.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>XOR (addition mod 2): \(0\oplus0 = 0,\ 0\oplus1 = 1,\ 1\oplus0 = 1,\ 1\oplus1 = 0\). So \(x\oplus y\) is \(x\) flipped when \(y=1\) and \(x\) unchanged when \(y=0\). The CNOT with control \(Y\) (right slot) and target \(X\) (left slot) is the linear map defined on basis states by</p>
+<div class="math-scroll">\[ \mathrm{CNOT}\,|x\,y\rangle = |x\oplus y,\ y\rangle . \]</div>
+<p>In Qiskit this is <code>cx(0, 1)</code>: control qubit 0 (\(Y\)), target qubit 1 (\(X\)).</p>
+
+<p class="part">Derivation</p>
+<h3>Building the matrix column by column</h3>
+<p>Column \(j\) of a matrix is what it does to the basis ket at index \(j\). Use the rule on each input, then place the output by index \(2x+y\):</p>
+<ol>
+  <li>Index 0, \(|00\rangle\): \(y=0\), no flip → \(|00\rangle\) (index 0). Column 0 = \(e_0\).</li>
+  <li>Index 2, \(|10\rangle\): \(y=0\), no flip → \(|10\rangle\) (index 2). Column 2 = \(e_2\).</li>
+  <li>Index 3, \(|11\rangle\): \(y=1\), \(x = 1\oplus1 = 0\) → \(|01\rangle\) (index 1). Column 3 = \(e_1\).</li>
+  <li>Index 1, \(|01\rangle\): your checkpoint. Column 1 = ?</li>
+</ol>
+<div class="math-scroll">\[ \mathrm{CNOT}_{Y\to X} = \begin{pmatrix} 1 & ? & 0 & 0\\ 0 & ? & 0 & 1\\ 0 & ? & 1 & 0\\ 0 & ? & 0 & 0\end{pmatrix}
+\qquad\text{versus the textbook (control on the left slot)}\qquad
+\begin{pmatrix} 1&0&0&0\\0&1&0&0\\0&0&0&1\\0&0&1&0\end{pmatrix}. \]</div>
+<p>The textbook matrix is a CNOT whose control is the <em>left</em> symbol: it swaps \(|10\rangle\leftrightarrow|11\rangle\). That is a different gate in our convention (control \(X\), target \(Y\)). Do not copy it.</p>
+
+<p class="part">Verification</p>
+<ul>
+  <li>Compare one column with Qiskit: <code>Operator(cx(0,1))</code> has column 3 equal to \(e_1\), i.e. it sends \(|11\rangle\) to \(|01\rangle\), as in item 3. The textbook matrix would send \(|11\rangle\) to \(|10\rangle\) instead (column 3 = \(e_2\)), so the two really disagree.</li>
+  <li>Each known column has a single 1, and the known columns go to different rows (0, 2, 1): CNOT permutes basis kets, as a reversible classical gate must.</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>On basis states CNOT is just classical reversible logic. On superpositions it acts on each term separately (linearity), and that is what lets it build correlations between wires, which is the next step. The matrix depends on the labelling convention; the physical gate (dot on top, ⊕ below) does not.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: with control on the top wire \(Y\) (right slot), \(\mathrm{CNOT}|x\,y\rangle = |x\oplus y,\,y\rangle\): rows with \(y=1\) have their left symbol flipped.</p>
+
+<div class="checkpoint" data-answer="3" data-tol="0.01" data-alt="11|ket11|11⟩|11&gt;|11>|1,1|1 1">
+  <h3>Checkpoint</h3>
+  <p>What is \(\mathrm{CNOT}\,|01\rangle\) (here \(x=0\), \(y=1\))? Type the output ket's two symbols \(x\,y\) (for example <code>10</code>), or its index.</p>
+  <div class="cp-controls">
+    <label>CNOT|01⟩ = |<input class="cp-input" type="text" autocomplete="off" spellcheck="false" placeholder="xy, e.g. 10">⟩</label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(\mathrm{CNOT}\,|01\rangle = |11\rangle\) (index 3).</strong></p>
+    <p>The control is \(y = 1\), so \(x\) flips: \(x\oplus y = 0\oplus1 = 1\); \(y\) stays 1. So column 1 is \(e_3\), and the full matrix is</p>
+    <div class="math-scroll">\[ \mathrm{CNOT}_{Y\to X} = \begin{pmatrix} 1&0&0&0\\0&0&0&1\\0&0&1&0\\0&1&0&0\end{pmatrix}, \]</div>
+    <p>which swaps \(|01\rangle\leftrightarrow|11\rangle\) and fixes \(|00\rangle\), \(|10\rangle\). Qiskit's <code>Operator</code> of <code>cx(0, 1)</code> prints exactly this matrix, and <code>Statevector.from_label('01')</code> evolved through it is <code>[0, 0, 0, 1]</code> = \(|11\rangle\).</p>
+    <p>Two extra readings: (1) with the target starting at 0, CNOT copies the control's classical value: \(|0\,y\rangle \mapsto |y\,y\rangle\) (fan-out). (2) Applying CNOT twice returns every basis ket to itself, so \(\mathrm{CNOT}^2 = I\).</p>
+  </details>
+</div>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-4" aria-labelledby="h-step-4">
+<div class="progress"><span class="plabel">Step 4 of 7</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-4" tabindex="-1">Step 4: The Bell circuit and its four outputs</h2>
+<p class="colab">Colab: section “1.5 Bell circuit: H on Y, then CNOT (control Y, target X)”.</p>
+
+<p class="part">Intuition</p>
+<p>Put a Hadamard on the top wire, then a CNOT. The Hadamard splits \(Y\) into two branches, \(y=0\) and \(y=1\). The CNOT then copies \(y\) into \(X\) in each branch separately. The result is a state with two branches, “both 0” and “both 1”, which can no longer be described wire by wire.</p>
+
+<p class="part">The concrete case</p>
+<p>This is the document's figure, redrawn. Dashed lines mark the moments where we read the state off.</p>
+<figure>
+<svg viewBox="0 0 700 300" role="img" aria-label="Bell circuit: Y on top and X on bottom, both starting in 0; Hadamard on Y, then CNOT with control Y and target X; states read off as 00, then (00 plus 01) over root 2, then Phi plus; footer lists the four inputs with the output for 01 left to predict">
+  <defs><marker id="ar-q" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L8,4 L0,8 z" class="s-keep"/></marker></defs>
+  <line x1="130" y1="76" x2="545" y2="76" class="wire-y"/>
+  <line x1="130" y1="166" x2="545" y2="166" class="wire-x"/>
+  <text x="115" y="81" text-anchor="end" class="t s-keep" font-size="15" font-weight="600">Y: |0⟩</text>
+  <text x="115" y="171" text-anchor="end" class="t s-other" font-size="15" font-weight="600">X: |0⟩</text>
+  <line x1="34" y1="176" x2="34" y2="72" class="l-muted" stroke-width="2" marker-end="url(#ar-q)"/>
+  <text x="20" y="124" text-anchor="middle" class="ts s-muted" font-size="12" transform="rotate(-90 20 124)">ket order: X first, Y second</text>
+  <line x1="168" y1="42" x2="168" y2="210" class="l-faint" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <line x1="305" y1="42" x2="305" y2="210" class="l-faint" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <line x1="468" y1="42" x2="468" y2="210" class="l-faint" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <rect x="210" y="50" width="52" height="52" class="g-box"/>
+  <text x="236" y="84" text-anchor="middle" class="ts s-gate" font-size="22" font-weight="600">H</text>
+  <line x1="386" y1="76" x2="386" y2="184" class="l-gate" stroke-width="2.2"/>
+  <circle cx="386" cy="76" r="7" class="s-gate"/>
+  <circle cx="386" cy="166" r="18" class="g-bg"/>
+  <line x1="368" y1="166" x2="404" y2="166" class="l-gate" stroke-width="2.2"/>
+  <path d="M555,68 L565,68 L565,174 L555,174" class="l-ink" stroke-width="1.8"/>
+  <text x="578" y="116" class="t s-gate" font-size="17" font-weight="600">|Φ⁺⟩</text>
+  <text x="578" y="138" class="t s-muted" font-size="12">(|00⟩+|11⟩)/√2</text>
+  <text x="236" y="34" text-anchor="middle" class="t s-muted" font-size="13">I ⊗ H</text>
+  <text x="386" y="34" text-anchor="middle" class="t s-muted" font-size="13">CNOT (Y→X)</text>
+  <text x="168" y="232" text-anchor="middle" class="t s-ink" font-size="13.5">|00⟩</text>
+  <text x="305" y="252" text-anchor="middle" class="t s-ink" font-size="13.5">(|00⟩+|01⟩)/√2</text>
+  <text x="468" y="232" text-anchor="middle" class="t s-gate" font-size="13.5">(|00⟩+|11⟩)/√2</text>
+  <text x="350" y="286" text-anchor="middle" class="t s-muted" font-size="13">|00⟩ → Φ⁺    |01⟩ → <tspan class="s-other" font-weight="700">?</tspan>    |10⟩ → Ψ⁺    |11⟩ → −Ψ⁻</text>
+</svg>
+<figcaption>The Bell circuit (redrawn from the source). Teal: top wire \(Y\); amber: bottom wire \(X\); blue: gates and the final state. Below the dashed lines: the state at each moment for input \(|00\rangle\). Footer: the output for each basis input; the “?” is the checkpoint.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>The circuit applies \(I\otimes H\) first, then CNOT, so (Step 1) its matrix is</p>
+<div class="math-scroll">\[ U_{\text{Bell}} = \mathrm{CNOT}\,(I\otimes H). \]</div>
+<p>The four <strong>Bell states</strong> are</p>
+<div class="math-scroll">\[ |\Phi^\pm\rangle = \tfrac{1}{\sqrt2}\big(|00\rangle \pm |11\rangle\big),\qquad |\Psi^\pm\rangle = \tfrac{1}{\sqrt2}\big(|01\rangle \pm |10\rangle\big). \]</div>
+<p>A two-wire state \(a|00\rangle + b|01\rangle + c|10\rangle + d|11\rangle\) is a <strong>product state</strong> if it equals \((\alpha|0\rangle + \beta|1\rangle)\otimes(\gamma|0\rangle+\delta|1\rangle)\) for some single-wire states; otherwise it is <strong>entangled</strong>.</p>
+
+<p class="part">Derivation</p>
+<h3>Tracing the inputs (faster than multiplying \(4\times4\) matrices)</h3>
+<ol>
+  <li>\(|00\rangle\): \((I\otimes H)|00\rangle = |0\rangle\otimes|+\rangle = \tfrac{1}{\sqrt2}(|00\rangle + |01\rangle)\). CNOT acts on each term: \(|00\rangle\mapsto|00\rangle\), \(|01\rangle\mapsto|11\rangle\). Output \(\tfrac{1}{\sqrt2}(|00\rangle + |11\rangle) = |\Phi^+\rangle\).</li>
+  <li>\(|10\rangle\): \((I\otimes H)|10\rangle = |1\rangle\otimes|+\rangle = \tfrac{1}{\sqrt2}(|10\rangle + |11\rangle)\). CNOT: \(|10\rangle\mapsto|10\rangle\), \(|11\rangle\mapsto|01\rangle\). Output \(\tfrac{1}{\sqrt2}(|10\rangle + |01\rangle) = |\Psi^+\rangle\).</li>
+  <li>\(|11\rangle\): \((I\otimes H)|11\rangle = |1\rangle\otimes|-\rangle = \tfrac{1}{\sqrt2}(|10\rangle - |11\rangle)\). CNOT: \(\tfrac{1}{\sqrt2}(|10\rangle - |01\rangle) = -\tfrac{1}{\sqrt2}(|01\rangle - |10\rangle) = -|\Psi^-\rangle\).</li>
+  <li>\(|01\rangle\): the checkpoint.</li>
+</ol>
+
+<h3>Why \(|\Phi^+\rangle\) is entangled: the factorisation test</h3>
+<figure>
+<svg viewBox="0 0 640 220" role="img" aria-label="Amplitude grids, rows x and columns y. A product state has entries alpha gamma, alpha delta, beta gamma, beta delta so a times d equals b times c. Phi plus has entries one over root 2, 0, 0, one over root 2 so a times d is one half and b times c is 0">
+  <text x="20" y="24" class="ts s-ink" font-size="14" font-weight="600">Any product state</text>
+  <text x="120" y="58" class="t s-keep" font-size="13" text-anchor="middle">y=0</text><text x="200" y="58" class="t s-keep" font-size="13" text-anchor="middle">y=1</text>
+  <text x="70" y="92" class="t s-other" font-size="13" text-anchor="end">x=0</text><text x="70" y="140" class="t s-other" font-size="13" text-anchor="end">x=1</text>
+  <rect x="80" y="66" width="80" height="44" class="f-panel"/><rect x="160" y="66" width="80" height="44" class="f-panel"/>
+  <rect x="80" y="114" width="80" height="44" class="f-panel"/><rect x="160" y="114" width="80" height="44" class="f-panel"/>
+  <text x="120" y="93" class="t s-ink" font-size="15" text-anchor="middle">a=αγ</text><text x="200" y="93" class="t s-ink" font-size="15" text-anchor="middle">b=αδ</text>
+  <text x="120" y="141" class="t s-ink" font-size="15" text-anchor="middle">c=βγ</text><text x="200" y="141" class="t s-ink" font-size="15" text-anchor="middle">d=βδ</text>
+  <text x="20" y="190" class="t s-ink" font-size="14">a·d = αβγδ = b·c</text>
+  <text x="20" y="210" class="ts s-muted" font-size="12">diagonal product = anti-diagonal product</text>
+  <line x1="320" y1="10" x2="320" y2="215" class="l-faint" stroke-width="1"/>
+  <text x="340" y="24" class="ts s-ink" font-size="14" font-weight="600">|Φ⁺⟩</text>
+  <text x="440" y="58" class="t s-keep" font-size="13" text-anchor="middle">y=0</text><text x="520" y="58" class="t s-keep" font-size="13" text-anchor="middle">y=1</text>
+  <text x="390" y="92" class="t s-other" font-size="13" text-anchor="end">x=0</text><text x="390" y="140" class="t s-other" font-size="13" text-anchor="end">x=1</text>
+  <rect x="400" y="66" width="80" height="44" class="f-gate-soft"/><rect x="480" y="66" width="80" height="44" class="f-panel"/>
+  <rect x="400" y="114" width="80" height="44" class="f-panel"/><rect x="480" y="114" width="80" height="44" class="f-gate-soft"/>
+  <text x="440" y="93" class="t s-gate" font-size="15" text-anchor="middle">1/√2</text><text x="520" y="93" class="t s-ink" font-size="15" text-anchor="middle">0</text>
+  <text x="440" y="141" class="t s-ink" font-size="15" text-anchor="middle">0</text><text x="520" y="141" class="t s-gate" font-size="15" text-anchor="middle">1/√2</text>
+  <text x="340" y="190" class="t s-ink" font-size="14">a·d = 1/2  ≠  0 = b·c</text>
+  <text x="340" y="210" class="ts s-muted" font-size="12">no α, β, γ, δ can produce this grid</text>
+</svg>
+<figcaption>Write the four amplitudes in a \(2\times2\) grid: rows are \(x\) (amber, bottom wire), columns are \(y\) (teal, top wire). Left: every product state has equal diagonal and anti-diagonal products. Right: \(|\Phi^+\rangle\) does not, so it is not a product.</figcaption>
+</figure>
+<ol>
+  <li>Expand a product: \((\alpha|0\rangle+\beta|1\rangle)\otimes(\gamma|0\rangle+\delta|1\rangle) = \alpha\gamma|00\rangle + \alpha\delta|01\rangle + \beta\gamma|10\rangle + \beta\delta|11\rangle\).</li>
+  <li>So any product has \(a\,d = \alpha\gamma\beta\delta = b\,c\).</li>
+  <li>\(|\Phi^+\rangle\) has \(a = d = \tfrac{1}{\sqrt2}\), \(b = c = 0\): \(a\,d = \tfrac12\) but \(b\,c = 0\). The necessary condition fails, so no factorisation exists: \(|\Phi^+\rangle\) is entangled.</li>
+  <li>Same language as matrices: the grid \(M = \begin{pmatrix}a&b\\c&d\end{pmatrix}\) has rank 1 exactly for product states (\(\det M = ad - bc = 0\)). For \(|\Phi^+\rangle\), \(M = \tfrac{1}{\sqrt2}I\) has rank 2: <strong>Schmidt rank 2</strong>.</li>
+</ol>
+
+<p class="part">Verification</p>
+<ul>
+  <li>Colab 1.5 prints, for inputs <code>'00'</code>, <code>'10'</code>, <code>'11'</code>: <code>[0.7071, 0, 0, 0.7071]</code> = \(\Phi^+\); <code>[0, 0.7071, 0.7071, 0]</code> = \(\Psi^+\); <code>[0, −0.7071, 0.7071, 0]</code> = \(-\Psi^-\) (index 1 is \(|01\rangle\), with amplitude \(-\tfrac{1}{\sqrt2}\)). All match items 1 to 3.</li>
+  <li>\(\Psi^+\) and \(-\Psi^-\) are entangled too: for \(\Psi^+\), \(a\,d = 0\) but \(b\,c = \tfrac12\).</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>The circuit takes four <em>product</em> inputs to four <em>entangled</em> outputs. Neither wire alone has a state of its own after it; only the pair does. The Hadamard made the branches and the CNOT tied them together: \(H\) alone or CNOT alone (on basis inputs) would never do it.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: \(U_{\text{Bell}} = \mathrm{CNOT}(I\otimes H)\) sends the four basis states to the four Bell states (up to a sign), and \(a\,d \ne b\,c\) proves they are entangled.</p>
+
+<div class="checkpoint" data-answer="-0.70710678" data-tol="0.005" data-alt="φ-|φ⁻|phi-|phi_-|phiminus|φminus|φ^-|ϕ-|ϕ⁻||φ-⟩||φ⁻⟩|phi−">
+  <h3>Checkpoint</h3>
+  <p>Trace the input \(|01\rangle\) through the Bell circuit (first \(I\otimes H\), then CNOT). Which Bell state comes out? Type the <strong>amplitude of \(|11\rangle\)</strong> in the output (or the state's name, e.g. <code>Φ-</code>).</p>
+  <div class="cp-controls">
+    <label>amplitude of |11⟩ = <input class="cp-input" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. -1/√2"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(U_{\text{Bell}}|01\rangle = |\Phi^-\rangle = \tfrac{1}{\sqrt2}(|00\rangle - |11\rangle)\); the \(|11\rangle\) amplitude is \(-1/\sqrt2 \approx -0.7071\).</strong></p>
+    <ol>
+      <li>\((I\otimes H)|01\rangle = |0\rangle\otimes H|1\rangle = |0\rangle\otimes\tfrac{1}{\sqrt2}(|0\rangle - |1\rangle) = \tfrac{1}{\sqrt2}(|00\rangle - |01\rangle)\).</li>
+      <li>CNOT: \(|00\rangle\mapsto|00\rangle\), \(|01\rangle\mapsto|11\rangle\) (Step 3). Output \(\tfrac{1}{\sqrt2}(|00\rangle - |11\rangle) = |\Phi^-\rangle\).</li>
+    </ol>
+    <p>Collecting all four outputs as columns (column \(j\) = output for input index \(j\)) gives the whole matrix:</p>
+    <div class="math-scroll">\[ U_{\text{Bell}} = \mathrm{CNOT}(I\otimes H) = \tfrac{1}{\sqrt2}\begin{pmatrix}1&1&0&0\\0&0&1&-1\\0&0&1&1\\1&-1&0&0\end{pmatrix}
+       = \big(\,|\Phi^+\rangle\ \ |\Phi^-\rangle\ \ |\Psi^+\rangle\ \ {-|\Psi^-\rangle}\,\big). \]</div>
+    <p>Colab 1.5 prints <code>[0.7071, 0, 0, −0.7071]</code> for input <code>'01'</code>, and <code>Operator(bell)</code> times \(\sqrt2\) is the integer matrix above. The figure's footer is now complete: \(|01\rangle\to\Phi^-\).</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 4</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ------------------------------------------------------------</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;1.5 Bell circuit: H on Y, then CNOT (control Y, target X)&quot;</span><span class="p">)</span>
+<span class="n">bell</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">bell</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">bell</span><span class="o">.</span><span class="n">cx</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>    <span class="c1"># control = qubit 0 (Y), target = qubit 1 (X)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">bell</span><span class="o">.</span><span class="n">draw</span><span class="p">())</span>
+
+<span class="k">for</span> <span class="n">inp</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">&#39;00&#39;</span><span class="p">,</span> <span class="s1">&#39;01&#39;</span><span class="p">,</span> <span class="s1">&#39;10&#39;</span><span class="p">,</span> <span class="s1">&#39;11&#39;</span><span class="p">]:</span>      <span class="c1"># inp = &#39;xy&#39;</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;input |&quot;</span> <span class="o">+</span> <span class="n">inp</span> <span class="o">+</span> <span class="s2">&quot;&gt;  -&gt;&quot;</span><span class="p">)</span>
+    <span class="n">display</span><span class="p">(</span><span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="n">inp</span><span class="p">)</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">bell</span><span class="p">)</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="s1">&#39;latex&#39;</span><span class="p">))</span>
+<span class="c1"># expect: Φ+, Φ-, Ψ+, −Ψ-</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+1.5 Bell circuit: H on Y, then CNOT (control Y, target X)
+============================================================
+     ┌───┐     
+q_0: ┤ H ├──■──
+     └───┘┌─┴─┐
+q_1: ─────┤ X ├
+          └───┘
+input |00&gt;  -&gt;
+</pre><div class="out out-math">\[\frac{\sqrt{2}}{2} |00\rangle+\frac{\sqrt{2}}{2} |11\rangle\]</div><pre class="out">input |01&gt;  -&gt;
+</pre><div class="out out-math">\[\frac{\sqrt{2}}{2} |00\rangle- \frac{\sqrt{2}}{2} |11\rangle\]</div><pre class="out">input |10&gt;  -&gt;
+</pre><div class="out out-math">\[\frac{\sqrt{2}}{2} |01\rangle+\frac{\sqrt{2}}{2} |10\rangle\]</div><pre class="out">input |11&gt;  -&gt;
+</pre><div class="out out-math">\[- \frac{\sqrt{2}}{2} |01\rangle+\frac{\sqrt{2}}{2} |10\rangle\]</div></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-5" aria-labelledby="h-step-5">
+<div class="progress"><span class="plabel">Step 5 of 7</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-5" tabindex="-1">Step 5: The \(-\Psi^-\) sign: global on one input, relative on superpositions</h2>
+<p class="colab">Colab: section “1.6 The minus sign on −Ψ- is observable”.</p>
+
+<p class="part">Intuition</p>
+<p>The input \(|11\rangle\) comes out as \(-|\Psi^-\rangle\). A minus sign on the <em>whole</em> output vector cannot be seen by any measurement, so for that single input it is harmless. But a circuit is linear: feed it a superposition and each branch carries its own output, signs included. Now the sign sits on one branch and not the other, and it decides which terms add and which cancel. Same sign, two different roles.</p>
+
+<p class="part">The concrete case</p>
+<p>Feed in \(\tfrac{1}{\sqrt2}(|10\rangle + |11\rangle)\) (that is \(X = 1\), \(Y = |+\rangle\)). Linearity sends it to \(\tfrac{1}{\sqrt2}\big(|\Psi^+\rangle + s\,|\Psi^-\rangle\big)\), where \(s\) is the sign on the \(|11\rangle\) output. The figure compares the real circuit (\(s=-1\)) with an imaginary one where the sign is \(+\).</p>
+<figure>
+<svg viewBox="0 0 640 300" role="img" aria-label="Input (10 plus 11) over root 2 goes through the Bell circuit to (Psi plus plus s Psi minus) over root 2. Right column: if s were plus 1 the 10 terms cancel and the output is 01. Left column: the real circuit with s minus 1, results left to predict">
+  <text x="20" y="28" class="t s-ink" font-size="15">input  (|10⟩ + |11⟩)/√2   →   U_Bell, by linearity   →</text>
+  <text x="20" y="56" class="t s-ink" font-size="15">(U|10⟩ + U|11⟩)/√2  =  (Ψ⁺ + s·Ψ⁻)/√2</text>
+  <rect x="20" y="78" width="290" height="180" class="f-keep-soft"/>
+  <text x="34" y="104" class="ts s-keep" font-size="14" font-weight="600">real circuit: s = −1</text>
+  <text x="34" y="136" class="t s-ink" font-size="15">(Ψ⁺ − Ψ⁻)/√2</text>
+  <text x="34" y="168" class="t s-ink" font-size="15">|01⟩ terms: ?</text>
+  <text x="34" y="196" class="t s-ink" font-size="15">|10⟩ terms: ?</text>
+  <text x="34" y="236" class="t s-keep" font-size="16" font-weight="700">output: ?</text>
+  <rect x="330" y="78" width="290" height="180" class="f-other-soft"/>
+  <text x="344" y="104" class="ts s-other" font-size="14" font-weight="600">if the sign were +: s = +1</text>
+  <text x="344" y="136" class="t s-ink" font-size="15">(Ψ⁺ + Ψ⁻)/√2</text>
+  <text x="344" y="168" class="t s-ink" font-size="15">|01⟩: ½(1 + 1) = 1</text>
+  <text x="344" y="196" class="t s-ink" font-size="15">|10⟩: ½(1 − 1) = 0</text>
+  <text x="344" y="236" class="t s-other" font-size="16" font-weight="700">output: |01⟩</text>
+  <text x="20" y="288" class="ts s-muted" font-size="13">Same input; only the sign on one branch differs. Whatever comes out on the left, it cannot be |01⟩.</text>
+</svg>
+<figcaption>Teal: the real Bell circuit (\(|11\rangle\to-\Psi^-\)). Amber: a hypothetical circuit with \(|11\rangle\to+\Psi^-\). Each “term” line adds the coefficients of that basis ket from \(\Psi^+\) and \(s\,\Psi^-\). The teal column is the checkpoint.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<ul>
+  <li>A <strong>global phase</strong> is a factor \(e^{i\theta}\) multiplying the whole state: \(|\psi\rangle\) and \(e^{i\theta}|\psi\rangle\). Every standard-basis probability is unchanged, because \(|e^{i\theta}\alpha|^2 = |\alpha|^2\). (Sitting 5 proves no measurement at all can see it.) \(-1 = e^{i\pi}\) is one.</li>
+  <li>A <strong>relative phase</strong> is a factor on <em>one term</em> of a superposition, relative to the others: \(|u\rangle + |v\rangle\) versus \(|u\rangle - |v\rangle\). These are different states.</li>
+</ul>
+
+<p class="part">Derivation</p>
+<h3>(a) One input: the sign is global</h3>
+<p>\(U|11\rangle = -|\Psi^-\rangle = \tfrac{1}{\sqrt2}(-|01\rangle + |10\rangle)\). Probabilities of the four outcomes: \(0,\ \tfrac12,\ \tfrac12,\ 0\), exactly those of \(|\Psi^-\rangle\). Nothing changed.</p>
+<h3>(b) A superposition: the sign becomes relative</h3>
+<ol>
+  <li>Linearity: \(U\tfrac{1}{\sqrt2}(|10\rangle+|11\rangle) = \tfrac{1}{\sqrt2}\big(U|10\rangle + U|11\rangle\big) = \tfrac{1}{\sqrt2}\big(|\Psi^+\rangle + s|\Psi^-\rangle\big)\), with \(s = -1\) in the real circuit.</li>
+  <li>The sign \(s\) now multiplies only the second branch: it is relative to the first.</li>
+  <li>Expand, for the hypothetical \(s = +1\) (amber column): \(\tfrac{1}{\sqrt2}\cdot\tfrac{1}{\sqrt2}\big[(|01\rangle + |10\rangle) + (|01\rangle - |10\rangle)\big] = \tfrac12\big[2|01\rangle + 0\,|10\rangle\big] = |01\rangle\).</li>
+  <li>For the real \(s = -1\), the same bookkeeping with the opposite sign is your checkpoint.</li>
+</ol>
+
+<h3>(c) Removing the sign with a SWAP</h3>
+<figure>
+<svg viewBox="0 0 640 200" role="img" aria-label="Bell circuit followed by a SWAP: input 11 gives minus Psi minus after the CNOT and plus Psi minus after the SWAP">
+  <text x="70" y="55" class="t s-keep" font-size="14" text-anchor="end">Y: |1⟩</text>
+  <text x="70" y="125" class="t s-other" font-size="14" text-anchor="end">X: |1⟩</text>
+  <line x1="78" y1="50" x2="470" y2="50" class="wire-y"/>
+  <line x1="78" y1="120" x2="470" y2="120" class="wire-x"/>
+  <rect x="104" y="34" width="32" height="32" class="g-box"/><text x="120" y="56" class="ts s-gate" font-size="16" font-weight="600" text-anchor="middle">H</text>
+  <line x1="190" y1="50" x2="190" y2="133" class="l-gate" stroke-width="2"/>
+  <circle cx="190" cy="50" r="6" class="s-gate"/>
+  <circle cx="190" cy="120" r="13" class="g-bg"/>
+  <line x1="177" y1="120" x2="203" y2="120" class="l-gate" stroke-width="2"/>
+  <line x1="240" y1="22" x2="240" y2="150" class="l-faint" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <text x="240" y="172" class="t s-ink" font-size="14" text-anchor="middle">−Ψ⁻</text>
+  <line x1="330" y1="50" x2="330" y2="120" class="l-gate" stroke-width="2"/>
+  <line x1="322" y1="42" x2="338" y2="58" class="l-gate" stroke-width="2.4"/><line x1="338" y1="42" x2="322" y2="58" class="l-gate" stroke-width="2.4"/>
+  <line x1="322" y1="112" x2="338" y2="128" class="l-gate" stroke-width="2.4"/><line x1="338" y1="112" x2="322" y2="128" class="l-gate" stroke-width="2.4"/>
+  <text x="330" y="28" class="ts s-muted" font-size="12" text-anchor="middle">SWAP</text>
+  <line x1="390" y1="22" x2="390" y2="150" class="l-faint" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <text x="390" y="172" class="t s-gate" font-size="14" text-anchor="middle" font-weight="600">+Ψ⁻</text>
+  <text x="482" y="70" class="ts s-muted" font-size="12">SWAP fixes</text>
+  <text x="482" y="86" class="ts s-muted" font-size="12">Φ⁺, Φ⁻, Ψ⁺;</text>
+  <text x="482" y="102" class="ts s-muted" font-size="12">sends Ψ⁻ → −Ψ⁻</text>
+</svg>
+<figcaption>Appending a SWAP (× on both wires) turns \(-\Psi^-\) into \(+\Psi^-\) and leaves the other three outputs alone.</figcaption>
+</figure>
+<p>SWAP exchanges the two symbols: \(|01\rangle\leftrightarrow|10\rangle\). \(\Phi^\pm\) and \(\Psi^+\) are symmetric under that exchange, so they are unchanged. \(\Psi^- = \tfrac{1}{\sqrt2}(|01\rangle - |10\rangle)\) becomes \(\tfrac{1}{\sqrt2}(|10\rangle - |01\rangle) = -\Psi^-\). So \(\mathrm{SWAP}(-\Psi^-) = +\Psi^-\).</p>
+
+<p class="part">Verification</p>
+<ul>
+  <li>(a): Colab 1.5's output for <code>'11'</code>, <code>[0, −0.7071, 0.7071, 0]</code>, has the same probabilities \([0, 0.5, 0.5, 0]\) as \(\Psi^-\).</li>
+  <li>(c): appending <code>swap(0, 1)</code> to the Bell circuit (numpy/Qiskit check) gives <code>[0, 0.7071, −0.7071, 0]</code> = \(+\Psi^-\) for <code>'11'</code>, and the same \(\Phi^+, \Phi^-, \Psi^+\) as before for the other three inputs.</li>
+  <li>(b): Colab 1.6 prepares this exact input (<code>qc.x(1); qc.h(0)</code>) and runs the Bell circuit; its printout is the checkpoint answer.</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>Whether a sign “matters” is not a property of the gate's output for one input; it depends on what the gate is fed. A sign that is a global phase for \(|11\rangle\) alone becomes a relative phase as soon as \(|11\rangle\) is one branch of a superposition, and relative phases steer interference. So the lecture's remark “the minus sign has no physical effect” is true only for that one basis input.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: a sign on one output column is global for that single input but relative on superpositions, where it decides which terms cancel; a final SWAP removes it.</p>
+
+<div class="checkpoint" data-answer="2" data-tol="0.01" data-alt="10|10⟩|10&gt;|10>|ket10|1,0|10⟩">
+  <h3>Checkpoint</h3>
+  <p>In the real circuit (\(s = -1\)), what does \(\tfrac{1}{\sqrt2}(|10\rangle + |11\rangle)\) become? It is a single basis state. Type its two symbols \(x\,y\) (or its index).</p>
+  <div class="cp-controls">
+    <label>output = |<input class="cp-input" type="text" autocomplete="off" spellcheck="false" placeholder="xy, e.g. 01">⟩</label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>The output is \(|10\rangle\) (index 2), not \(|01\rangle\).</strong></p>
+    <div class="math-scroll">\[ \tfrac{1}{\sqrt2}\big(|\Psi^+\rangle - |\Psi^-\rangle\big) = \tfrac12\big[(|01\rangle + |10\rangle) - (|01\rangle - |10\rangle)\big] = \tfrac12\big[0\,|01\rangle + 2\,|10\rangle\big] = |10\rangle . \]</div>
+    <p>Teal column completed: \(|01\rangle\) terms \(\tfrac12(1-1) = 0\); \(|10\rangle\) terms \(\tfrac12(1+1) = 1\); output \(|10\rangle\). Colab 1.6 prints <code>[0, ~0, 1, 0]</code> (the \(-2\times10^{-17}\) at index 1 is rounding), i.e. \(|10\rangle\).</p>
+    <p>Check by the direct route: \(\tfrac{1}{\sqrt2}(|10\rangle+|11\rangle) = |1\rangle\otimes|+\rangle\); \(I\otimes H\) turns \(|+\rangle\) into \(|0\rangle\), giving \(|10\rangle\); CNOT sees \(y = 0\) and does nothing. Output \(|10\rangle\). With the sign \(+\) the output would have been \(|01\rangle\): a different, distinguishable basis state, so the sign is observable here.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 5</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ------------------------------------------------------------</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;1.6 The minus sign on −Ψ- is observable&quot;</span><span class="p">)</span>
+<span class="c1"># Input (|10&gt; + |11&gt;)/√2. Output should be |10&gt;.</span>
+<span class="c1"># (If the sign were +, the output would be |01&gt; instead.)</span>
+<span class="n">qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">qc</span><span class="o">.</span><span class="n">x</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>          <span class="c1"># X = 1</span>
+<span class="n">qc</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>          <span class="c1"># Y = (|0&gt; + |1&gt;)/√2</span>
+<span class="n">qc</span> <span class="o">=</span> <span class="n">qc</span><span class="o">.</span><span class="n">compose</span><span class="p">(</span><span class="n">bell</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">Statevector</span><span class="p">(</span><span class="n">qc</span><span class="p">)</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="s1">&#39;latex&#39;</span><span class="p">))</span>    <span class="c1"># |10&gt;</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+1.6 The minus sign on −Ψ- is observable
+============================================================
+</pre><div class="out out-math">\[|10\rangle\]</div></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-6" aria-labelledby="h-step-6">
+<div class="progress"><span class="plabel">Step 6 of 7</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-6" tabindex="-1">Step 6: Measuring the Bell state: A = B always</h2>
+<p class="colab">Colab: section “1.7 Measuring the Bell state: A and B always agree” (the <code>sample_counts</code> lines).</p>
+
+<p class="part">Intuition</p>
+<p>\(|\Phi^+\rangle\) has only two branches, “both 0” and “both 1”, with equal weight. Reading both wires picks one branch at random. Whichever it picks, the two readings match.</p>
+
+<p class="part">The concrete case</p>
+<p>Watrous extends the Bell circuit with two classical bits: \(Y\) is measured and the result written to \(B\); \(X\) is measured and the result written to \(A\). Here we use the shorthand: a meter takes a qubit in and sends only a classical bit (double line) out.</p>
+<figure>
+<svg viewBox="0 0 640 300" role="img" aria-label="Bell circuit followed by a meter on each wire; Y's result goes to classical bit B and X's to classical bit A. Bar chart of p(AB): 00 and 11 are one half; 01 and 10 are left to predict">
+  <text x="66" y="65" class="t s-keep" font-size="14" text-anchor="end">Y: |0⟩</text>
+  <text x="66" y="135" class="t s-other" font-size="14" text-anchor="end">X: |0⟩</text>
+  <line x1="74" y1="60" x2="262" y2="60" class="wire-y"/>
+  <line x1="74" y1="130" x2="262" y2="130" class="wire-x"/>
+  <rect x="98" y="44" width="32" height="32" class="g-box"/><text x="114" y="66" class="ts s-gate" font-size="16" font-weight="600" text-anchor="middle">H</text>
+  <line x1="180" y1="60" x2="180" y2="143" class="l-gate" stroke-width="2"/>
+  <circle cx="180" cy="60" r="6" class="s-gate"/>
+  <circle cx="180" cy="130" r="13" class="g-bg"/>
+  <line x1="167" y1="130" x2="193" y2="130" class="l-gate" stroke-width="2"/>
+  <!-- meters -->
+  <rect x="262" y="44" width="40" height="32" class="g-old"/>
+  <path d="M269,70 A13 13 0 0 1 295,70" class="l-ink" stroke-width="1.5"/><line x1="282" y1="70" x2="294" y2="52" class="l-ink" stroke-width="1.5"/>
+  <rect x="262" y="114" width="40" height="32" class="g-old"/>
+  <path d="M269,140 A13 13 0 0 1 295,140" class="l-ink" stroke-width="1.5"/><line x1="282" y1="140" x2="294" y2="122" class="l-ink" stroke-width="1.5"/>
+  <line x1="302" y1="57" x2="360" y2="57" class="l-ink" stroke-width="1.2"/><line x1="302" y1="63" x2="360" y2="63" class="l-ink" stroke-width="1.2"/>
+  <line x1="302" y1="127" x2="360" y2="127" class="l-ink" stroke-width="1.2"/><line x1="302" y1="133" x2="360" y2="133" class="l-ink" stroke-width="1.2"/>
+  <text x="368" y="65" class="t s-keep" font-size="16" font-weight="700">B</text>
+  <text x="368" y="135" class="t s-other" font-size="16" font-weight="700">A</text>
+  <text x="180" y="185" class="ts s-muted" font-size="12" text-anchor="middle">state before the meters: Φ⁺ = (|00⟩+|11⟩)/√2</text>
+  <text x="180" y="203" class="ts s-muted" font-size="12" text-anchor="middle">double line = classical bit</text>
+  <!-- bars -->
+  <text x="430" y="30" class="ts s-ink" font-size="14" font-weight="600">p(A B)</text>
+  <line x1="430" y1="250" x2="630" y2="250" class="l-ink" stroke-width="1.2"/>
+  <line x1="430" y1="90" x2="630" y2="90" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <text x="426" y="94" class="t s-muted" font-size="11" text-anchor="end">1</text>
+  <line x1="430" y1="170" x2="630" y2="170" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <text x="426" y="174" class="t s-muted" font-size="11" text-anchor="end">½</text>
+  <rect x="442" y="170" width="30" height="80" class="f-keep-soft"/><rect x="442" y="170" width="30" height="80" class="l-keep" stroke-width="1.5"/>
+  <text x="507" y="240" class="t s-other" font-size="18" font-weight="700" text-anchor="middle">?</text>
+  <text x="557" y="240" class="t s-other" font-size="18" font-weight="700" text-anchor="middle">?</text>
+  <rect x="592" y="170" width="30" height="80" class="f-keep-soft"/><rect x="592" y="170" width="30" height="80" class="l-keep" stroke-width="1.5"/>
+  <text x="457" y="270" class="t s-ink" font-size="13" text-anchor="middle">00</text>
+  <text x="507" y="270" class="t s-ink" font-size="13" text-anchor="middle">01</text>
+  <text x="557" y="270" class="t s-ink" font-size="13" text-anchor="middle">10</text>
+  <text x="607" y="270" class="t s-ink" font-size="13" text-anchor="middle">11</text>
+  <text x="525" y="292" class="ts s-muted" font-size="12" text-anchor="middle">outcome written A B (= x y)</text>
+</svg>
+<figcaption>Left: the measured Bell circuit; teal \(Y\) is written to \(B\), amber \(X\) to \(A\). Right: outcome probabilities, written in the order \(A\,B\), which is \(x\,y\), the same order as the ket. The two “?” bars are the checkpoint.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>Measuring both wires in the standard basis gives outcome \((A, B) = (a, b)\) with probability</p>
+<div class="math-scroll">\[ p(a\,b) = \big|\langle a\,b|\psi\rangle\big|^2 = |\text{amplitude of } |a\,b\rangle|^2 , \]</div>
+<p>where \(a\) is the reading of \(X\) (left symbol) and \(b\) the reading of \(Y\) (right symbol). In Qiskit, the count keys are written \(c_1 c_0\) with \(c_0\) holding qubit 0, so the key <code>'ab'</code> is \(A\,B\) = \(x\,y\), matching the ket.</p>
+
+<p class="part">Derivation</p>
+<ol>
+  <li>Amplitudes of \(|\Phi^+\rangle\) at indices 0 to 3: \(\big[\tfrac{1}{\sqrt2},\ 0,\ 0,\ \tfrac{1}{\sqrt2}\big]\).</li>
+  <li>Square their sizes: \(p(00) = \tfrac12\), \(p(11) = \tfrac12\), and the other two outcomes get the squares of the middle entries.</li>
+  <li>Sum: \(\tfrac12 + \tfrac12 + (\text{the two middle ones}) = 1\), as probabilities must.</li>
+  <li>Each bit alone: \(p(A{=}0) = p(00) + p(01)\), and so on: \(\tfrac12\) each. So each of \(A\) and \(B\) is a fair coin on its own.</li>
+</ol>
+
+<p class="part">Verification</p>
+<p>Colab 1.7 runs <code>Statevector(bell).sample_counts(1000)</code>. It prints only the keys <code>00</code> and <code>11</code>, each about 500 (the split is random; one run gave 486 and 514). <code>probabilities_dict()</code> gives exactly <code>{'00': 0.5, '11': 0.5}</code>.</p>
+
+<p class="part">What it means</p>
+<p>An experimenter who reads \(A\) learns \(B\) with certainty, though each on its own is a coin toss. Be careful what this does <em>not</em> show: the same table could come from a classical coin copied onto two bits. What distinguishes \(\Phi^+\) is entanglement, which shows up when the wires are measured in other bases (later lessons). Also note: after the meters, the qubits are gone in the shorthand; only \(A\) and \(B\) carry on.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: measuring \(|\Phi^+\rangle\) gives \(A\,B = 00\) or \(11\) with probability \(\tfrac12\) each, so \(A = B\) every time.</p>
+
+<div class="checkpoint" data-answer="0" data-tol="0.0005">
+  <h3>Checkpoint</h3>
+  <p>For the measured Bell circuit with input \(|00\rangle\), what is \(p(A{=}0,\ B{=}1)\)?</p>
+  <div class="cp-controls">
+    <label>p(A=0, B=1) = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 0.25"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(p(A{=}0, B{=}1) = 0\).</strong></p>
+    <p>\(A = 0, B = 1\) means \(x = 0, y = 1\): the ket \(|01\rangle\), index 1. \(|\Phi^+\rangle\) has amplitude 0 there, so \(p = 0^2 = 0\). The same holds for \(|10\rangle\). Full table: \(p(00) = 0.5,\ p(01) = 0,\ p(10) = 0,\ p(11) = 0.5\), sum 1; the counts in Colab 1.7 never show <code>01</code> or <code>10</code>.</p>
+  </details>
+</div>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-7" aria-labelledby="h-step-7">
+<div class="progress"><span class="plabel">Step 7 of 7</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-7" tabindex="-1">Step 7: The gate gallery</h2>
+<p class="colab">Colab: section “1.7 Measuring the Bell state: A and B always agree” (the Toffoli and Fredkin lines that follow the counts).</p>
+
+<p class="part">Intuition</p>
+<p>Larger circuits are drawn with a handful of named blocks. Every one of them is built from two ideas you already have: <em>exchange</em> two wires (SWAP), and <em>control</em> (do something only when control wires are 1). Combine them and you get the rest.</p>
+
+<p class="part">The concrete case</p>
+<p>Three wires, Qiskit labels \(q_0\) (top), \(q_1\), \(q_2\) (bottom). The ket order rule from Step 2 carries over: read the wires bottom to top, so a three-wire ket is written \(|q_2\,q_1\,q_0\rangle\).</p>
+<figure>
+<svg viewBox="0 0 640 250" role="img" aria-label="Five circuit symbols: SWAP with two crosses joined by a line; Toffoli with two control dots and a target; Fredkin with one control dot and two crosses; controlled-H with a dot and an H box; measurement as a meter writing to a double line">
+  <text x="20" y="22" class="ts s-muted" font-size="13">Qiskit wires: q0 on top. Kets are written |q2 q1 q0⟩.</text>
+  <text x="28" y="75" class="t s-muted" font-size="13" text-anchor="end">q0</text>
+  <text x="28" y="125" class="t s-muted" font-size="13" text-anchor="end">q1</text>
+  <text x="28" y="175" class="t s-muted" font-size="13" text-anchor="end">q2</text>
+  <!-- panel 1: SWAP -->
+  <line x1="45" y1="70" x2="155" y2="70" class="wire"/><line x1="45" y1="120" x2="155" y2="120" class="wire"/><line x1="45" y1="170" x2="155" y2="170" class="l-faint" stroke-width="1.2"/>
+  <line x1="100" y1="70" x2="100" y2="120" class="l-gate" stroke-width="2"/>
+  <line x1="92" y1="62" x2="108" y2="78" class="l-gate" stroke-width="2.4"/><line x1="108" y1="62" x2="92" y2="78" class="l-gate" stroke-width="2.4"/>
+  <line x1="92" y1="112" x2="108" y2="128" class="l-gate" stroke-width="2.4"/><line x1="108" y1="112" x2="92" y2="128" class="l-gate" stroke-width="2.4"/>
+  <text x="100" y="212" class="ts s-ink" font-size="14" font-weight="600" text-anchor="middle">SWAP</text>
+  <text x="100" y="232" class="t s-muted" font-size="12" text-anchor="middle">swap(0,1)</text>
+  <!-- panel 2: Toffoli -->
+  <line x1="165" y1="70" x2="275" y2="70" class="wire"/><line x1="165" y1="120" x2="275" y2="120" class="wire"/><line x1="165" y1="170" x2="275" y2="170" class="wire"/>
+  <line x1="220" y1="70" x2="220" y2="183" class="l-gate" stroke-width="2"/>
+  <circle cx="220" cy="70" r="6" class="s-gate"/><circle cx="220" cy="120" r="6" class="s-gate"/>
+  <circle cx="220" cy="170" r="13" class="g-bg"/><line x1="207" y1="170" x2="233" y2="170" class="l-gate" stroke-width="2"/>
+  <text x="220" y="212" class="ts s-ink" font-size="14" font-weight="600" text-anchor="middle">Toffoli</text>
+  <text x="220" y="232" class="t s-muted" font-size="12" text-anchor="middle">ccx(0,1,2)</text>
+  <!-- panel 3: Fredkin -->
+  <line x1="285" y1="70" x2="395" y2="70" class="wire"/><line x1="285" y1="120" x2="395" y2="120" class="wire"/><line x1="285" y1="170" x2="395" y2="170" class="wire"/>
+  <line x1="340" y1="70" x2="340" y2="170" class="l-gate" stroke-width="2"/>
+  <circle cx="340" cy="70" r="6" class="s-gate"/>
+  <line x1="332" y1="112" x2="348" y2="128" class="l-gate" stroke-width="2.4"/><line x1="348" y1="112" x2="332" y2="128" class="l-gate" stroke-width="2.4"/>
+  <line x1="332" y1="162" x2="348" y2="178" class="l-gate" stroke-width="2.4"/><line x1="348" y1="162" x2="332" y2="178" class="l-gate" stroke-width="2.4"/>
+  <text x="340" y="212" class="ts s-ink" font-size="14" font-weight="600" text-anchor="middle">Fredkin</text>
+  <text x="340" y="232" class="t s-muted" font-size="12" text-anchor="middle">cswap(0,1,2)</text>
+  <!-- panel 4: controlled-U -->
+  <line x1="405" y1="70" x2="515" y2="70" class="wire"/><line x1="405" y1="120" x2="515" y2="120" class="wire"/><line x1="405" y1="170" x2="515" y2="170" class="l-faint" stroke-width="1.2"/>
+  <line x1="460" y1="70" x2="460" y2="104" class="l-gate" stroke-width="2"/>
+  <circle cx="460" cy="70" r="6" class="s-gate"/>
+  <rect x="444" y="104" width="32" height="32" class="g-box"/><text x="460" y="126" class="ts s-gate" font-size="16" font-weight="600" text-anchor="middle">H</text>
+  <text x="460" y="212" class="ts s-ink" font-size="14" font-weight="600" text-anchor="middle">controlled-U</text>
+  <text x="460" y="232" class="t s-muted" font-size="12" text-anchor="middle">ch(0,1), U = H</text>
+  <!-- panel 5: measurement -->
+  <line x1="525" y1="70" x2="562" y2="70" class="wire"/><line x1="525" y1="120" x2="635" y2="120" class="l-faint" stroke-width="1.2"/><line x1="525" y1="170" x2="635" y2="170" class="l-faint" stroke-width="1.2"/>
+  <rect x="562" y="54" width="36" height="32" class="g-old"/>
+  <path d="M568,80 A12 12 0 0 1 592,80" class="l-ink" stroke-width="1.5"/><line x1="580" y1="80" x2="591" y2="62" class="l-ink" stroke-width="1.5"/>
+  <line x1="598" y1="67" x2="635" y2="67" class="l-ink" stroke-width="1.2"/><line x1="598" y1="73" x2="635" y2="73" class="l-ink" stroke-width="1.2"/>
+  <text x="580" y="212" class="ts s-ink" font-size="14" font-weight="600" text-anchor="middle">measure</text>
+  <text x="580" y="232" class="t s-muted" font-size="12" text-anchor="middle">measure(0,0)</text>
+</svg>
+<figcaption>Blue: the gates (dots are controls, ⊕ is a NOT target, × marks are the two wires exchanged). Faint wires are untouched. Grey box: the meter; the double line after it is a classical bit. Under each symbol, the Qiskit call.</figcaption>
+</figure>
+
+<p class="part">Definitions</p>
+<ul>
+  <li><strong>SWAP</strong> exchanges two wires: \(\mathrm{SWAP}|x\,y\rangle = |y\,x\rangle\). On two wires its matrix fixes \(|00\rangle, |11\rangle\) and exchanges \(|01\rangle\leftrightarrow|10\rangle\):
+    \(\ \mathrm{SWAP} = \begin{pmatrix}1&0&0&0\\0&0&1&0\\0&1&0&0\\0&0&0&1\end{pmatrix}\). The wires need not be adjacent.</li>
+  <li><strong>Toffoli</strong> (controlled-controlled-NOT, CCX): two controls and a target; the target flips only when <em>both</em> controls are 1. <code>ccx(0,1,2)</code>: \(q_2 \mapsto q_2 \oplus (q_0\, q_1)\).</li>
+  <li><strong>Fredkin</strong> (controlled-SWAP, CSWAP): one control; when it is 1, the other two wires are exchanged. <code>cswap(0,1,2)</code>: if \(q_0 = 1\), swap \(q_1\) and \(q_2\).</li>
+  <li><strong>Controlled-\(U\)</strong>: apply the unitary \(U\) to the target wire(s) only when the control is 1. <code>ch(0,1)</code>: if \(q_0\) (our \(Y\)) is 1, apply \(H\) to \(q_1\) (our \(X\)). A box spanning several wires stands for any multi-qubit unitary treated as one block.</li>
+  <li><strong>Measurement</strong>: the meter is a standard-basis measurement; its result overwrites a classical bit (double line). In the shorthand the qubit wire stops at the meter.</li>
+</ul>
+
+<p class="part">Derivation</p>
+<h3>Worked examples (the ones Colab runs)</h3>
+<figure>
+<svg viewBox="0 0 640 230" role="img" aria-label="Toffoli on q0=1, q1=1, q2=0 gives 1,1,1: 011 to 111. Fredkin on q0=1, q1=1, q2=0 gives 1,0,1: 011 to 101">
+  <text x="20" y="22" class="ts s-ink" font-size="14" font-weight="600">Toffoli ccx(0,1,2)</text>
+  <text x="60" y="65" class="t s-ink" font-size="15" text-anchor="end">q0: 1</text>
+  <text x="60" y="110" class="t s-ink" font-size="15" text-anchor="end">q1: 1</text>
+  <text x="60" y="155" class="t s-ink" font-size="15" text-anchor="end">q2: 0</text>
+  <line x1="68" y1="60" x2="230" y2="60" class="wire"/><line x1="68" y1="105" x2="230" y2="105" class="wire"/><line x1="68" y1="150" x2="230" y2="150" class="wire"/>
+  <line x1="150" y1="60" x2="150" y2="163" class="l-gate" stroke-width="2"/>
+  <circle cx="150" cy="60" r="6" class="s-gate"/><circle cx="150" cy="105" r="6" class="s-gate"/>
+  <circle cx="150" cy="150" r="13" class="g-bg"/><line x1="137" y1="150" x2="163" y2="150" class="l-gate" stroke-width="2"/>
+  <text x="240" y="65" class="t s-ink" font-size="15">1</text>
+  <text x="240" y="110" class="t s-ink" font-size="15">1</text>
+  <text x="240" y="155" class="t s-gate" font-size="15" font-weight="700">1</text>
+  <text x="20" y="200" class="t s-ink" font-size="15">|011⟩ → |111⟩</text>
+  <text x="20" y="220" class="ts s-muted" font-size="12">both controls 1, so q2 flips</text>
+  <line x1="320" y1="10" x2="320" y2="225" class="l-faint" stroke-width="1"/>
+  <text x="340" y="22" class="ts s-ink" font-size="14" font-weight="600">Fredkin cswap(0,1,2)</text>
+  <text x="390" y="65" class="t s-ink" font-size="15" text-anchor="end">q0: 1</text>
+  <text x="390" y="110" class="t s-ink" font-size="15" text-anchor="end">q1: 1</text>
+  <text x="390" y="155" class="t s-ink" font-size="15" text-anchor="end">q2: 0</text>
+  <line x1="398" y1="60" x2="560" y2="60" class="wire"/><line x1="398" y1="105" x2="560" y2="105" class="wire"/><line x1="398" y1="150" x2="560" y2="150" class="wire"/>
+  <line x1="480" y1="60" x2="480" y2="150" class="l-gate" stroke-width="2"/>
+  <circle cx="480" cy="60" r="6" class="s-gate"/>
+  <line x1="472" y1="97" x2="488" y2="113" class="l-gate" stroke-width="2.4"/><line x1="488" y1="97" x2="472" y2="113" class="l-gate" stroke-width="2.4"/>
+  <line x1="472" y1="142" x2="488" y2="158" class="l-gate" stroke-width="2.4"/><line x1="488" y1="142" x2="472" y2="158" class="l-gate" stroke-width="2.4"/>
+  <text x="570" y="65" class="t s-ink" font-size="15">1</text>
+  <text x="570" y="110" class="t s-gate" font-size="15" font-weight="700">0</text>
+  <text x="570" y="155" class="t s-gate" font-size="15" font-weight="700">1</text>
+  <text x="340" y="200" class="t s-ink" font-size="15">|011⟩ → |101⟩</text>
+  <text x="340" y="220" class="ts s-muted" font-size="12">control 1, so the 1 moves from q1 to q2</text>
+</svg>
+<figcaption>Input values on the left of each wire, outputs on the right; blue marks the values that changed. The kets list the wires bottom to top, \(|q_2\,q_1\,q_0\rangle\).</figcaption>
+</figure>
+<ol>
+  <li><strong>Toffoli.</strong> <code>x([0,1])</code> sets \(q_0 = q_1 = 1\), \(q_2 = 0\): the ket \(|q_2 q_1 q_0\rangle = |011\rangle\). Both controls are 1, so \(q_2 \mapsto 0\oplus(1\cdot1) = 1\). Output \(|111\rangle\).</li>
+  <li><strong>Fredkin.</strong> Same input \(|011\rangle\). Control \(q_0 = 1\), so \(q_1\) and \(q_2\) exchange values: \(q_1\) gets 0, \(q_2\) gets 1. Output \(|q_2 q_1 q_0\rangle = |101\rangle\).</li>
+  <li><strong>Controlled-\(H\)</strong>, <code>ch(0,1)</code>, in our two-wire order \(|x\,y\rangle\) (\(y = q_0\) control, \(x = q_1\) target). Inputs with \(y = 0\) pass: columns 0 and 2 are \(e_0, e_2\). Inputs with \(y = 1\) get \(H\) on \(x\): \(|0\,1\rangle\mapsto\tfrac{1}{\sqrt2}(|01\rangle + |11\rangle)\), \(|1\,1\rangle\mapsto\tfrac{1}{\sqrt2}(|01\rangle - |11\rangle)\). So
+    <div class="math-scroll">\[ \mathrm{CH}_{Y\to X} = \begin{pmatrix}1&0&0&0\\0&\tfrac{1}{\sqrt2}&0&\tfrac{1}{\sqrt2}\\0&0&1&0\\0&\tfrac{1}{\sqrt2}&0&-\tfrac{1}{\sqrt2}\end{pmatrix}. \]</div>
+    The \(H\) sits on indices 1 and 3, the two kets with \(y = 1\), exactly as CNOT's \(X\) did in Step 3.</li>
+</ol>
+
+<p class="part">Verification</p>
+<ul>
+  <li>Colab 1.7 prints the Toffoli output as a statevector with its single 1 at index 7 (\(|111\rangle\)), and the Fredkin output with its 1 at index 5 = \(4\cdot1 + 2\cdot0 + 1\) (\(|101\rangle\)).</li>
+  <li><code>Operator</code> of <code>ch(0,1)</code> is the matrix above (entries \(\pm0.707\) at rows/columns 1 and 3); <code>Operator</code> of <code>swap(0,1)</code> is the SWAP matrix above.</li>
+  <li>Bonus check: three CNOTs, \(\mathrm{CNOT}_{0\to1}\,\mathrm{CNOT}_{1\to0}\,\mathrm{CNOT}_{0\to1}\), give exactly SWAP (Qiskit <code>Operator</code> comparison returns True), so SWAP adds no new power.</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>Toffoli and Fredkin are reversible classical gates: each permutes basis states, so each is a permutation matrix and hence unitary. Toffoli alone can simulate any classical Boolean circuit reversibly (with fixed ancilla inputs), which is why classical computation fits inside quantum circuits. Fredkin is the gate Sitting 4 uses to carry out a projective measurement.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: SWAP exchanges wires; a control dot means “only when this wire is 1”; Toffoli = controlled-controlled-NOT, Fredkin = controlled-SWAP, controlled-\(U\) = \(U\) on the target when the control is 1; the meter writes a classical bit.</p>
+
+<div class="checkpoint" data-answer="3" data-tol="0.01" data-alt="011|011⟩|011&gt;|011>|ket011|0,1,1|0 1 1">
+  <h3>Checkpoint</h3>
+  <p>Apply <code>cswap(0,1,2)</code> to the input with \(q_0 = 1\), \(q_1 = 0\), \(q_2 = 1\), that is \(|q_2 q_1 q_0\rangle = |101\rangle\). What is the output ket? Type its three symbols \(q_2 q_1 q_0\) (or its index).</p>
+  <div class="cp-controls">
+    <label>output = |<input class="cp-input" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. 110">⟩</label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>Output \(|011\rangle\) (index 3).</strong></p>
+    <p>The control \(q_0 = 1\), so \(q_1\) and \(q_2\) exchange values: \(q_1\) gets \(q_2\)'s 1 and \(q_2\) gets \(q_1\)'s 0. Now \(q_2 = 0,\ q_1 = 1,\ q_0 = 1\): \(|011\rangle\), index \(4\cdot0 + 2\cdot1 + 1 = 3\). This is the Colab example run backwards: there \(|011\rangle\to|101\rangle\), here \(|101\rangle\to|011\rangle\), as it must be, since a SWAP done twice undoes itself. Qiskit check: <code>x([0,2]); cswap(0,1,2)</code> gives <code>{'011': 1.0}</code>.</p>
+    <p>Contrast: with the control \(q_0 = 0\) (input \(|110\rangle\)) nothing happens, and the output is \(|110\rangle\).</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 7</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ------------------------------------------------------------</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;1.7 Measuring the Bell state: A and B always agree&quot;</span><span class="p">)</span>
+<span class="n">counts</span> <span class="o">=</span> <span class="n">Statevector</span><span class="p">(</span><span class="n">bell</span><span class="p">)</span><span class="o">.</span><span class="n">sample_counts</span><span class="p">(</span><span class="mi">1000</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">outcome</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">counts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">outcome</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>        <span class="c1"># only &#39;00&#39; and &#39;11&#39;, about 500 each</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Toffoli: both controls = 1, so qubit 2 flips&quot;</span><span class="p">)</span>
+<span class="n">qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">qc</span><span class="o">.</span><span class="n">x</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+<span class="n">qc</span><span class="o">.</span><span class="n">ccx</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">Statevector</span><span class="p">(</span><span class="n">qc</span><span class="p">)</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="s1">&#39;latex&#39;</span><span class="p">))</span>    <span class="c1"># |111&gt;</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Fredkin: control = 1, so qubits 1 and 2 swap&quot;</span><span class="p">)</span>
+<span class="n">qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">qc</span><span class="o">.</span><span class="n">x</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>     <span class="c1"># control (qubit 0) = 1, qubit 1 = 1</span>
+<span class="n">qc</span><span class="o">.</span><span class="n">cswap</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">Statevector</span><span class="p">(</span><span class="n">qc</span><span class="p">)</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="s1">&#39;latex&#39;</span><span class="p">))</span>    <span class="c1"># |101&gt; : the 1 moved from qubit 1 to qubit 2</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+1.7 Measuring the Bell state: A and B always agree
+============================================================
+00 483
+11 517
+
+Toffoli: both controls = 1, so qubit 2 flips
+</pre><div class="out out-math">\[|111\rangle\]</div><pre class="out">Fredkin: control = 1, so qubits 1 and 2 swap
+</pre><div class="out out-math">\[|101\rangle\]</div></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="consolidation" aria-labelledby="h-consolidation">
+<div class="progress"><span class="plabel">Consolidation</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-consolidation" tabindex="-1">Consolidation</h2>
+
+<h3>Digest of the sitting</h3>
+<ul>
+  <li>Circuits run left to right; the matrix has the last gate leftmost: \(H\to S\to H\to T\) is \(U = T\,H\,S\,H\).</li>
+  <li>Two wires: top \(Y\) is the right slot, bottom \(X\) the left; \(|x\,y\rangle\) sits at index \(2x+y\); \(H\) on \(Y\) is \(I\otimes H\). In Qiskit \(Y\) = qubit 0, \(X\) = qubit 1.</li>
+  <li>CNOT with control \(Y\): \(|x\,y\rangle\mapsto|x\oplus y,\,y\rangle\), which swaps \(|01\rangle\leftrightarrow|11\rangle\) (the slide's \(a = x\), \(b = y\)).</li>
+  <li>\(U_{\text{Bell}} = \mathrm{CNOT}(I\otimes H)\): \(00\to\Phi^+\), \(01\to\Phi^-\), \(10\to\Psi^+\), \(11\to-\Psi^-\), all entangled (\(ad \ne bc\), Schmidt rank 2).</li>
+  <li>The \(-\Psi^-\) sign is global for the input \(|11\rangle\) alone, but relative on superpositions: \(\tfrac{1}{\sqrt2}(|10\rangle+|11\rangle)\to|10\rangle\), versus \(|01\rangle\) with a \(+\). A final SWAP removes it.</li>
+  <li>Measuring \(\Phi^+\): \(A = B\) always, \(p(00) = p(11) = \tfrac12\).</li>
+  <li>Gallery: SWAP, Toffoli (<code>ccx</code>), Fredkin (<code>cswap</code>), controlled-\(U\) (<code>ch</code>), meter + classical wire.</li>
+</ul>
+<p><strong>The distinction to keep:</strong> there are two independent ordering rules. <em>Time</em> order reverses into the matrix product; <em>wire</em> order (bottom to top) becomes slot order (left to right). Most wrong answers come from applying one of them where the other belongs.</p>
+
+<h3>Check questions</h3>
+<p>Work them by hand first; check them with the matching Colab sections (1.3 for (a), 1.5 for (b), 1.7 for (c)).</p>
+<ol type="a">
+  <li>A one-qubit circuit: \(|0\rangle \to X \to H\) (first the NOT gate \(X\), then \(H\)). Write the circuit's matrix as a product, and give the output state. What is its \(|1\rangle\) amplitude?</li>
+  <li>Feed \(\tfrac{1}{\sqrt2}(|00\rangle + |01\rangle)\) (that is \(X = 0\), \(Y = |+\rangle\)) into the Bell circuit. What comes out? Is it entangled?</li>
+  <li>Feed \(|11\rangle\) into the Bell circuit and measure both wires. What is \(p(A{=}1,\ B{=}0)\)? Do \(A\) and \(B\) agree?</li>
+</ol>
+
+<details>
+  <summary>Answer key (open after trying)</summary>
+  <h3>(a) \(U = H\,X\); output \(|-\rangle\); \(|1\rangle\) amplitude \(-1/\sqrt2 \approx -0.7071\)</h3>
+  <p>\(X\) acts first, so it is rightmost: \(U = H X\). \(X|0\rangle = |1\rangle\), then \(H|1\rangle = \tfrac{1}{\sqrt2}(|0\rangle - |1\rangle) = |-\rangle\). The wrong order would give \(X H|0\rangle = X|+\rangle = |+\rangle\), with \(|1\rangle\) amplitude \(+1/\sqrt2\): the sign tells you which order you used.</p>
+
+  <h3>(b) Output \(|00\rangle\): not entangled</h3>
+  <p>Linearity and Step 4: \(\tfrac{1}{\sqrt2}\big(U|00\rangle + U|01\rangle\big) = \tfrac{1}{\sqrt2}\big(|\Phi^+\rangle + |\Phi^-\rangle\big) = \tfrac12\big[(|00\rangle+|11\rangle) + (|00\rangle-|11\rangle)\big] = |00\rangle\). Direct route: \(I\otimes H\) turns \(|+\rangle\) back into \(|0\rangle\), giving \(|00\rangle\), and CNOT sees \(y = 0\). Factorisation test: \(a = 1, b = c = d = 0\), so \(ad = 0 = bc\); it is the product \(|0\rangle\otimes|0\rangle\). (Qiskit: <code>[1, 0, 0, 0]</code>.) Superposed inputs can undo the entangling.</p>
+
+  <h3>(c) \(p(A{=}1, B{=}0) = \tfrac12\); \(A \ne B\) always</h3>
+  <p>\(U|11\rangle = -|\Psi^-\rangle = \tfrac{1}{\sqrt2}(-|01\rangle + |10\rangle)\). \(A=1, B=0\) is \(x = 1, y = 0\), the ket \(|10\rangle\), amplitude \(+\tfrac{1}{\sqrt2}\): \(p = \tfrac12\). Likewise \(p(01) = |-\tfrac{1}{\sqrt2}|^2 = \tfrac12\), and \(p(00) = p(11) = 0\). So the bits always <em>disagree</em>. The minus sign plays no role here (global phase for a single input), which you can confirm: Qiskit's <code>probabilities_dict()</code> gives <code>{'01': 0.5, '10': 0.5}</code>.</p>
+</details>
+
+<h3>Next</h3>
+<p><strong>Next (Sitting 2): inner products.</strong> We have been reading amplitudes off columns. Sitting 2 makes this exact: the inner product \(\langle\phi|\psi\rangle\), why the bra needs a complex conjugate, and how it turns the geometry of states (lengths and angles) into algebra.</p>
+</section>
+
+</main>
+<script>
+(function () {
+  var root = document.documentElement;
+  try {
+    var panels = Array.prototype.slice.call(document.querySelectorAll('section.step'));
+    if (panels.length < 2) return;
+    var LAST = panels.length - 1;            /* the consolidation panel */
+    var KEY = 'lesson03-sitting1-circuits-progress-v1';
+    var unlocked = 0, current = 0;           /* unlocked = highest panel index the learner may open */
+
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(KEY) || 'null');
+      if (saved && typeof saved.u === 'number' && typeof saved.c === 'number') {
+        unlocked = Math.max(0, Math.min(LAST, Math.floor(saved.u)));
+        current = Math.max(0, Math.min(unlocked, Math.floor(saved.c)));
+      }
+    } catch (e) {}
+    function save() {
+      try { window.localStorage.setItem(KEY, JSON.stringify({ u: unlocked, c: current })); } catch (e) {}
+    }
+
+    /* small arithmetic parser: numbers, + - * /, parentheses, √ or sqrt */
+    function evaluate(raw) {
+      var s = String(raw).toLowerCase().replace(/[−–—]/g, '-').replace(/[×·]/g, '*')
+                         .replace(/sqrt/g, '√').replace(/\s+/g, '').replace(/°$/, '');
+      if (!s) return null;
+      var i = 0;
+      function peek() { return s.charAt(i); }
+      function num() {
+        var m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+        if (!m) throw new Error('bad');
+        i += m[0].length; return parseFloat(m[0]);
+      }
+      function factor() {
+        var c = peek();
+        if (c === '+') { i++; return factor(); }
+        if (c === '-') { i++; return -factor(); }
+        if (c === '√') { i++; return Math.sqrt(factor()); }
+        if (c === '(') { i++; var v = expr(); if (peek() !== ')') throw new Error('bad'); i++; return v; }
+        return num();
+      }
+      function term() {
+        var v = factor();
+        for (;;) {
+          var c = peek();
+          if (c === '*' || c === '/') { i++; var w = factor(); v = (c === '*') ? v * w : v / w; }
+          else if (c === '√' || c === '(') { v = v * factor(); }
+          else return v;
+        }
+      }
+      function expr() {
+        var v = term();
+        for (;;) {
+          var c = peek();
+          if (c === '+' || c === '-') { i++; var w = term(); v = (c === '+') ? v + w : v - w; }
+          else return v;
+        }
+      }
+      try { var v = expr(); return (i === s.length && isFinite(v)) ? v : null; } catch (e) { return null; }
+    }
+
+    /* progress dots and Back / Next controls in every panel */
+    panels.forEach(function (panel, idx) {
+      var dots = panel.querySelector('.dots');
+      if (dots) {
+        panels.forEach(function (_, j) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'dot' + (j === LAST ? ' final' : '');
+          b.setAttribute('data-go', String(j));
+          b.setAttribute('aria-label', j === LAST ? 'Consolidation' : 'Step ' + (j + 1));
+          b.addEventListener('click', function () { go(j, true); });
+          dots.appendChild(b);
+        });
+      }
+      var nav = document.createElement('div');
+      nav.className = 'stepnav';
+      nav.innerHTML = '<button type="button" class="btn quiet nav-back">← Back</button>' +
+                      '<span class="nav-status" aria-live="polite"></span>' +
+                      (idx < LAST ? '<button type="button" class="btn nav-next">' +
+                        (idx === LAST - 1 ? 'Go to consolidation →' : 'Next step →') + '</button>' : '');
+      panel.appendChild(nav);
+      nav.querySelector('.nav-back').addEventListener('click', function () { go(idx - 1, true); });
+      var nx = nav.querySelector('.nav-next');
+      if (nx) nx.addEventListener('click', function () { go(idx + 1, true); });
+    });
+
+    /* checkpoints: committing (a typed answer or "I've tried it") unlocks the next panel */
+    Array.prototype.slice.call(document.querySelectorAll('.checkpoint')).forEach(function (cp) {
+      var panel = cp.closest('section.step');
+      var idx = panels.indexOf(panel);
+      var input = cp.querySelector('.cp-input');
+      var fb = cp.querySelector('.cp-feedback');
+      var target = parseFloat(cp.getAttribute('data-answer'));
+      var tol = parseFloat(cp.getAttribute('data-tol') || '0.005');
+      var alts = (cp.getAttribute('data-alt') || '').split('|').filter(Boolean).map(function (a) {
+        return a.toLowerCase().replace(/\s+/g, '');
+      });
+      var wrongs = (cp.getAttribute('data-wrong') || '').split('|').filter(Boolean).map(function (a) {
+        return a.toLowerCase().replace(/\s+/g, '');
+      });
+      function say(text, cls) { fb.textContent = text; fb.className = 'cp-feedback' + (cls ? ' ' + cls : ''); }
+      cp.querySelector('.cp-check').addEventListener('click', function () {
+        var raw = input.value;
+        var key = raw.toLowerCase().replace(/\s+/g, '').replace(/−/g, '-');
+        var ok;
+        if (alts.indexOf(key) !== -1) { ok = true; }
+        else if (wrongs.indexOf(key) !== -1) { ok = false; }
+        else {
+          var v = evaluate(raw);
+          if (v === null) {
+            say('Type a number (for example 0.5, 1/2, -1 or (2+√3)/4), or press “I’ve tried it”.', '');
+            return;
+          }
+          ok = Math.abs(v - target) <= tol;
+        }
+        if (ok) say('Correct. Open the working below to compare your reasoning; the next step is now open.', 'ok');
+        else say('Not yet. Your answer is recorded and the next step is open, but first open the working below to see where it differs.', 'no');
+        commit(idx);
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); cp.querySelector('.cp-check').click(); }
+      });
+      cp.querySelector('.cp-tried').addEventListener('click', function () {
+        say('Noted. Open the working below and compare it with what you wrote; the next step is now open.', '');
+        commit(idx);
+      });
+    });
+
+    function commit(idx) {
+      if (unlocked < idx + 1) unlocked = Math.min(LAST, idx + 1);
+      save(); render();
+    }
+
+    function go(j, user) {
+      if (j < 0 || j > unlocked || j > LAST) return;
+      current = j; save(); render();
+      if (user) {
+        var top = panels[j].getBoundingClientRect().top + window.pageYOffset - 8;
+        window.scrollTo(0, Math.max(0, top));
+        var h = panels[j].querySelector('h2');
+        if (h) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
+      }
+    }
+
+    function render() {
+      panels.forEach(function (panel, idx) {
+        panel.classList.toggle('is-current', idx === current);
+        Array.prototype.slice.call(panel.querySelectorAll('.dot')).forEach(function (d) {
+          var j = parseInt(d.getAttribute('data-go'), 10);
+          d.classList.toggle('is-here', j === current);
+          d.classList.toggle('is-open', j <= unlocked);
+          d.disabled = j > unlocked;
+          if (j === current) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
+        });
+        var back = panel.querySelector('.nav-back');
+        if (back) back.disabled = idx === 0;
+        var nx = panel.querySelector('.nav-next');
+        if (nx) nx.disabled = idx >= unlocked;
+        var st = panel.querySelector('.nav-status');
+        if (st) {
+          st.textContent = (idx < LAST && idx >= unlocked)
+            ? 'Answer the checkpoint, or press “I’ve tried it”, to open the next step.'
+            : (idx === LAST ? 'All seven steps done.' : '');
+        }
+      });
+    }
+
+    render();
+    root.classList.add('paced');
+  } catch (err) {
+    root.classList.remove('paced');   /* fall back to showing every step */
+  }
+})();
+</script>
+
+<script id="code-copy">
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.copy-code'); if (!b) return;
+  var t = b.parentNode.querySelector('pre.hl').innerText;
+  var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1200); };
+  try { navigator.clipboard.writeText(t).then(done, done); } catch (err) { done(); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,1362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Global and Relative Phase</title>
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] },
+                     svg: { fontCache: 'global' } };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js" async></script>
+<style>
+:root {
+  --bg: #fbfaf7; --panel: #f2f0ea; --text: #1f2328; --muted: #5f6670; --rule: #d8d4ca;
+  --psi: #2563a8; --phi: #c2571a; --ok: #1d7f6e; --bad: #b42335; --acc: #6b4fbb;
+  --code-bg: #ecebe5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #16181c; --panel: #1f2228; --text: #e6e6e3; --muted: #9aa1ab; --rule: #363a42;
+    --psi: #6fa8ea; --phi: #f0955a; --ok: #4cc2aa; --bad: #f0707f; --acc: #a993f0;
+    --code-bg: #262a31;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #16181c; --panel: #1f2228; --text: #e6e6e3; --muted: #9aa1ab; --rule: #363a42;
+  --psi: #6fa8ea; --phi: #f0955a; --ok: #4cc2aa; --bad: #f0707f; --acc: #a993f0;
+  --code-bg: #262a31;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 17px/1.65 Georgia, "Iowan Old Style", "Times New Roman", serif; }
+main { max-width: 760px; margin: 0 auto; padding: 28px 16px 80px; }
+h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 6px; }
+h2 { font-size: 1.3rem; margin: 2.4em 0 0.4em; padding-top: 0.6em; border-top: 1px solid var(--rule); }
+h3 { font-size: 1.08rem; margin: 1.6em 0 0.3em; }
+.sub { color: var(--muted); margin: 0 0 1.4em; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.88em;
+  font-family: ui-monospace, Menlo, Consolas, monospace; }
+pre { background: var(--code-bg); padding: 12px 14px; border-radius: 6px; overflow-x: auto;
+  font-size: 0.85rem; line-height: 1.45; }
+pre code { background: none; padding: 0; }
+.box { background: var(--panel); border-left: 4px solid var(--acc); padding: 10px 14px; border-radius: 4px; margin: 1em 0; }
+.take { border-left-color: var(--ok); }
+.warn { border-left-color: var(--bad); }
+figure { margin: 1.4em 0; }
+figure svg { display: block; width: 100%; height: auto; }
+figcaption { font-size: 0.9rem; color: var(--muted); margin-top: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; margin: 1em 0; }
+th, td { border-bottom: 1px solid var(--rule); padding: 5px 8px; text-align: center; }
+th { color: var(--muted); font-weight: normal; }
+.tablewrap { overflow-x: auto; }
+.mjx-wrap { overflow-x: auto; overflow-y: hidden; }
+ol.steps li { margin-bottom: 0.5em; }
+details { background: var(--panel); border-radius: 6px; padding: 10px 14px; margin-top: 1em; }
+summary { cursor: pointer; font-weight: bold; }
+.psi { color: var(--psi); } .phi { color: var(--phi); } .ok { color: var(--ok); } .bad { color: var(--bad); }
+/* svg classes */
+.ax { stroke: var(--muted); stroke-width: 1; fill: none; }
+.grid { stroke: var(--rule); stroke-width: 1; fill: none; }
+.lab { fill: var(--text); font: 13px ui-sans-serif, system-ui, sans-serif; }
+.labm { fill: var(--muted); font: 12px ui-sans-serif, system-ui, sans-serif; }
+.lpsi { fill: var(--psi); font: 13px ui-sans-serif, system-ui, sans-serif; }
+.lphi { fill: var(--phi); font: 13px ui-sans-serif, system-ui, sans-serif; }
+.lok { fill: var(--ok); font: 13px ui-sans-serif, system-ui, sans-serif; }
+.lbad { fill: var(--bad); font: 13px ui-sans-serif, system-ui, sans-serif; }
+.vpsi { stroke: var(--psi); stroke-width: 2.5; fill: none; }
+.vphi { stroke: var(--phi); stroke-width: 2.5; fill: none; }
+.vok { stroke: var(--ok); stroke-width: 3; fill: none; }
+.vacc { stroke: var(--acc); stroke-width: 2.5; fill: none; }
+.dash { stroke-dasharray: 4 4; }
+.gate { fill: var(--bg); stroke: var(--text); stroke-width: 1.5; }
+.wire { stroke: var(--text); stroke-width: 1.5; }
+.fpsi { fill: var(--psi); } .fphi { fill: var(--phi); } .fok { fill: var(--ok); } .fbad { fill: var(--bad); } .facc { fill: var(--acc); }
+.fpanel { fill: var(--panel); }
+.widget { background: var(--panel); border-radius: 8px; padding: 12px; margin: 1.4em 0; }
+.widget .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.widget .cell { flex: 1 1 200px; max-width: 240px; text-align: center; font: 13px ui-sans-serif, system-ui, sans-serif; color: var(--muted); }
+.widget input[type=range] { width: 100%; }
+.ctrl { font: 14px ui-sans-serif, system-ui, sans-serif; }
+.ctrl button { font: inherit; margin: 3px 2px; padding: 3px 9px; border-radius: 4px; border: 1px solid var(--rule);
+  background: var(--bg); color: var(--text); cursor: pointer; }
+.readout { font: 14px ui-monospace, Menlo, monospace; text-align: center; margin-top: 6px; }
+
+h4 { font-size: 1rem; margin: 1.2em 0 0.2em; }
+.step > h2 { border-top: none; margin-top: 0.4em; }
+.step { border-top: 1px solid var(--rule); margin-top: 2.2em; padding-top: 0.6em; }
+.checkpoint { border: 2px solid var(--acc); border-radius: 8px; padding: 4px 14px 12px; margin: 1.8em 0 1em; }
+.checkpoint h3 { margin-top: 0.6em; color: var(--acc); }
+.cp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0.6em 0;
+  font: 14px ui-sans-serif, system-ui, sans-serif; }
+.cp-row input { font: inherit; width: 9em; max-width: 100%; padding: 4px 6px; border-radius: 4px;
+  border: 1px solid var(--rule); background: var(--bg); color: var(--text); }
+.cp-row button, .stepnav button, .dots button { font: 14px ui-sans-serif, system-ui, sans-serif; padding: 4px 11px;
+  border-radius: 4px; border: 1px solid var(--rule); background: var(--bg); color: var(--text); cursor: pointer; }
+.cp-row button.primary, .stepnav button.primary { border-color: var(--acc); color: var(--acc); font-weight: bold; }
+.cp-fb { font-weight: bold; }
+.cp-fb.yes { color: var(--ok); } .cp-fb.no { color: var(--bad); }
+.cp-note { font: 13px ui-sans-serif, system-ui, sans-serif; color: var(--muted); margin: 0.2em 0 0; }
+.progress { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between;
+  font: 14px ui-sans-serif, system-ui, sans-serif; color: var(--muted); }
+.dots { display: flex; gap: 5px; }
+.dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 2px solid var(--acc); }
+.dots button.done { background: var(--acc); }
+.dots button.here { box-shadow: 0 0 0 3px var(--panel); background: var(--ok); border-color: var(--ok); }
+.dots button:disabled { opacity: 0.35; cursor: default; border-color: var(--muted); }
+.stepnav { display: flex; justify-content: space-between; gap: 8px; margin: 1.2em 0 0.4em; }
+.stepnav button:disabled { opacity: 0.45; cursor: default; }
+.js .step, .js #wrapup { display: none; }
+.js .step.current, .js #wrapup.current { display: block; }
+#wrapup > h2 { margin-top: 1.4em; }
+</style>
+<style>mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}mjx-container:not([display="true"]){display:inline-block;vertical-align:middle}mjx-assistive-mml{max-width:100%!important}</style>
+
+<style id="code-blocks">
+details.codeblock { margin: 18px 0 8px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+details.codeblock > summary { cursor: pointer; padding: 10px 14px; font: 600 0.92rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-tag { display: inline-block; font-size: 0.72rem; letter-spacing: .02em; padding: 2px 7px; border-radius: 6px; margin-right: 6px;
+  background: var(--gate-soft); color: var(--gate); }
+.code-note { margin: 0 14px 8px; font-size: 0.85rem; color: var(--muted); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-wrap { position: relative; margin: 0 10px 10px; }
+pre.hl { margin: 0; padding: 12px 14px; border-radius: 8px; overflow-x: auto; max-width: 100%;
+  font: 0.82rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #ffffff; border: 1px solid var(--rule); }
+pre.hl code { font: inherit; background: none; border: 0; padding: 0; }
+.copy-code { position: absolute; top: 6px; right: 6px; font: 0.75rem -apple-system, sans-serif; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; }
+details.code-out { margin: 0 10px 12px; }
+details.code-out > summary { cursor: pointer; font: 0.85rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--muted); padding: 4px 2px; }
+pre.out { margin: 6px 0; padding: 10px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto;
+  font: 0.8rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; border-radius: 0; }
+div.out-math { margin: 6px 0; padding: 4px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.hl .hll { background-color: #ffffcc }
+.hl { background: #f8f8f8; }
+.hl .c { color: #3D7B7B; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #008000; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #9C6500 } /* Comment.Preproc */
+.hl .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.hl .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #E40000 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #008400 } /* Generic.Inserted */
+.hl .go { color: #717171 } /* Generic.Output */
+.hl .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #008000 } /* Keyword.Pseudo */
+.hl .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #B00040 } /* Keyword.Type */
+.hl .m { color: #666 } /* Literal.Number */
+.hl .s { color: #BA2121 } /* Literal.String */
+.hl .na { color: #687822 } /* Name.Attribute */
+.hl .nb { color: #008000 } /* Name.Builtin */
+.hl .nc { color: #00F; font-weight: bold } /* Name.Class */
+.hl .no { color: #800 } /* Name.Constant */
+.hl .nd { color: #A2F } /* Name.Decorator */
+.hl .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.hl .nf { color: #00F } /* Name.Function */
+.hl .nl { color: #767600 } /* Name.Label */
+.hl .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #19177C } /* Name.Variable */
+.hl .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #666 } /* Literal.Number.Bin */
+.hl .mf { color: #666 } /* Literal.Number.Float */
+.hl .mh { color: #666 } /* Literal.Number.Hex */
+.hl .mi { color: #666 } /* Literal.Number.Integer */
+.hl .mo { color: #666 } /* Literal.Number.Oct */
+.hl .sa { color: #BA2121 } /* Literal.String.Affix */
+.hl .sb { color: #BA2121 } /* Literal.String.Backtick */
+.hl .sc { color: #BA2121 } /* Literal.String.Char */
+.hl .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.hl .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #BA2121 } /* Literal.String.Double */
+.hl .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.hl .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.hl .sx { color: #008000 } /* Literal.String.Other */
+.hl .sr { color: #A45A77 } /* Literal.String.Regex */
+.hl .s1 { color: #BA2121 } /* Literal.String.Single */
+.hl .ss { color: #19177C } /* Literal.String.Symbol */
+.hl .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #00F } /* Name.Function.Magic */
+.hl .vc { color: #19177C } /* Name.Variable.Class */
+.hl .vg { color: #19177C } /* Name.Variable.Global */
+.hl .vi { color: #19177C } /* Name.Variable.Instance */
+.hl .vm { color: #19177C } /* Name.Variable.Magic */
+.hl .il { color: #666 } /* Literal.Number.Integer.Long */
+.hl { background: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root:not([data-theme="light"]) .hl .hll { background-color: #49483e }
+:root:not([data-theme="light"]) .hl { background: #272822; color: #F8F8F2 }
+:root:not([data-theme="light"]) .hl .c { color: #959077 } /* Comment */
+:root:not([data-theme="light"]) .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root:not([data-theme="light"]) .hl .esc { color: #F8F8F2 } /* Escape */
+:root:not([data-theme="light"]) .hl .g { color: #F8F8F2 } /* Generic */
+:root:not([data-theme="light"]) .hl .k { color: #66D9EF } /* Keyword */
+:root:not([data-theme="light"]) .hl .l { color: #AE81FF } /* Literal */
+:root:not([data-theme="light"]) .hl .n { color: #F8F8F2 } /* Name */
+:root:not([data-theme="light"]) .hl .o { color: #FF4689 } /* Operator */
+:root:not([data-theme="light"]) .hl .x { color: #F8F8F2 } /* Other */
+:root:not([data-theme="light"]) .hl .p { color: #F8F8F2 } /* Punctuation */
+:root:not([data-theme="light"]) .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root:not([data-theme="light"]) .hl .cm { color: #959077 } /* Comment.Multiline */
+:root:not([data-theme="light"]) .hl .cp { color: #959077 } /* Comment.Preproc */
+:root:not([data-theme="light"]) .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root:not([data-theme="light"]) .hl .c1 { color: #959077 } /* Comment.Single */
+:root:not([data-theme="light"]) .hl .cs { color: #959077 } /* Comment.Special */
+:root:not([data-theme="light"]) .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root:not([data-theme="light"]) .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root:not([data-theme="light"]) .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme="light"]) .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root:not([data-theme="light"]) .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root:not([data-theme="light"]) .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root:not([data-theme="light"]) .hl .go { color: #66D9EF } /* Generic.Output */
+:root:not([data-theme="light"]) .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root:not([data-theme="light"]) .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme="light"]) .hl .gu { color: #959077 } /* Generic.Subheading */
+:root:not([data-theme="light"]) .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root:not([data-theme="light"]) .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root:not([data-theme="light"]) .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root:not([data-theme="light"]) .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root:not([data-theme="light"]) .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root:not([data-theme="light"]) .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root:not([data-theme="light"]) .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root:not([data-theme="light"]) .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root:not([data-theme="light"]) .hl .m { color: #AE81FF } /* Literal.Number */
+:root:not([data-theme="light"]) .hl .s { color: #E6DB74 } /* Literal.String */
+:root:not([data-theme="light"]) .hl .na { color: #A6E22E } /* Name.Attribute */
+:root:not([data-theme="light"]) .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root:not([data-theme="light"]) .hl .nc { color: #A6E22E } /* Name.Class */
+:root:not([data-theme="light"]) .hl .no { color: #66D9EF } /* Name.Constant */
+:root:not([data-theme="light"]) .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root:not([data-theme="light"]) .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root:not([data-theme="light"]) .hl .ne { color: #A6E22E } /* Name.Exception */
+:root:not([data-theme="light"]) .hl .nf { color: #A6E22E } /* Name.Function */
+:root:not([data-theme="light"]) .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root:not([data-theme="light"]) .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root:not([data-theme="light"]) .hl .nx { color: #A6E22E } /* Name.Other */
+:root:not([data-theme="light"]) .hl .py { color: #F8F8F2 } /* Name.Property */
+:root:not([data-theme="light"]) .hl .nt { color: #FF4689 } /* Name.Tag */
+:root:not([data-theme="light"]) .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root:not([data-theme="light"]) .hl .ow { color: #FF4689 } /* Operator.Word */
+:root:not([data-theme="light"]) .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root:not([data-theme="light"]) .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root:not([data-theme="light"]) .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root:not([data-theme="light"]) .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root:not([data-theme="light"]) .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root:not([data-theme="light"]) .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root:not([data-theme="light"]) .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root:not([data-theme="light"]) .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root:not([data-theme="light"]) .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root:not([data-theme="light"]) .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root:not([data-theme="light"]) .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root:not([data-theme="light"]) .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root:not([data-theme="light"]) .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root:not([data-theme="light"]) .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root:not([data-theme="light"]) .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root:not([data-theme="light"]) .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root:not([data-theme="light"]) .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root:not([data-theme="light"]) .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root:not([data-theme="light"]) .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root:not([data-theme="light"]) .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root:not([data-theme="light"]) .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root:not([data-theme="light"]) .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root:not([data-theme="light"]) .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root:not([data-theme="light"]) .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root:not([data-theme="light"]) .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root:not([data-theme="light"]) .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root:not([data-theme="light"]) .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+}
+:root[data-theme="dark"] pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root[data-theme="dark"] .hl .hll { background-color: #49483e }
+:root[data-theme="dark"] .hl { background: #272822; color: #F8F8F2 }
+:root[data-theme="dark"] .hl .c { color: #959077 } /* Comment */
+:root[data-theme="dark"] .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root[data-theme="dark"] .hl .esc { color: #F8F8F2 } /* Escape */
+:root[data-theme="dark"] .hl .g { color: #F8F8F2 } /* Generic */
+:root[data-theme="dark"] .hl .k { color: #66D9EF } /* Keyword */
+:root[data-theme="dark"] .hl .l { color: #AE81FF } /* Literal */
+:root[data-theme="dark"] .hl .n { color: #F8F8F2 } /* Name */
+:root[data-theme="dark"] .hl .o { color: #FF4689 } /* Operator */
+:root[data-theme="dark"] .hl .x { color: #F8F8F2 } /* Other */
+:root[data-theme="dark"] .hl .p { color: #F8F8F2 } /* Punctuation */
+:root[data-theme="dark"] .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root[data-theme="dark"] .hl .cm { color: #959077 } /* Comment.Multiline */
+:root[data-theme="dark"] .hl .cp { color: #959077 } /* Comment.Preproc */
+:root[data-theme="dark"] .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root[data-theme="dark"] .hl .c1 { color: #959077 } /* Comment.Single */
+:root[data-theme="dark"] .hl .cs { color: #959077 } /* Comment.Special */
+:root[data-theme="dark"] .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root[data-theme="dark"] .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root[data-theme="dark"] .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme="dark"] .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root[data-theme="dark"] .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root[data-theme="dark"] .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root[data-theme="dark"] .hl .go { color: #66D9EF } /* Generic.Output */
+:root[data-theme="dark"] .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root[data-theme="dark"] .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root[data-theme="dark"] .hl .gu { color: #959077 } /* Generic.Subheading */
+:root[data-theme="dark"] .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root[data-theme="dark"] .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root[data-theme="dark"] .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root[data-theme="dark"] .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root[data-theme="dark"] .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root[data-theme="dark"] .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root[data-theme="dark"] .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root[data-theme="dark"] .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root[data-theme="dark"] .hl .m { color: #AE81FF } /* Literal.Number */
+:root[data-theme="dark"] .hl .s { color: #E6DB74 } /* Literal.String */
+:root[data-theme="dark"] .hl .na { color: #A6E22E } /* Name.Attribute */
+:root[data-theme="dark"] .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root[data-theme="dark"] .hl .nc { color: #A6E22E } /* Name.Class */
+:root[data-theme="dark"] .hl .no { color: #66D9EF } /* Name.Constant */
+:root[data-theme="dark"] .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root[data-theme="dark"] .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root[data-theme="dark"] .hl .ne { color: #A6E22E } /* Name.Exception */
+:root[data-theme="dark"] .hl .nf { color: #A6E22E } /* Name.Function */
+:root[data-theme="dark"] .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root[data-theme="dark"] .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root[data-theme="dark"] .hl .nx { color: #A6E22E } /* Name.Other */
+:root[data-theme="dark"] .hl .py { color: #F8F8F2 } /* Name.Property */
+:root[data-theme="dark"] .hl .nt { color: #FF4689 } /* Name.Tag */
+:root[data-theme="dark"] .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root[data-theme="dark"] .hl .ow { color: #FF4689 } /* Operator.Word */
+:root[data-theme="dark"] .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root[data-theme="dark"] .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root[data-theme="dark"] .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root[data-theme="dark"] .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root[data-theme="dark"] .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root[data-theme="dark"] .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root[data-theme="dark"] .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root[data-theme="dark"] .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root[data-theme="dark"] .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root[data-theme="dark"] .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root[data-theme="dark"] .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root[data-theme="dark"] .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root[data-theme="dark"] .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root[data-theme="dark"] .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root[data-theme="dark"] .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root[data-theme="dark"] .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root[data-theme="dark"] .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root[data-theme="dark"] .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root[data-theme="dark"] .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root[data-theme="dark"] .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root[data-theme="dark"] .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root[data-theme="dark"] .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root[data-theme="dark"] .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root[data-theme="dark"] .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root[data-theme="dark"] .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root[data-theme="dark"] .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root[data-theme="dark"] .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+</style>
+</head>
+<body>
+<main>
+
+<h1>Sitting 5: Global phase is unobservable; relative phase is not</h1>
+<p class="sub">Lesson 03 (Watrous), first of the three fundamental limitations. Source section: “Global Phase Is an Unobservable Degeneracy (Relative Phase Is Not)”.</p>
+
+<h2 style="border-top:none;margin-top:0.6em">Where we are going</h2>
+<p>The last third of Lesson 03 asks a different kind of question. Up to now you have been asking “what can a circuit build?”. Now you ask “what does quantum mechanics <em>forbid</em>?”. The lecture names three limits, and all three follow from facts you already have: unitarity, linearity, and inner products. This sitting handles the first one.</p>
+<p>The question is: <strong>when are two different-looking state vectors really the same physical state?</strong> You will meet two kinds of phase:</p>
+<ul>
+  <li>a <strong>global phase</strong>, one unit-modulus number multiplying the whole vector, which no experiment can ever detect;</li>
+  <li>a <strong>relative phase</strong>, a phase on one component compared with another, which an experiment <em>can</em> detect, sometimes perfectly.</li>
+</ul>
+<p>The sitting is split into seven steps, one concept each. Each step ends with a small checkpoint; commit to an answer to unlock the next step. You can always go back.</p>
+<ol class="steps">
+  <li>What a global phase is: one unit-modulus number on the whole vector, seen on the complex plane.</li>
+  <li>Prove it never changes a projective-measurement probability.</li>
+  <li>Prove no unitary can expose it, so no circuit plus measurement can.</li>
+  <li>Relative phase: \(|+\rangle\) versus \(|-\rangle\).</li>
+  <li>The general \(\theta\) family, with a slider: \(p(0) = \cos^2(\theta/2)\) after H.</li>
+  <li>A one-line test: global phase \(\iff\) linearly dependent.</li>
+  <li>Look back at the Bell circuit and at sitting 4’s post-measurement state with this new lens.</li>
+</ol>
+
+<div class="box">
+<strong>What you already have.</strong>
+<ul style="margin:0.3em 0 0">
+<li>Inner product \(\langle\psi|\phi\rangle\), with the bra conjugating coefficients: if \(|\chi\rangle = c|\psi\rangle\) then \(\langle\chi| = \overline{c}\,\langle\psi|\) (property 4, sitting 2). In Qiskit, <code>a.inner(b)</code> \(=\langle a|b\rangle\).</li>
+<li>A projective measurement \(\{\Pi_k\}\): projections with \(\sum_k \Pi_k = I\), outcome probability \(p(k) = \langle\psi|\Pi_k|\psi\rangle\) (sittings 3b and 4).</li>
+<li>Unitaries \(U^\dagger U = I\); circuits are products of unitaries.</li>
+<li>Two-qubit kets \(|x\,y\rangle\): \(y\) is qubit 0 (top wire, right slot), \(x\) is qubit 1; index \(2x+y\). The Bell circuit <code>bell</code> (h(0), cx(0,1)) maps \(00\to\Phi^+\), \(01\to\Phi^-\), \(10\to\Psi^+\), \(11\to-\Psi^-\), with \(\Psi^\pm = (|01\rangle \pm |10\rangle)/\sqrt2\).</li>
+</ul>
+</div>
+
+<!-- ============================================================ -->
+<section class="step" id="step1" data-step="1">
+<h2>Step 1. What a global phase is</h2>
+<h3>Intuition</h3>
+<p>A state vector has complex amplitudes. Every probability you have computed so far came from a squared modulus, \(|\text{amplitude}|^2\), or from an inner product that gets squared. A squared modulus forgets the <em>direction</em> of a complex number on the complex plane and keeps only its <em>length</em>. So if you rotate <em>every</em> amplitude by the same angle, you might expect nothing measurable to change. That is the idea; the rest of this sitting makes it exact, and also shows where it stops being true.</p>
+<h3>Picture</h3>
+<p>The specific case used throughout this step: the 60° vector from sitting 2, multiplied by \(\alpha = e^{i\pi/4}\).</p>
+<figure>
+<svg viewBox="0 0 560 260" role="img" aria-label="Two complex planes. Left: amplitude of |0>, 0.5 on the real axis, rotated 45 degrees to 0.3536+0.3536i, same length. Right: amplitude of |1>, 0.866 rotated 45 degrees to 0.6124+0.6124i.">
+  <!-- left plane centre (140,140), scale 140 per unit -->
+  <g>
+    <line class="ax" x1="20" y1="140" x2="265" y2="140"/><line class="ax" x1="140" y1="20" x2="140" y2="250"/>
+    <text class="labm" x="248" y="156">Re</text><text class="labm" x="146" y="30">Im</text>
+    <circle class="grid dash" cx="140" cy="140" r="70"/>
+    <line class="vpsi" x1="140" y1="140" x2="210" y2="140"/><circle class="fpsi" cx="210" cy="140" r="4"/>
+    <line class="vphi" x1="140" y1="140" x2="189.5" y2="90.5"/><circle class="fphi" cx="189.5" cy="90.5" r="4"/>
+    <path class="ax" d="M 172 140 A 32 32 0 0 0 162.6 117.4"/>
+    <text class="lab" x="176" y="128">45°</text>
+    <text class="lpsi" x="190" y="160">ψ₀ = 0.5</text>
+    <text class="lphi" x="160" y="80">φ₀ = 0.3536+0.3536i</text>
+    <text class="lab" x="40" y="245">amplitude of |0⟩: |·|² = 0.25 both</text>
+  </g>
+  <!-- right plane centre (420,140) -->
+  <g>
+    <line class="ax" x1="300" y1="140" x2="550" y2="140"/><line class="ax" x1="420" y1="20" x2="420" y2="250"/>
+    <text class="labm" x="533" y="156">Re</text><text class="labm" x="426" y="30">Im</text>
+    <circle class="grid dash" cx="420" cy="140" r="121.2"/>
+    <line class="vpsi" x1="420" y1="140" x2="541.2" y2="140"/><circle class="fpsi" cx="541.2" cy="140" r="4"/>
+    <line class="vphi" x1="420" y1="140" x2="505.7" y2="54.3"/><circle class="fphi" cx="505.7" cy="54.3" r="4"/>
+    <path class="ax" d="M 452 140 A 32 32 0 0 0 442.6 117.4"/>
+    <text class="lab" x="456" y="128">45°</text>
+    <text class="lpsi" x="470" y="160">ψ₁ = 0.866</text>
+    <text class="lphi" x="430" y="44">φ₁ = 0.6124+0.6124i</text>
+    <text class="lab" x="320" y="245">amplitude of |1⟩: |·|² = 0.75 both</text>
+  </g>
+</svg>
+<figcaption>Figure 1. Global phase \(\alpha=e^{i\pi/4}\) on \(|\psi\rangle\). <span class="psi">Blue</span>: amplitudes of \(|\psi\rangle\). <span class="phi">Orange</span>: amplitudes of \(|\phi\rangle=\alpha|\psi\rangle\). Both amplitudes turn by the <em>same</em> 45°, and each stays on its dashed circle, so each length (and squared length) is unchanged. Scale: 140 px per unit.</figcaption>
+</figure>
+<h3>Definition</h3>
+<p>Two state vectors \(|\phi\rangle\) and \(|\psi\rangle\) <strong>differ by a global phase</strong> if</p>
+<div class="mjx-wrap">\[ |\phi\rangle = \alpha\,|\psi\rangle \qquad\text{for some complex number } \alpha \text{ with } |\alpha| = 1. \]</div>
+<p>Every symbol:</p>
+<ul>
+<li>\(|\psi\rangle, |\phi\rangle\): unit vectors in the same space (here \(\mathbb{C}^2\), a qubit).</li>
+<li>\(\alpha\): one single number, the same for every component. Because \(|\alpha|=1\), you can always write \(\alpha = e^{i\gamma}\) for a real angle \(\gamma\); multiplying by it rotates a complex number by \(\gamma\) without stretching it.</li>
+<li>“Global” means the one \(\alpha\) multiplies the <em>whole</em> vector.</li>
+</ul>
+<h3>Derivation: the concrete example</h3>
+<p>Take the vector at 60° from sitting 2, and the phase \(\alpha = e^{i\pi/4}\):</p>
+<div class="mjx-wrap">\[ |\psi\rangle = \tfrac12|0\rangle + \tfrac{\sqrt3}{2}|1\rangle \approx 0.5\,|0\rangle + 0.866\,|1\rangle, \qquad \alpha = e^{i\pi/4} = \tfrac{1+i}{\sqrt2} \approx 0.7071 + 0.7071\,i . \]</div>
+<p>Check \(|\alpha|\): \(|\alpha|^2 = 0.7071^2 + 0.7071^2 = 0.5 + 0.5 = 1\). Now multiply each amplitude by \(\alpha\):</p>
+<div class="mjx-wrap">\[ |\phi\rangle = \alpha|\psi\rangle = \big(0.5\cdot\alpha\big)|0\rangle + \big(0.866\cdot\alpha\big)|1\rangle \approx (0.3536 + 0.3536\,i)\,|0\rangle + (0.6124 + 0.6124\,i)\,|1\rangle . \]</div>
+<p>The vector <em>looks</em> different: its amplitudes are now complex. Figure 1 shows what happened to each amplitude.</p>
+<h3>Verification</h3>
+<p>Each <span class="phi">orange</span> arrow in Figure 1 ends on the same dashed circle as its <span class="psi">blue</span> arrow: \(|\alpha\,\psi_j| = |\alpha|\,|\psi_j| = |\psi_j|\) for each amplitude \(\psi_j\), because \(|\alpha| = 1\).</p>
+<h3>What it means</h3>
+<p>So far this is only a statement about the lengths of amplitudes. Whether \(|\psi\rangle\) and \(\alpha|\psi\rangle\) give the same result in <em>every</em> experiment is what steps 2 and 3 settle.</p>
+<div class="box take"><strong>Digest.</strong> A global phase rotates every amplitude by the same angle on the complex plane; lengths do not change.</div>
+<div class="checkpoint" data-kind="num" data-answer="0.75" data-tol="0.01">
+<h3>Checkpoint</h3>
+<p>Keep \(|\psi\rangle = \tfrac12|0\rangle + \tfrac{\sqrt3}{2}|1\rangle\) but use a different global phase, \(\alpha = e^{i2\pi/3} = -\tfrac12 + \tfrac{\sqrt3}{2}i\). Predict the standard-basis probability \(p(1)\) of \(\alpha|\psi\rangle\) (a number between 0 and 1).</p>
+<details>
+<summary>Answer and working (open after you have committed)</summary>
+<p><strong>\(p(1) = 0.75\).</strong> The new \(|1\rangle\) amplitude is \(\tfrac{\sqrt3}{2}\,e^{i2\pi/3} = 0.866\,(-0.5 + 0.866\,i) \approx -0.4330 + 0.7500\,i\), and its squared modulus is \(0.4330^2 + 0.7500^2 = 0.1875 + 0.5625 = 0.75\). Faster: \(|\alpha\,\psi_1|^2 = |\alpha|^2|\psi_1|^2 = 1\cdot 0.75\). So \(p(0) = 0.25\) and \(p(1) = 0.75\), exactly as for \(|\psi\rangle\), whichever unit-modulus \(\alpha\) you use.</p>
+<p>Standard-basis probabilities: \(|\psi_0|^2 = 0.25\), \(|\phi_0|^2 = 0.3536^2+0.3536^2 = 0.25\); \(|\psi_1|^2 = 0.75\), \(|\phi_1|^2 = 0.6124^2 + 0.6124^2 = 0.75\). The code prints <code>p(ψ) = [0.25 0.75]   p(φ) = [0.25 0.75]</code>.</p>
+</details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 1</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ============================================================</span>
+<span class="c1"># SITTING 5: global phase is unobservable; relative phase is not</span>
+<span class="c1"># ============================================================</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">phase_probs</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+    <span class="c1"># standard-basis probabilities |amplitude|², rounded for printing</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">Statevector</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="o">.</span><span class="n">probabilities</span><span class="p">(),</span> <span class="mi">4</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">phase_factor</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span>
+    <span class="c1"># returns α if |b&gt; = α|a&gt; with |α| = 1, otherwise None</span>
+    <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">Statevector</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="o">.</span><span class="n">data</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">Statevector</span><span class="p">(</span><span class="n">b</span><span class="p">)</span><span class="o">.</span><span class="n">data</span><span class="p">)</span>
+    <span class="n">alpha</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>                        <span class="c1"># &lt;a|b&gt;</span>
+    <span class="k">return</span> <span class="n">alpha</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">alpha</span> <span class="o">*</span> <span class="n">a</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 1: What a global phase is&quot;</span><span class="p">)</span>
+<span class="n">phase_psi</span> <span class="o">=</span> <span class="n">Statevector</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="mi">60</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="mi">60</span><span class="p">))])</span>   <span class="c1"># φ at 60° from sitting 2</span>
+<span class="n">phase_alpha</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span><span class="p">)</span>                                        <span class="c1"># α = e^{iπ/4}, |α| = 1</span>
+<span class="n">phase_phi</span> <span class="o">=</span> <span class="n">phase_alpha</span> <span class="o">*</span> <span class="n">phase_psi</span>                                          <span class="c1"># |φ&gt; = α|ψ&gt;</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;|ψ&gt; =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">phase_psi</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;α   =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">phase_alpha</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  |α| =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">phase_alpha</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;|φ&gt; =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">phase_phi</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (every amplitude turned by 45°)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;standard basis  p(ψ) =&quot;</span><span class="p">,</span> <span class="n">phase_probs</span><span class="p">(</span><span class="n">phase_psi</span><span class="p">),</span> <span class="s2">&quot;  p(φ) =&quot;</span><span class="p">,</span> <span class="n">phase_probs</span><span class="p">(</span><span class="n">phase_phi</span><span class="p">))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 1: What a global phase is
+============================================================
+|ψ&gt; = [0.5  +0.j 0.866+0.j]
+α   = (0.7071+0.7071j)   |α| = 1.0
+|φ&gt; = [0.3536+0.3536j 0.6124+0.6124j]   (every amplitude turned by 45°)
+standard basis  p(ψ) = [0.25 0.75]   p(φ) = [0.25 0.75]
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<section class="step" id="step2" data-step="2">
+<h2>Step 2. No projective measurement can see a global phase</h2>
+<h3>Intuition</h3>
+<p>The standard basis is only one measurement. You need the statement for <em>every</em> projective measurement \(\{\Pi_k\}\), including ones in rotated bases where amplitudes interfere.</p>
+<h3>Picture</h3>
+<figure>
+<svg viewBox="0 0 480 215" role="img" aria-label="Build-up of the proof in three rows. Row 1: p_phi(k) equals (alpha-bar bra psi) Pi_k (alpha ket psi). Row 2: the two numbers alpha-bar and alpha slide out to the front. Row 3: alpha-bar alpha equals |alpha| squared equals 1, leaving p_psi(k).">
+  <text class="labm" x="8" y="40">1</text>
+  <text class="lab" x="26" y="40" style="font-size:16px">p<tspan dy="4" style="font-size:11px">φ</tspan><tspan dy="-4">(k) =</tspan></text>
+  <text class="lab" x="96" y="40" style="font-size:16px">(</text>
+  <text class="lphi" x="104" y="40" style="font-size:16px">ᾱ</text>
+  <text class="lab" x="117" y="40" style="font-size:16px">⟨ψ|)</text>
+  <text class="lab" x="158" y="40" style="font-size:16px">Π<tspan dy="4" style="font-size:11px">k</tspan></text>
+  <text class="lab" x="184" y="40" style="font-size:16px">(</text>
+  <text class="lphi" x="192" y="40" style="font-size:16px">α</text>
+  <text class="lab" x="205" y="40" style="font-size:16px">|ψ⟩)</text>
+  <text class="labm" x="300" y="34">bra of α|ψ⟩ is ᾱ⟨ψ|</text>
+  <text class="labm" x="300" y="50">(property 4)</text>
+  <path class="vphi dash" d="M 109 48 L 109 88"/><polygon class="fphi" points="104,86 109,96 114,86"/>
+  <path class="vphi dash" d="M 197 48 Q 180 82 128 94"/><polygon class="fphi" points="131,89 122,96 133,99"/>
+  <text class="labm" x="8" y="114">2</text>
+  <text class="lab" x="78" y="114" style="font-size:16px">=</text>
+  <text class="lphi" x="100" y="114" style="font-size:16px">ᾱ α</text>
+  <text class="lab" x="140" y="114" style="font-size:16px">⟨ψ|Π<tspan dy="4" style="font-size:11px">k</tspan><tspan dy="-4">|ψ⟩</tspan></text>
+  <text class="labm" x="300" y="108">numbers slide out:</text>
+  <text class="labm" x="300" y="124">Πk is linear</text>
+  <text class="labm" x="8" y="180">3</text>
+  <text class="lab" x="78" y="180" style="font-size:16px">=</text>
+  <text class="lok" x="96" y="180" style="font-size:16px">|α|² = 1</text>
+  <text class="lab" x="168" y="180" style="font-size:16px">· ⟨ψ|Π<tspan dy="4" style="font-size:11px">k</tspan><tspan dy="-4">|ψ⟩ = p</tspan><tspan dy="4" style="font-size:11px">ψ</tspan><tspan dy="-4">(k)</tspan></text>
+  <text class="labm" x="96" y="206">same p(k) for every outcome k, since |α| = 1</text>
+</svg>
+<figcaption>Figure 2a. The proof as a build-up, one row per stage (rows 1 to 3). <span class="phi">Orange</span>: the two copies of the phase, \(\overline{\alpha}\) from the bra and \(\alpha\) from the ket. They meet in front and multiply to <span class="ok">\(|\alpha|^2 = 1\)</span>. Nothing about \(\Pi_k\) is used except linearity.</figcaption>
+</figure>
+<h3>Definition</h3>
+<p>A projective measurement is a set of projections \(\{\Pi_k\}\) with \(\sum_k \Pi_k = I\). Outcome \(k\) on the state \(|\psi\rangle\) has probability \(p_\psi(k) = \langle\psi|\Pi_k|\psi\rangle\). Write \(p_\phi(k)\) for the same rule applied to \(|\phi\rangle = \alpha|\psi\rangle\). The claim: \(p_\phi(k) = p_\psi(k)\) for every \(k\).</p>
+<h3>Derivation</h3>
+<ol class="steps">
+<li><strong>Write the ket.</strong> \(|\phi\rangle = \alpha|\psi\rangle\).</li>
+<li><strong>Write the bra.</strong> Turning a ket into a bra conjugates its coefficient (property 4): \(\langle\phi| = \overline{\alpha}\,\langle\psi|\).</li>
+<li><strong>Insert both into the probability rule.</strong>
+<div class="mjx-wrap">\[ p_\phi(k) = \langle\phi|\Pi_k|\phi\rangle = \big(\overline{\alpha}\langle\psi|\big)\,\Pi_k\,\big(\alpha|\psi\rangle\big). \]</div></li>
+<li><strong>Pull the numbers out.</strong> \(\Pi_k\) is linear, so a scalar passes through it: \(\Pi_k(\alpha|\psi\rangle) = \alpha\,\Pi_k|\psi\rangle\). Numbers commute with everything, so
+<div class="mjx-wrap">\[ p_\phi(k) = \overline{\alpha}\,\alpha\;\langle\psi|\Pi_k|\psi\rangle = |\alpha|^2\,\langle\psi|\Pi_k|\psi\rangle. \]</div></li>
+<li><strong>Use \(|\alpha| = 1\).</strong> \(p_\phi(k) = \langle\psi|\Pi_k|\psi\rangle = p_\psi(k)\) for every \(k\).</li>
+</ol>
+<h3>Verification: worked numbers in the \(\{|+\rangle, |-\rangle\}\) basis</h3>
+<p>Take \(\Pi_+ = |+\rangle\langle+|\), so \(\langle\psi|\Pi_+|\psi\rangle = |\langle+|\psi\rangle|^2\). First \(|\psi\rangle\):</p>
+<div class="mjx-wrap">\[ \langle+|\psi\rangle = \tfrac{1}{\sqrt2}\Big(\tfrac12 + \tfrac{\sqrt3}{2}\Big) \approx \tfrac{1}{\sqrt2}(1.366) = 0.9659 = \cos 15^\circ, \qquad |\langle+|\psi\rangle|^2 = \tfrac{2+\sqrt3}{4} \approx 0.9330 . \]</div>
+<p>Now \(|\phi\rangle\): by linearity in the right slot (property 3),</p>
+<div class="mjx-wrap">\[ \langle+|\phi\rangle = \alpha\langle+|\psi\rangle \approx (0.7071+0.7071i)(0.9659) = 0.6830 + 0.6830i . \]</div>
+<p>Its squared modulus is \(0.6830^2 + 0.6830^2 = 0.9330\). Same. Likewise \(p(-) = \tfrac{2-\sqrt3}{4} \approx 0.0670\) for both (recall \(\langle-|\psi\rangle = \cos105^\circ = -0.2588\) from sitting 2). The code prints <code>&lt;ψ|Π|ψ&gt; = 0.933   &lt;φ|Π|φ&gt; = 0.933</code> and <code>0.067</code> for \(\Pi_-\).</p>
+<h3>What it means</h3>
+<p>Nothing about \(\Pi_k\) was used except linearity, so this holds for any projective measurement, on any number of qubits.</p>
+<div class="box take"><strong>Digest.</strong> \(p(k)\) picks up a factor \(\overline{\alpha}\alpha = |\alpha|^2 = 1\), so every projective-measurement probability is identical.</div>
+<div class="checkpoint" data-kind="num" data-answer="1" data-tol="0.001">
+<h3>Checkpoint</h3>
+<p>Take the global phase \(\alpha = -i\) instead. In the derivation, a single number multiplies \(\langle\psi|\Pi_k|\psi\rangle\). What is that number in this case? Before you open the answer, say to yourself <em>why</em> it has to come out that way.</p>
+<details>
+<summary>Answer and working (open after you have committed)</summary>
+<p><strong>The factor is \(\overline{\alpha}\,\alpha = |\alpha|^2\), and here it equals 1.</strong> For \(\alpha = -i\): the ket brings \(\alpha = -i\); the bra brings the conjugate \(\overline{\alpha} = i\). Their product is \(i\cdot(-i) = -i^2 = 1\).</p><p>Why it must be 1: \(\overline{\alpha}\alpha = |\alpha|^2\) for any complex number, and a global phase has \(|\alpha| = 1\) by definition. If you forgot to conjugate the bra you would get \(\alpha^2 = (-i)^2 = -1\), a negative “probability”: the conjugation in property 4 is what makes the argument work.</p>
+</details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 2</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ------------------------------------------------------------</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 2: No projective measurement can see a global phase&quot;</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&quot;Π+ = |+&gt;&lt;+|&quot;</span><span class="p">,</span> <span class="n">ketp</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;Π- = |-&gt;&lt;-|&quot;</span><span class="p">,</span> <span class="n">ketm</span><span class="p">)]:</span>
+    <span class="n">P</span> <span class="o">=</span> <span class="n">proj</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+    <span class="n">p_psi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">phase_psi</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">P</span> <span class="o">@</span> <span class="n">phase_psi</span><span class="o">.</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">real</span>   <span class="c1"># &lt;ψ|Π|ψ&gt;</span>
+    <span class="n">p_phi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">phase_phi</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">P</span> <span class="o">@</span> <span class="n">phase_phi</span><span class="o">.</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">real</span>   <span class="c1"># &lt;φ|Π|φ&gt; = |α|²&lt;ψ|Π|ψ&gt;</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="s2">&quot;:  &lt;ψ|Π|ψ&gt; =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">p_psi</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  &lt;φ|Π|φ&gt; =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">p_phi</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 2: No projective measurement can see a global phase
+============================================================
+Π+ = |+&gt;&lt;+| :  &lt;ψ|Π|ψ&gt; = 0.933   &lt;φ|Π|φ&gt; = 0.933
+Π- = |-&gt;&lt;-| :  &lt;ψ|Π|ψ&gt; = 0.067   &lt;φ|Π|φ&gt; = 0.067
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<section class="step" id="step3" data-step="3">
+<h2>Step 3. No circuit can expose it either</h2>
+<h3>Intuition</h3>
+<p>A sceptic might say: “Fine, measuring directly does not work. But maybe I can first run a clever circuit \(U\) that turns the hidden phase into something visible, then measure.” Linearity shuts this down.</p>
+<h3>Picture</h3>
+<figure>
+<svg viewBox="0 0 600 220" role="img" aria-label="Two parallel pipelines: psi through U equals H times T then measure gives 0.8062 and 0.1938; alpha psi through the same circuit gives alpha U psi, same probabilities.">
+  <!-- row 1 -->
+  <text class="lpsi" x="10" y="62">|ψ⟩</text>
+  <line class="wire" x1="50" y1="57" x2="440" y2="57"/>
+  <rect class="gate" x="120" y="37" width="40" height="40" rx="3"/><text class="lab" x="134" y="62">T</text>
+  <rect class="gate" x="200" y="37" width="40" height="40" rx="3"/><text class="lab" x="213" y="62">H</text>
+  <rect class="gate" x="400" y="37" width="44" height="40" rx="3"/>
+  <path class="ax" d="M 408 68 A 14 14 0 0 1 436 68"/><line class="ax" x1="422" y1="68" x2="432" y2="48"/>
+  <text class="lpsi" x="270" y="48">U|ψ⟩</text>
+  <text class="lab" x="455" y="52">p(0) = 0.8062</text><text class="lab" x="455" y="70">p(1) = 0.1938</text>
+  <!-- row 2 -->
+  <text class="lphi" x="2" y="162">α|ψ⟩</text>
+  <line class="wire" x1="50" y1="157" x2="440" y2="157"/>
+  <rect class="gate" x="120" y="137" width="40" height="40" rx="3"/><text class="lab" x="134" y="162">T</text>
+  <rect class="gate" x="200" y="137" width="40" height="40" rx="3"/><text class="lab" x="213" y="162">H</text>
+  <rect class="gate" x="400" y="137" width="44" height="40" rx="3"/>
+  <path class="ax" d="M 408 168 A 14 14 0 0 1 436 168"/><line class="ax" x1="422" y1="168" x2="432" y2="148"/>
+  <text class="lphi" x="270" y="148">α · U|ψ⟩</text>
+  <text class="lab" x="455" y="152">p(0) = 0.8062</text><text class="lab" x="455" y="170">p(1) = 0.1938</text>
+  <!-- alpha riding -->
+  <text class="lphi" x="168" y="128">α slides through T, then H</text>
+  <line class="vphi dash" x1="80" y1="182" x2="380" y2="182"/>
+  <polygon class="fphi" points="380,177 390,182 380,187"/>
+  <text class="labm" x="150" y="205">same α at every read-off point; |α|² = 1 at the end</text>
+</svg>
+<figcaption>Figure 2. The circuit \(U = H\,T\) (gate T first, then H; the matrix product reads right to left, as in sitting 1). Top: \(|\psi\rangle\). Bottom: \(\alpha|\psi\rangle\) with \(\alpha = e^{i\pi/4}\). The <span class="phi">orange</span> factor rides along unchanged, so the meter sees the same numbers.</figcaption>
+</figure>
+<h3>Definition</h3>
+<p>For any unitary \(U\) (so \(U^\dagger U = I\), and in particular \(U\) is linear):</p>
+<div class="mjx-wrap">\[ U|\phi\rangle = U\big(\alpha|\psi\rangle\big) = \alpha\,\big(U|\psi\rangle\big). \]</div>
+<h3>Derivation</h3>
+<p>The scalar \(\alpha\) slides through \(U\) (that is what “linear” means). So after the circuit the two states <em>still</em> differ by the same global phase \(\alpha\), and step 2 applies to \(U|\psi\rangle\) and \(U|\phi\rangle\). A sequence of gates is a product of unitaries, so the phase slides through each one in turn. The chain closes: <strong>no circuit followed by any projective measurement distinguishes \(|\psi\rangle\) from \(\alpha|\psi\rangle\).</strong></p>
+<p><strong>The numbers.</strong> \(T|\psi\rangle = \tfrac12|0\rangle + \tfrac{\sqrt3}{2}e^{i\pi/4}|1\rangle\). Then \(H\) gives amplitude on \(|0\rangle\) equal to \(\tfrac{1}{\sqrt2}\big(\tfrac12 + \tfrac{\sqrt3}{2}e^{i\pi/4}\big)\), and</p>
+<div class="mjx-wrap">\[ p(0) = \tfrac12\Big|\tfrac12 + \tfrac{\sqrt3}{2}e^{i\pi/4}\Big|^2 = \tfrac12\Big(\tfrac14 + \tfrac34 + 2\cdot\tfrac12\cdot\tfrac{\sqrt3}{2}\cos\tfrac{\pi}{4}\Big) = \tfrac12\big(1 + 0.6124\big) = 0.8062 . \]</div>
+<h3>Verification</h3>
+<p>(The middle step uses \(|a+b|^2 = |a|^2 + |b|^2 + 2\,\mathrm{Re}(\overline{a}b)\).) The code confirms <code>U|φ&gt; = α U|ψ&gt; ? True</code> and <code>ψ -&gt; [0.8062 0.1938]   φ -&gt; [0.8062 0.1938]</code>. Qiskit has a built-in check for exactly this situation: <code>Statevector.equiv</code> returns <code>True</code> when two states are equal up to a global phase.</p>
+<h3>What it means</h3>
+<div class="box"><strong>Forward pointer.</strong> Later you will describe states by density matrices \(\rho = |\psi\rangle\langle\psi|\). For \(|\phi\rangle = \alpha|\psi\rangle\): \(|\phi\rangle\langle\phi| = \alpha\overline{\alpha}\,|\psi\rangle\langle\psi| = |\psi\rangle\langle\psi|\). The global phase disappears from the description itself. That is why the lecture calls it a <em>degeneracy of the state-vector representation</em>: two labels, one physical state.</div>
+<div class="box take"><strong>Digest.</strong> \(U(\alpha|\psi\rangle) = \alpha\,U|\psi\rangle\): the phase survives every gate unchanged, and every measurement then ignores it.</div>
+<div class="checkpoint" data-kind="num" data-answer="0.5" data-tol="0.005">
+<h3>Checkpoint</h3>
+<p>Change the circuit to \(U = H\,S\) (S first, then H) and the phase to \(\alpha = i\). Predict \(p(0)\) after \(U\) for \(|\psi\rangle = \tfrac12|0\rangle + \tfrac{\sqrt3}{2}|1\rangle\) and for \(i|\psi\rangle\). Are they the same? Type the value of \(p(0)\) for \(i|\psi\rangle\).</p>
+<details>
+<summary>Answer and working (open after you have committed)</summary>
+<p><strong>Same for both: \(p(0) = 0.5\).</strong> First \(|\psi\rangle\): \(S|\psi\rangle = \tfrac12|0\rangle + \tfrac{\sqrt3}{2}\,i\,|1\rangle\); then \(H\) gives the \(|0\rangle\) amplitude \(\tfrac{1}{\sqrt2}\big(\tfrac12 + \tfrac{\sqrt3}{2}i\big) \approx 0.3536 + 0.6124\,i\), so \(p(0) = \tfrac12\big(\tfrac14 + \tfrac34\big) = 0.5\). For \(i|\psi\rangle\) you do not need to recompute: \(U(i|\psi\rangle) = i\,U|\psi\rangle\), so its \(|0\rangle\) amplitude is \(i\,(0.3536 + 0.6124\,i) = -0.6124 + 0.3536\,i\), same modulus, \(p(0) = 0.5\).</p><p>Here the two cross terms happen to give \(\mathrm{Re}(\overline{a}b) = 0\) (the \(|1\rangle\) amplitude is purely imaginary), which is why the answer is exactly \(\tfrac12\); the point is that it is the <em>same</em> \(\tfrac12\) for both states.</p>
+</details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 3</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ------------------------------------------------------------</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 3: No circuit can expose it either&quot;</span><span class="p">)</span>
+<span class="n">phase_U</span> <span class="o">=</span> <span class="n">H</span> <span class="o">@</span> <span class="n">T</span>                                        <span class="c1"># circuit: T first, then H</span>
+<span class="n">Upsi</span><span class="p">,</span> <span class="n">Uphi</span> <span class="o">=</span> <span class="n">phase_U</span> <span class="o">@</span> <span class="n">phase_psi</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">phase_U</span> <span class="o">@</span> <span class="n">phase_phi</span><span class="o">.</span><span class="n">data</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;U|φ&gt; = α U|ψ&gt; ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">Uphi</span><span class="p">,</span> <span class="n">phase_alpha</span> <span class="o">*</span> <span class="n">Upsi</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;probabilities after U:  ψ -&gt;&quot;</span><span class="p">,</span> <span class="n">phase_probs</span><span class="p">(</span><span class="n">Upsi</span><span class="p">),</span> <span class="s2">&quot;  φ -&gt;&quot;</span><span class="p">,</span> <span class="n">phase_probs</span><span class="p">(</span><span class="n">Uphi</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Statevector.equiv (equal up to global phase):&quot;</span><span class="p">,</span> <span class="n">phase_phi</span><span class="o">.</span><span class="n">equiv</span><span class="p">(</span><span class="n">phase_psi</span><span class="p">))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 3: No circuit can expose it either
+============================================================
+U|φ&gt; = α U|ψ&gt; ? True
+probabilities after U:  ψ -&gt; [0.8062 0.1938]   φ -&gt; [0.8062 0.1938]
+Statevector.equiv (equal up to global phase): True
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<section class="step" id="step4" data-step="4">
+<h2>Step 4. Relative phase: \(|+\rangle\) versus \(|-\rangle\)</h2>
+<h3>Intuition</h3>
+<p>Steps 1 to 3 multiplied the <em>whole</em> vector by one number. Now change the phase of <em>one</em> component only. Compare</p>
+<div class="mjx-wrap">\[ |+\rangle = \tfrac{1}{\sqrt2}|0\rangle + \tfrac{1}{\sqrt2}|1\rangle, \qquad |-\rangle = \tfrac{1}{\sqrt2}|0\rangle - \tfrac{1}{\sqrt2}|1\rangle . \]</div>
+<h3>Picture</h3>
+<figure>
+<svg viewBox="0 0 600 230" role="img" aria-label="Two circuits. Top: |0> then H gives |+>, then H gives |0>, measurement outcome 0 with probability 1. Bottom: |0> then X then H gives |->, then H gives |1>, outcome 1 with probability 1.">
+  <!-- top -->
+  <text class="lab" x="8" y="62">|0⟩</text>
+  <line class="wire" x1="38" y1="57" x2="430" y2="57"/>
+  <rect class="gate" x="140" y="37" width="40" height="40" rx="3"/><text class="lab" x="153" y="62">H</text>
+  <line class="ax dash" x1="215" y1="22" x2="215" y2="92"/>
+  <text class="lpsi" x="200" y="18">|+⟩</text>
+  <rect class="gate" x="250" y="37" width="40" height="40" rx="3" style="stroke:var(--ok)"/><text class="lok" x="263" y="62">H</text>
+  <line class="ax dash" x1="325" y1="22" x2="325" y2="92"/>
+  <text class="lab" x="312" y="18">|0⟩</text>
+  <rect class="gate" x="380" y="37" width="44" height="40" rx="3"/>
+  <path class="ax" d="M 388 68 A 14 14 0 0 1 416 68"/><line class="ax" x1="402" y1="68" x2="412" y2="48"/>
+  <text class="lab" x="440" y="52">outcome 0</text><text class="lab" x="440" y="70">p = 1 (1000/1000)</text>
+  <!-- bottom -->
+  <text class="lab" x="8" y="172">|0⟩</text>
+  <line class="wire" x1="38" y1="167" x2="430" y2="167"/>
+  <rect class="gate" x="80" y="147" width="40" height="40" rx="3"/><text class="lab" x="94" y="172">X</text>
+  <rect class="gate" x="140" y="147" width="40" height="40" rx="3"/><text class="lab" x="153" y="172">H</text>
+  <line class="ax dash" x1="215" y1="132" x2="215" y2="202"/>
+  <text class="lphi" x="200" y="128">|−⟩</text>
+  <rect class="gate" x="250" y="147" width="40" height="40" rx="3" style="stroke:var(--ok)"/><text class="lok" x="263" y="172">H</text>
+  <line class="ax dash" x1="325" y1="132" x2="325" y2="202"/>
+  <text class="lab" x="312" y="128">|1⟩</text>
+  <rect class="gate" x="380" y="147" width="44" height="40" rx="3"/>
+  <path class="ax" d="M 388 178 A 14 14 0 0 1 416 178"/><line class="ax" x1="402" y1="178" x2="412" y2="158"/>
+  <text class="lab" x="440" y="162">outcome 1</text><text class="lab" x="440" y="180">p = 1 (1000/1000)</text>
+  <text class="labm" x="40" y="222">left of first dashed line: preparation · green H: the distinguishing step</text>
+</svg>
+<figcaption>Figure 3. Preparing \(|+\rangle\) (top) and \(|-\rangle\) (bottom, X first sends \(|0\rangle\to|1\rangle\), then \(H|1\rangle = |-\rangle\)). The <span class="ok">green H</span> plus measurement tells them apart with certainty. Dashed lines are read-off points. These are the circuits the code draws (it uses a barrier where the first dashed line is).</figcaption>
+</figure>
+<h3>Definition</h3>
+<p>The \(|0\rangle\) amplitude is untouched; the \(|1\rangle\) amplitude was multiplied by \(-1 = e^{i\pi}\). This is a <strong>relative phase</strong>: a phase of one component relative to the other. It is <em>not</em> a global phase, because no single \(\alpha\) turns \(|+\rangle\) into \(|-\rangle\): to fix the \(|0\rangle\) amplitude you would need \(\alpha = 1\), and to fix the \(|1\rangle\) amplitude you would need \(\alpha = -1\).</p>
+<h3>Derivation</h3>
+<h4>(i) The standard basis is blind to it</h4>
+<p>\(p_+(0) = |1/\sqrt2|^2 = 0.5\), \(p_+(1) = 0.5\); \(p_-(0) = 0.5\), \(p_-(1) = |-1/\sqrt2|^2 = 0.5\). Identical: code prints <code>p(|+&gt;) = [0.5 0.5]    p(|-&gt;) = [0.5 0.5]</code>. If the standard basis were the only measurement, you would wrongly conclude they are the same state.</p>
+
+<h4>(ii) But they are orthogonal</h4>
+<div class="mjx-wrap">\[ \langle+|-\rangle = \tfrac{1}{\sqrt2}\cdot\tfrac{1}{\sqrt2} + \tfrac{1}{\sqrt2}\cdot\Big(-\tfrac{1}{\sqrt2}\Big) = \tfrac12 - \tfrac12 = 0 . \]</div>
+<p>Orthogonal vectors are as different as two qubit states can be. Two vectors that differ by a global phase satisfy \(|\langle\psi|\alpha\psi\rangle| = |\alpha| = 1\), the opposite extreme.</p>
+
+<h4>(iii) Apply H, then measure</h4>
+<p>\(H = \tfrac{1}{\sqrt2}\begin{pmatrix}1&amp;1\\1&amp;-1\end{pmatrix}\). Multiply:</p>
+<div class="mjx-wrap">\[ H|+\rangle = \tfrac{1}{\sqrt2}\cdot\tfrac{1}{\sqrt2}\begin{pmatrix}1+1\\1-1\end{pmatrix} = \begin{pmatrix}1\\0\end{pmatrix} = |0\rangle, \qquad H|-\rangle = \tfrac12\begin{pmatrix}1-1\\1+1\end{pmatrix} = \begin{pmatrix}0\\1\end{pmatrix} = |1\rangle . \]</div>
+<p>Look at <em>why</em>: in \(H|+\rangle\) the two contributions to the \(|1\rangle\) amplitude are \(+\tfrac12\) and \(-\tfrac12\); they cancel. In \(H|-\rangle\) the minus sign moved, so it is the \(|0\rangle\) amplitude that cancels. The relative phase decides <em>which</em> amplitude interferes away. A global phase cannot do this, because it multiplies both contributions by the same \(\alpha\), so whatever cancels for \(|\psi\rangle\) also cancels for \(\alpha|\psi\rangle\).</p>
+<h3>Verification</h3>
+<p>\(H\) is unitary, so it preserves inner products: before H, \(\langle+|-\rangle = 0\); after H, \(\langle0|1\rangle = 0\) ✓. And each output is a unit vector, so its single outcome has probability exactly 1, matching the 1000/1000 shots in Figure 3.</p>
+<h3>What it means</h3>
+<p>Equivalently, “H then measure in the standard basis” is the projective measurement \(\{|+\rangle\langle+|,\ |-\rangle\langle-|\}\): outcome 0 means “+”, outcome 1 means “−”.</p>
+<div class="box take"><strong>Digest.</strong> A relative phase is invisible in one basis and fully visible in another; H turns it into a difference in which amplitude cancels.</div>
+<div class="checkpoint" data-kind="num" data-answer="0" data-tol="0.005">
+<h3>Checkpoint</h3>
+<p>Apply H to \(\tfrac{1}{\sqrt2}\big(|1\rangle - |0\rangle\big)\) and measure in the standard basis. Predict \(p(0)\). (Hint: compare this state with \(|-\rangle\) before you multiply any matrices.)</p>
+<details>
+<summary>Answer and working (open after you have committed)</summary>
+<p><strong>\(p(0) = 0\).</strong> Spot the global phase first: \(\tfrac{1}{\sqrt2}(|1\rangle - |0\rangle) = -\tfrac{1}{\sqrt2}(|0\rangle - |1\rangle) = (-1)\,|-\rangle\). By step 3, \(H\big(-|-\rangle\big) = -H|-\rangle = -|1\rangle\). Directly: \(H\tfrac{1}{\sqrt2}\begin{pmatrix}-1\\1\end{pmatrix} = \tfrac12\begin{pmatrix}-1+1\\-1-1\end{pmatrix} = \begin{pmatrix}0\\-1\end{pmatrix}\). The \(|0\rangle\) amplitude cancels, so \(p(0) = 0\) and \(p(1) = |-1|^2 = 1\): the same certain outcome as for \(|-\rangle\). The overall minus sign is global and changes nothing; the minus <em>between</em> the two terms is relative and decides the outcome.</p>
+</details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 4</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ------------------------------------------------------------</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 4: Relative phase: |+&gt; versus |-&gt;&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;p(|+&gt;) =&quot;</span><span class="p">,</span> <span class="n">phase_probs</span><span class="p">(</span><span class="n">plus</span><span class="p">),</span> <span class="s2">&quot;   p(|-&gt;) =&quot;</span><span class="p">,</span> <span class="n">phase_probs</span><span class="p">(</span><span class="n">minus</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;&lt;+|-&gt; =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">plus</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">minus</span><span class="p">)</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  -&gt; orthogonal, NOT a global phase apart&quot;</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">... but H then measure tells them apart every time&quot;</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">prep</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&quot;|+&gt;&quot;</span><span class="p">,</span> <span class="p">[]),</span> <span class="p">(</span><span class="s2">&quot;|-&gt;&quot;</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;x&quot;</span><span class="p">])]:</span>
+    <span class="n">qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">prep</span><span class="p">:</span>
+        <span class="n">qc</span><span class="o">.</span><span class="n">x</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>          <span class="c1"># |1&gt;</span>
+    <span class="n">qc</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>              <span class="c1"># prepare |+&gt; (from |0&gt;) or |-&gt; (from |1&gt;)</span>
+    <span class="n">qc</span><span class="o">.</span><span class="n">barrier</span><span class="p">()</span>
+    <span class="n">qc</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>              <span class="c1"># the distinguishing step</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;state&quot;</span><span class="p">,</span> <span class="n">label</span><span class="p">,</span> <span class="s2">&quot;: circuit</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">qc</span><span class="o">.</span><span class="n">draw</span><span class="p">())</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  probabilities after H:&quot;</span><span class="p">,</span> <span class="n">phase_probs</span><span class="p">(</span><span class="n">Statevector</span><span class="p">(</span><span class="n">qc</span><span class="p">)))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  1000 shots:&quot;</span><span class="p">,</span> <span class="p">{</span><span class="nb">str</span><span class="p">(</span><span class="n">k</span><span class="p">):</span> <span class="nb">int</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">Statevector</span><span class="p">(</span><span class="n">qc</span><span class="p">)</span><span class="o">.</span><span class="n">sample_counts</span><span class="p">(</span><span class="mi">1000</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 4: Relative phase: |+&gt; versus |-&gt;
+============================================================
+p(|+&gt;) = [0.5 0.5]    p(|-&gt;) = [0.5 0.5]
+&lt;+|-&gt; = 0.0   -&gt; orthogonal, NOT a global phase apart
+
+... but H then measure tells them apart every time
+state |+&gt; : circuit
+    ┌───┐ ░ ┌───┐
+q: ┤ H ├─░─┤ H ├
+   └───┘ ░ └───┘
+  probabilities after H: [1. 0.]
+</pre><pre class="out">  1000 shots: {&#x27;0&#x27;: 1000}
+state |-&gt; : circuit
+    ┌───┐┌───┐ ░ ┌───┐
+q: ┤ X ├┤ H ├─░─┤ H ├
+   └───┘└───┘ ░ └───┘
+  probabilities after H: [0. 1.]
+  1000 shots: {&#x27;1&#x27;: 1000}
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<section class="step" id="step5" data-step="5">
+<h2>Step 5. The \(\theta\) family: \(p(0) = \cos^2(\theta/2)\) after H</h2>
+<h3>Intuition</h3>
+<p>\(|+\rangle\) and \(|-\rangle\) differ by the relative phase \(e^{i\pi} = -1\) on the \(|1\rangle\) amplitude: \(|+\rangle\) is \(\theta = 0\) and \(|-\rangle\) is \(\theta = \pi\). What about everything in between? The standard basis should stay blind to every one of them, while H should turn the phase into a smoothly varying probability.</p>
+<h3>Definition</h3>
+<p>Define</p>
+<div class="mjx-wrap">\[ |\theta\rangle = \tfrac{1}{\sqrt2}\big(|0\rangle + e^{i\theta}|1\rangle\big). \]</div>
+<p>In a circuit: H on \(|0\rangle\) gives \(|+\rangle\), then the phase gate \(P(\theta) = \mathrm{diag}(1, e^{i\theta})\) (Qiskit <code>qc.p(θ, 0)</code>) multiplies only the \(|1\rangle\) amplitude by \(e^{i\theta}\).</p>
+<h3>Picture (Figure 4, interactive)</h3>
+<p>Drag the slider. Panel A shows the two amplitudes <em>before</em> H: the <span class="psi">blue</span> \(|0\rangle\) arrow stays fixed, the <span class="phi">orange</span> \(|1\rangle\) arrow spins, and both always have length \(0.7071\), so the before-H bars never move. Panel B shows how H builds the new \(|0\rangle\) amplitude \(\tfrac12(1 + e^{i\theta})\): a fixed arrow \(\tfrac12\) plus a spinning arrow \(\tfrac12e^{i\theta}\) placed head-to-tail. The <span class="ok">green</span> sum has length \(|\cos(\theta/2)|\): long when the arrows point the same way, zero when they point opposite ways (\(\theta=\pi\)). Panel C shows the probabilities.</p>
+
+<div class="widget" id="thw">
+  <div class="ctrl">
+    <label for="th">θ = <span id="thlab">π/3</span> (<span id="thdeg">60</span>°)</label>
+    <input type="range" id="th" min="0" max="360" step="5" value="60">
+    <div style="text-align:center">
+      <button data-d="0">0</button><button data-d="60">π/3</button><button data-d="90">π/2</button>
+      <button data-d="120">2π/3</button><button data-d="180">π</button><button data-d="270">3π/2</button>
+    </div>
+  </div>
+  <div class="row">
+    <div class="cell">
+      <svg viewBox="0 0 200 200" role="img" aria-label="Panel A: amplitudes before H">
+        <line class="ax" x1="10" y1="100" x2="190" y2="100"/><line class="ax" x1="100" y1="10" x2="100" y2="190"/>
+        <circle class="grid dash" cx="100" cy="100" r="63.6"/>
+        <line class="vpsi" x1="100" y1="100" x2="163.6" y2="100"/>
+        <line class="vphi" id="a1" x1="100" y1="100" x2="163.6" y2="100"/>
+        <circle class="fphi" id="a1d" cx="163.6" cy="100" r="4"/>
+        <text class="labm" x="172" y="114">Re</text><text class="labm" x="104" y="20">Im</text>
+      </svg>
+      A. before H: <span class="psi">1/√2</span> and <span class="phi">e<sup>iθ</sup>/√2</span>
+    </div>
+    <div class="cell">
+      <svg viewBox="0 0 200 200" role="img" aria-label="Panel B: building the |0> amplitude after H">
+        <line class="ax" x1="10" y1="100" x2="190" y2="100"/><line class="ax" x1="100" y1="10" x2="100" y2="190"/>
+        <circle class="grid dash" cx="145" cy="100" r="45"/>
+        <line class="vpsi" x1="100" y1="100" x2="145" y2="100"/>
+        <line class="vphi" id="b1" x1="145" y1="100" x2="190" y2="100"/>
+        <line class="vok" id="bs" x1="100" y1="100" x2="190" y2="100"/>
+        <circle class="fok" id="bsd" cx="190" cy="100" r="4"/>
+        <text class="labm" x="104" y="20">Im</text>
+      </svg>
+      B. after H, amp of |0⟩: <span class="psi">½</span> + <span class="phi">½e<sup>iθ</sup></span> = <span class="ok">sum</span>
+    </div>
+    <div class="cell">
+      <svg viewBox="0 0 200 200" role="img" aria-label="Panel C: probabilities before and after H">
+        <line class="ax" x1="20" y1="170" x2="195" y2="170"/>
+        <line class="grid dash" x1="20" y1="20" x2="195" y2="20"/><text class="labm" x="2" y="24">1</text>
+        <line class="grid dash" x1="20" y1="95" x2="195" y2="95"/><text class="labm" x="0" y="99">½</text>
+        <rect class="fpsi" x="30" y="95" width="30" height="75" opacity="0.55"/>
+        <rect class="fpsi" x="64" y="95" width="30" height="75" opacity="0.55"/>
+        <rect class="fok" id="c0" x="115" y="57.5" width="30" height="112.5"/>
+        <rect class="fbad" id="c1" x="149" y="132.5" width="30" height="37.5" opacity="0.8"/>
+        <text class="labm" x="36" y="186">p0</text><text class="labm" x="70" y="186">p1</text>
+        <text class="labm" x="121" y="186">p0</text><text class="labm" x="155" y="186">p1</text>
+        <text class="labm" x="40" y="200">before H</text><text class="labm" x="126" y="200">after H</text>
+      </svg>
+      C. probabilities
+    </div>
+  </div>
+  <div class="readout" id="ro">p(0) before H = 0.5000 · p(0) after H = 0.7500 · cos²(θ/2) = 0.7500</div>
+</div>
+<p style="font-size:0.9rem;color:var(--muted)">Figure 4. Scale in panels A and B: 90 px per unit amplitude. In B the dashed circle is where the tip of the green arrow can be: centre \(\tfrac12\), radius \(\tfrac12\).</p>
+<h3>Derivation</h3>
+<h4>Before H</h4>
+<p>\(p(0) = |1/\sqrt2|^2 = \tfrac12\) and \(p(1) = |e^{i\theta}/\sqrt2|^2 = \tfrac12\cdot|e^{i\theta}|^2 = \tfrac12\), because \(|e^{i\theta}|^2 = \cos^2\theta + \sin^2\theta = 1\). No dependence on \(\theta\) at all.</p>
+<h4>After H</h4>
+<ol class="steps">
+<li>Linearity:<div class="mjx-wrap">\[ H|\theta\rangle = \tfrac{1}{\sqrt2}\big(H|0\rangle + e^{i\theta}H|1\rangle\big) = \tfrac{1}{\sqrt2}\big(|+\rangle + e^{i\theta}|-\rangle\big). \]</div></li>
+<li>Expand \(|\pm\rangle\): \(= \tfrac12\big[(1 + e^{i\theta})|0\rangle + (1 - e^{i\theta})|1\rangle\big]\).</li>
+<li>Squared modulus of the \(|0\rangle\) amplitude: \(|1+e^{i\theta}|^2 = (1+\cos\theta)^2 + \sin^2\theta\) \(= 2 + 2\cos\theta\).</li>
+<li>So \(p(0) = \tfrac{2+2\cos\theta}{4} = \tfrac{1+\cos\theta}{2} = \cos^2(\theta/2)\), using the half-angle identity \(1+\cos\theta = 2\cos^2(\theta/2)\).</li>
+<li>Check: \(p(1) = \tfrac{2-2\cos\theta}{4} = \sin^2(\theta/2)\), and \(p(0)+p(1) = 1\). ✓</li>
+</ol>
+<h3>Verification</h3>
+<div class="tablewrap"><table>
+<tr><th>\(\theta\)</th><th>0</th><th>\(\pi/3\)</th><th>\(\pi/2\)</th><th>\(2\pi/3\)</th><th>\(\pi\)</th><th>\(3\pi/2\)</th></tr>
+<tr><td>\(p(0)\) before H</td><td>0.5</td><td>0.5</td><td>0.5</td><td>0.5</td><td>0.5</td><td>0.5</td></tr>
+<tr><td>\(p(0)\) after H</td><td>1</td><td>0.75</td><td>0.5</td><td>0.25</td><td>0</td><td>0.5</td></tr>
+<tr><td>\(\cos^2(\theta/2)\)</td><td>1</td><td>0.75</td><td>0.5</td><td>0.25</td><td>0</td><td>0.5</td></tr>
+</table></div>
+<p>This is the table the Step 5 section of the code prints (to four decimals).</p>
+<h3>What it means</h3>
+<p>A relative phase is a continuous, measurable quantity: after H, \(p(0)\) moves smoothly from 1 at \(\theta = 0\) to 0 at \(\theta = \pi\) and back. Repeating the circuit many times and counting outcomes estimates \(\cos^2(\theta/2)\), which is how a relative phase is read out in practice.</p>
+<div class="box take"><strong>Digest.</strong> The relative phase \(\theta\) never shows in the standard basis, but after H it sets \(p(0) = \cos^2(\theta/2)\), anywhere from 1 to 0.</div>
+<div class="checkpoint" data-kind="num" data-answer="0.9330" data-tol="0.002">
+<h3>Checkpoint</h3>
+<p>Predict \(p(0)\) after H for \(\theta = \pi/6\) (30°), using the formula, not the slider. Give four decimals. Then set the slider to 30° to check.</p>
+<details>
+<summary>Answer and working (open after you have committed)</summary>
+<p><strong>\(p(0) = \cos^2(\pi/12) = \tfrac{2+\sqrt3}{4} \approx 0.9330\).</strong> With \(\theta = \pi/6\): \(p(0) = \tfrac{1+\cos(\pi/6)}{2} = \tfrac{1 + \sqrt3/2}{2} = \tfrac{2+\sqrt3}{4} \approx \tfrac{3.7321}{4} = 0.9330\), and \(p(1) = \tfrac{2-\sqrt3}{4} \approx 0.0670\); sum 1 ✓.</p><p>Set the slider to 30° to see it: the green arrow in panel B is nearly full length. You have met these two numbers before: they are the \(\{|+\rangle,|-\rangle\}\) probabilities 0.9330 and 0.0670 of the 60° vector in step 2. That is no accident: \(\cos^2(15^\circ)\) appears in both.</p>
+</details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 5</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ------------------------------------------------------------</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 5: The θ family: p(0) = cos²(θ/2) after H&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;   θ      p(0) before H   p(0) after H   cos²(θ/2)&quot;</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">phase_k</span><span class="p">,</span> <span class="n">phase_name</span> <span class="ow">in</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;0&quot;</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span><span class="o">/</span><span class="mi">3</span><span class="p">,</span> <span class="s2">&quot;π/3&quot;</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span><span class="o">/</span><span class="mi">2</span><span class="p">,</span> <span class="s2">&quot;π/2&quot;</span><span class="p">),</span> <span class="p">(</span><span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">,</span> <span class="s2">&quot;2π/3&quot;</span><span class="p">),</span>
+                            <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;π&quot;</span><span class="p">),</span> <span class="p">(</span><span class="mi">3</span><span class="o">/</span><span class="mi">2</span><span class="p">,</span> <span class="s2">&quot;3π/2&quot;</span><span class="p">)]:</span>
+    <span class="n">th</span> <span class="o">=</span> <span class="n">phase_k</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span>
+    <span class="n">qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">qc</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>              <span class="c1"># (|0&gt; + |1&gt;)/√2</span>
+    <span class="n">qc</span><span class="o">.</span><span class="n">p</span><span class="p">(</span><span class="n">th</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>          <span class="c1"># phase gate diag(1, e^{iθ}): (|0&gt; + e^{iθ}|1&gt;)/√2</span>
+    <span class="n">before</span> <span class="o">=</span> <span class="n">Statevector</span><span class="p">(</span><span class="n">qc</span><span class="p">)</span><span class="o">.</span><span class="n">probabilities</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">qc</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">after</span> <span class="o">=</span> <span class="n">Statevector</span><span class="p">(</span><span class="n">qc</span><span class="p">)</span><span class="o">.</span><span class="n">probabilities</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">phase_name</span><span class="si">:</span><span class="s2">&gt;6</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="n">before</span><span class="si">:</span><span class="s2">10.4f</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="n">after</span><span class="si">:</span><span class="s2">12.4f</span><span class="si">}</span><span class="s2">   </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">th</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="si">:</span><span class="s2">10.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 5: The θ family: p(0) = cos²(θ/2) after H
+============================================================
+   θ      p(0) before H   p(0) after H   cos²(θ/2)
+     0       0.5000         1.0000       1.0000
+   π/3       0.5000         0.7500       0.7500
+   π/2       0.5000         0.5000       0.5000
+  2π/3       0.5000         0.2500       0.2500
+     π       0.5000         0.0000       0.0000
+  3π/2       0.5000         0.5000       0.5000
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<section class="step" id="step6" data-step="6">
+<h2>Step 6. The test: global phase \(\iff\) linearly dependent</h2>
+<h3>Intuition</h3>
+<p>Steps 1 to 5 showed two extremes: a global phase changes nothing, while a relative phase can make two states perfectly distinguishable. You need a quick way to decide which case you are in. Geometrically, a global phase keeps a vector on the same line through the origin (it only rescales by a unit-modulus number); anything else moves it to a different line.</p>
+<h3>Picture</h3>
+<figure>
+<svg viewBox="0 0 520 300" role="img" aria-label="Real plane with |0>, |1>, |+> at 45 degrees, |-> at minus 45 degrees, and -|-> at 135 degrees on the same line as |->.">
+  <line class="ax" x1="40" y1="160" x2="480" y2="160"/><line class="ax" x1="260" y1="20" x2="260" y2="290"/>
+  <line class="grid dash" x1="140" y1="40" x2="380" y2="280"/>
+  <!-- |0> -->
+  <line class="vacc" x1="260" y1="160" x2="380" y2="160"/><text class="lab" x="386" y="164">|0⟩</text>
+  <!-- |+> 45deg up-right r=120: (344.9,75.1) -->
+  <line class="vok" x1="260" y1="160" x2="344.9" y2="75.1"/><text class="lok" x="350" y="72">|+⟩</text>
+  <!-- |-> -45: (344.9,244.9) -->
+  <line class="vpsi" x1="260" y1="160" x2="344.9" y2="244.9"/><text class="lpsi" x="350" y="256">|−⟩</text>
+  <!-- -|-> 135: (175.1,75.1) -->
+  <line class="vphi" x1="260" y1="160" x2="175.1" y2="75.1"/><text class="lphi" x="120" y="70">−|−⟩</text>
+  <path class="ax" d="M 274.1 145.9 L 288.3 160 L 274.1 174.1" />
+  <text class="labm" x="40" y="30">dashed line: the 1-D span of |−⟩</text>
+  <text class="lphi" x="40" y="210">|−⟩, −|−⟩: same line</text>
+  <text class="lphi" x="40" y="228">|⟨·|·⟩| = 1, α = −1</text>
+  <text class="lok" x="400" y="110">|+⟩ ⟂ |−⟩</text>
+  <text class="lok" x="400" y="128">|⟨+|−⟩| = 0</text>
+  <text class="labm" x="390" y="186">|0⟩, |+⟩: 45°</text>
+  <text class="labm" x="390" y="204">|⟨0|+⟩| = 0.7071</text>
+</svg>
+<figcaption>Figure 5. All amplitudes here are real, so the qubit states fit on a real plane. \(|-\rangle\) and \(-|-\rangle\) lie on the <em>same line</em> (dashed): linearly dependent, global phase \(\alpha=-1\). \(|+\rangle\) is at 90° to that line: orthogonal. \(|0\rangle\) and \(|+\rangle\) are at 45°: different lines, so <em>not</em> a global phase apart, and also not orthogonal.</figcaption>
+</figure>
+<h3>Definition</h3>
+<p>The lecture gives a clean criterion. For two <em>unit</em> vectors \(|\psi\rangle, |\phi\rangle\):</p>
+<div class="mjx-wrap">\[ |\phi\rangle \text{ and } |\psi\rangle \text{ differ by a global phase} \iff \{|\psi\rangle, |\phi\rangle\} \text{ is linearly dependent}. \]</div>
+<h3>Derivation</h3>
+<p><strong>Why (\(\Rightarrow\)).</strong> If \(|\phi\rangle = \alpha|\psi\rangle\) then \(|\phi\rangle - \alpha|\psi\rangle = 0\), a non-trivial combination giving zero: linearly dependent.</p>
+<p><strong>Why (\(\Leftarrow\)).</strong> Linearly dependent and both nonzero means \(|\phi\rangle = c|\psi\rangle\) for some complex \(c\). Normalisation forces the size of \(c\): \(1 = \langle\phi|\phi\rangle = \overline{c}c\langle\psi|\psi\rangle = |c|^2\), so \(|c| = 1\). That is a global phase.</p>
+<h3>Verification</h3>
+<p><strong>A practical test.</strong> Cauchy–Schwarz (sitting 2, property 5) says \(|\langle\psi|\phi\rangle| \le 1\), with equality exactly when one vector is a multiple of the other. So compute one number, \(|\langle\psi|\phi\rangle|\): if it is 1, they differ by a global phase, and then \(\alpha = \langle\psi|\phi\rangle\) itself.</p>
+<div class="tablewrap"><table>
+<tr><th>pair</th><th>\(|\langle a|b\rangle|\)</th><th>rank of \([\,a\ b\,]\)</th><th><code>equiv</code></th><th>global phase?</th></tr>
+<tr><td>\(|-\rangle,\ -|-\rangle\)</td><td>1.0000</td><td>1</td><td>True</td><td>yes, \(\alpha=-1\)</td></tr>
+<tr><td>\(|+\rangle,\ |-\rangle\)</td><td>0.0000</td><td>2</td><td>False</td><td>no (orthogonal)</td></tr>
+<tr><td>\(|0\rangle,\ |+\rangle\)</td><td>0.7071</td><td>2</td><td>False</td><td>no (not orthogonal either)</td></tr>
+</table></div>
+<p>These are the rows printed in the Step 6 section of the code.</p>
+<h3>What it means</h3>
+<div class="box warn"><strong>A small sharpening of the source.</strong> The notes say \(|+\rangle\) and \(|-\rangle\) are “orthogonal (linearly independent)”. Both words are true for this pair, but they are not synonyms. Orthogonal implies linearly independent, not the reverse. The third row shows the middle case: \(|0\rangle\) and \(|+\rangle\) are linearly independent (so they are genuinely different states) but not orthogonal. Whether such a pair can be told apart <em>perfectly</em> is the third limitation of this lesson; for now, note only that “not a global phase apart” and “perfectly distinguishable” are different claims.</div>
+<div class="box take"><strong>Digest.</strong> Same line (\(|\langle\psi|\phi\rangle| = 1\)) means same physical state; anything else is a different state.</div>
+<div class="checkpoint" data-kind="text" data-answer="A">
+<h3>Checkpoint</h3>
+<p>Which of these pairs differ only by a global phase? <strong>A:</strong> \(|0\rangle\) and \(-|0\rangle\). <strong>B:</strong> \(|1\rangle\) and \(|-\rangle\). Type the letter(s), or “none”. Use the one-number test \(|\langle\psi|\phi\rangle|\).</p>
+<details>
+<summary>Answer and working (open after you have committed)</summary>
+<p><strong>A only.</strong></p><ul><li><strong>A:</strong> \(-|0\rangle = (-1)\,|0\rangle\), and \(|-1| = 1\). Test: \(\langle0|(-|0\rangle) = -1\), modulus 1. Same line, global phase \(\alpha = -1\). Same physical state.</li><li><strong>B:</strong> \(\langle1|-\rangle = \tfrac{1}{\sqrt2}\big(0\cdot1 + 1\cdot(-1)\big) = -\tfrac{1}{\sqrt2} \approx -0.7071\), modulus \(0.7071 < 1\). Different lines (at 45° on the real plane, like \(|0\rangle\) and \(|+\rangle\) in Figure 5): not a global phase apart, and not orthogonal either.</li></ul>
+</details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 6</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ------------------------------------------------------------</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 6: The test: global phase  &lt;=&gt;  linearly dependent&quot;</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&quot;|-&gt;  vs  −|-&gt;&quot;</span><span class="p">,</span> <span class="n">minus</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span> <span class="o">*</span> <span class="n">minus</span><span class="p">),</span>
+                   <span class="p">(</span><span class="s2">&quot;|+&gt;  vs  |-&gt;&quot;</span><span class="p">,</span> <span class="n">plus</span><span class="p">,</span> <span class="n">minus</span><span class="p">),</span>
+                   <span class="p">(</span><span class="s2">&quot;|0&gt;  vs  |+&gt;&quot;</span><span class="p">,</span> <span class="n">zero</span><span class="p">,</span> <span class="n">plus</span><span class="p">)]:</span>
+    <span class="n">rank</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">matrix_rank</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">a</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">b</span><span class="o">.</span><span class="n">data</span><span class="p">]))</span>
+    <span class="n">f</span> <span class="o">=</span> <span class="n">phase_factor</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">:  |&lt;a|b&gt;| = </span><span class="si">{</span><span class="nb">abs</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">b</span><span class="p">))</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">   rank = </span><span class="si">{</span><span class="n">rank</span><span class="si">}</span><span class="s2">   &quot;</span>
+          <span class="sa">f</span><span class="s2">&quot;equiv = </span><span class="si">{</span><span class="n">a</span><span class="o">.</span><span class="n">equiv</span><span class="p">(</span><span class="n">b</span><span class="p">)</span><span class="si">}</span><span class="s2">   α = </span><span class="si">{</span><span class="kc">None</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="ow">is</span><span class="w"> </span><span class="kc">None</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 6: The test: global phase  &lt;=&gt;  linearly dependent
+============================================================
+|-&gt;  vs  −|-&gt;:  |&lt;a|b&gt;| = 1.0000   rank = 1   equiv = True   α = (-1+0j)
+|+&gt;  vs  |-&gt;:  |&lt;a|b&gt;| = 0.0000   rank = 2   equiv = False   α = None
+|0&gt;  vs  |+&gt;:  |&lt;a|b&gt;| = 0.7071   rank = 2   equiv = False   α = None
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<section class="step" id="step7" data-step="7">
+<h2>Step 7. Looking back: the Bell minus sign and sitting 4’s post-measurement state</h2>
+<h3>Intuition</h3>
+<p>In sitting 1 the Bell circuit sent \(|11\rangle \mapsto -|\Psi^-\rangle\). Is that minus sign physical? Step 6’s test says a phase is global or relative depending on what it multiplies; here is a case where the same sign is both.</p>
+<h3>Picture</h3>
+<figure>
+<svg viewBox="0 0 600 290" role="img" aria-label="Bar charts of amplitudes on |00>,|01>,|10>,|11>. Real Bell: Psi+/sqrt2 is (0,1/2,1/2,0), minus Psi-/sqrt2 is (0,-1/2,1/2,0), sum (0,0,1,0). Flipped: (0,1/2,-1/2,0), sum (0,1,0,0).">
+  <!-- baseline y=110 for row 1, scale 60px per 1/2 -->
+  <text class="lab" x="10" y="20">real Bell circuit: |11⟩ → −Ψ⁻</text>
+  <text class="labm" x="10" y="40">Ψ⁺/√2</text><text class="labm" x="210" y="40">−Ψ⁻/√2</text><text class="labm" x="420" y="40">sum</text>
+  <line class="ax" x1="10" y1="110" x2="180" y2="110"/><line class="ax" x1="210" y1="110" x2="380" y2="110"/><line class="ax" x1="420" y1="110" x2="590" y2="110"/>
+  <!-- Psi+/sqrt2: 0, .5, .5, 0 -->
+  <rect class="fpsi" x="58" y="80" width="26" height="30"/><rect class="fpsi" x="98" y="80" width="26" height="30"/>
+  <!-- -Psi-/sqrt2: 0, -.5, +.5, 0 -->
+  <rect class="fphi" x="258" y="110" width="26" height="30"/><rect class="fphi" x="298" y="80" width="26" height="30"/>
+  <!-- sum: 0,0,1,0 -->
+  <rect class="fok" x="508" y="50" width="26" height="60"/>
+  <text class="lok" x="512" y="45">1</text>
+  <text class="lab" x="190" y="100">+</text><text class="lab" x="396" y="100">=</text>
+  <!-- labels -->
+  <g class="labm"><text x="22" y="125">00</text><text x="62" y="125">01</text><text x="102" y="125">10</text><text x="142" y="125">11</text>
+  <text x="222" y="125">00</text><text x="262" y="155">01</text><text x="302" y="125">10</text><text x="342" y="125">11</text>
+  <text x="432" y="125">00</text><text x="472" y="125">01</text><text x="512" y="125">10</text><text x="552" y="125">11</text></g>
+  <text class="lok" x="430" y="150">output |10⟩</text>
+
+  <!-- row 2 baseline y=225 -->
+  <text class="lab" x="10" y="172">sign flipped: |11⟩ → +Ψ⁻</text>
+  <text class="labm" x="10" y="190">Ψ⁺/√2</text><text class="labm" x="210" y="190">+Ψ⁻/√2</text><text class="labm" x="420" y="190">sum</text>
+  <line class="ax" x1="10" y1="235" x2="180" y2="235"/><line class="ax" x1="210" y1="235" x2="380" y2="235"/><line class="ax" x1="420" y1="235" x2="590" y2="235"/>
+  <rect class="fpsi" x="58" y="205" width="26" height="30"/><rect class="fpsi" x="98" y="205" width="26" height="30"/>
+  <rect class="fphi" x="258" y="205" width="26" height="30"/><rect class="fphi" x="298" y="235" width="26" height="30"/>
+  <rect class="fbad" x="468" y="175" width="26" height="60"/>
+  <text class="lbad" x="472" y="170">1</text>
+  <text class="lab" x="190" y="225">+</text><text class="lab" x="396" y="225">=</text>
+  <g class="labm"><text x="22" y="250">00</text><text x="62" y="250">01</text><text x="102" y="250">10</text><text x="142" y="250">11</text>
+  <text x="222" y="250">00</text><text x="262" y="250">01</text><text x="302" y="280">10</text><text x="342" y="250">11</text>
+  <text x="432" y="250">00</text><text x="472" y="250">01</text><text x="512" y="250">10</text><text x="552" y="250">11</text></g>
+  <text class="lbad" x="520" y="200">output |01⟩</text>
+</svg>
+<figcaption>Figure 6. Amplitudes on \(|00\rangle,|01\rangle,|10\rangle,|11\rangle\) (index \(2x+y\)) for input \(\tfrac{1}{\sqrt2}(|10\rangle+|11\rangle)\). Each bar of height 30 px is \(\pm\tfrac12\); bars below the axis are negative. Top: the real circuit; the \(|01\rangle\) parts cancel, leaving \(|10\rangle\). Bottom: with the sign of \(\Psi^-\) flipped, the \(|10\rangle\) parts cancel instead, leaving \(|01\rangle\).</figcaption>
+</figure>
+<h3>Definition</h3>
+<p>The Bell circuit <code>bell</code> (h(0), cx(0,1)) acts on the two inputs used here as \(|10\rangle \mapsto \Psi^+\) and \(|11\rangle \mapsto -\Psi^-\), with \(\Psi^\pm = (|01\rangle \pm |10\rangle)/\sqrt2\) and index \(2x+y\) for \(|x\,y\rangle\).</p>
+<h3>Derivation</h3>
+<p><strong>For the input \(|11\rangle\) alone: no.</strong> \(-|\Psi^-\rangle = (-1)|\Psi^-\rangle\) is a global phase \(\alpha = -1\). Every probability of \(-\Psi^-\) equals that of \(\Psi^-\) (0.5 on \(|01\rangle\), 0.5 on \(|10\rangle\)); the code prints <code>equiv to Ψ- ? True</code>.</p>
+<p><strong>For a superposition input: yes.</strong> Feed in \(\tfrac{1}{\sqrt2}(|10\rangle + |11\rangle)\) (sitting 1, section 1.6: <code>x(1)</code>, <code>h(0)</code>, then <code>bell</code>). By linearity,</p>
+<div class="mjx-wrap">\[ U_{\text{Bell}}\tfrac{1}{\sqrt2}\big(|10\rangle + |11\rangle\big) = \tfrac{1}{\sqrt2}\big(|\Psi^+\rangle - |\Psi^-\rangle\big). \]</div>
+<p>Now the minus belongs to <em>one term of a sum</em>, so relative to \(\Psi^+\) it is a relative phase. Component by component, with \(\Psi^\pm = (|01\rangle \pm |10\rangle)/\sqrt2\):</p>
+<ul>
+<li>\(|01\rangle\): \(\tfrac{1}{\sqrt2}\cdot\tfrac{1}{\sqrt2} - \tfrac{1}{\sqrt2}\cdot\tfrac{1}{\sqrt2} = \tfrac12 - \tfrac12 = 0\)</li>
+<li>\(|10\rangle\): \(\tfrac{1}{\sqrt2}\cdot\tfrac{1}{\sqrt2} - \tfrac{1}{\sqrt2}\cdot\big(-\tfrac{1}{\sqrt2}\big) = \tfrac12 + \tfrac12 = 1\)</li>
+</ul>
+<p>So the output is exactly \(|10\rangle\). If the circuit had instead sent \(|11\rangle \mapsto +|\Psi^-\rangle\) (a different, still unitary, matrix: flip the sign of column 3), the same input would give \(\tfrac{1}{\sqrt2}(\Psi^+ + \Psi^-) = |01\rangle\): an orthogonal outcome.</p>
+<h3>Verification</h3>
+<p>In the Step 7 section of the code, the real Bell unitary sends this input to a vector with a single 1 at index 2 (\(= |10\rangle\)), the sign-flipped one to a single 1 at index 1 (\(= |01\rangle\)), and the inner product of the two outputs prints as 0: orthogonal. Figure 6 shows the same cancellation bar by bar.</p>
+<h3>Second look: sitting 4’s post-measurement state</h3>
+<p>In sitting 4, measuring \(\sum_a \alpha_a|a\rangle\) in the standard basis and getting \(a\) left the state \(\Pi_a|\psi\rangle/\sqrt{p(a)} = \alpha_a|a\rangle/|\alpha_a| = (\alpha_a/|\alpha_a|)\,|a\rangle\). The factor \(\alpha_a/|\alpha_a|\) has modulus 1, so this is \(|a\rangle\) up to a global phase: physically, just \(|a\rangle\). Example: \(|\psi\rangle = \tfrac12|0\rangle + \tfrac{i\sqrt3}{2}|1\rangle\), outcome 1 (probability \(\tfrac34\)). Then \(\Pi_1|\psi\rangle = \tfrac{i\sqrt3}{2}|1\rangle\), divide by \(\sqrt{3/4} = \tfrac{\sqrt3}{2}\): post-measurement state \(i|1\rangle\), with \(\alpha_1/|\alpha_1| = i\). The code prints <code>[0.+0.j 0.+1.j]   = i|1&gt; ; equiv to |1&gt; ? True</code>.</p>
+<h3>What it means</h3>
+<p>Same lesson as \(|+\rangle\) versus \(|-\rangle\): a phase that is global for one input becomes relative once that input is part of a superposition, and relative phases change which amplitudes cancel. This is why the minus sign in \(-\Psi^-\) is part of the circuit’s definition and cannot be dropped from the unitary, even though \(-\Psi^-\) and \(\Psi^-\) are the same state.</p>
+<div class="box take"><strong>Digest.</strong> Whether a phase is global or relative depends on what it multiplies: the whole state, or one term of a superposition.</div>
+<div class="checkpoint" data-kind="num" data-answer="0.5" data-tol="0.005">
+<h3>Checkpoint</h3>
+<p>Feed \(\tfrac{1}{\sqrt2}\big(|10\rangle + i\,|11\rangle\big)\) into the Bell circuit (relative phase \(i\) instead of \(+1\)). Predict the probability of the output \(|10\rangle\).</p>
+<details>
+<summary>Answer and working (open after you have committed)</summary>
+<p><strong>\(p(|10\rangle) = 0.5\).</strong> By linearity, \(|10\rangle \mapsto \Psi^+\) and \(|11\rangle \mapsto -\Psi^-\), so the output is \(\tfrac{1}{\sqrt2}\big(\Psi^+ - i\,\Psi^-\big)\). Component by component:</p><ul><li>\(|01\rangle\): \(\tfrac{1}{\sqrt2}\cdot\tfrac{1}{\sqrt2} - i\cdot\tfrac{1}{\sqrt2}\cdot\tfrac{1}{\sqrt2} = \tfrac{1-i}{2}\), squared modulus \(\tfrac{1+1}{4} = \tfrac12\)</li><li>\(|10\rangle\): \(\tfrac{1}{\sqrt2}\cdot\tfrac{1}{\sqrt2} - i\cdot\tfrac{1}{\sqrt2}\cdot\big(-\tfrac{1}{\sqrt2}\big) = \tfrac{1+i}{2}\), squared modulus \(\tfrac12\)</li></ul><p>Output \(\tfrac{1-i}{2}|01\rangle + \tfrac{1+i}{2}|10\rangle\): 0.5 and 0.5. With a relative phase of \(i\) (a quarter turn) between the two input terms, neither component cancels; with \(+1\) (the example above) \(|01\rangle\) cancels completely, and with \(-1\) \(|10\rangle\) does. This is the \(\theta\) family of step 5 again, at \(\theta = \pi/2\), where \(p = 0.5\).</p>
+</details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 7</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ------------------------------------------------------------</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 7: Looking back: the Bell minus sign and sitting 4&#39;s post-measurement state&quot;</span><span class="p">)</span>
+<span class="n">out11</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;11&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">bell</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;|11&gt; -&gt; &quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">out11</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  = −Ψ- ;  equiv to Ψ- ?&quot;</span><span class="p">,</span> <span class="n">out11</span><span class="o">.</span><span class="n">equiv</span><span class="p">(</span><span class="n">Statevector</span><span class="p">(</span><span class="n">psi_minus</span><span class="p">)))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;probabilities of −Ψ- and Ψ- equal ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">out11</span><span class="o">.</span><span class="n">probabilities</span><span class="p">(),</span> <span class="n">Statevector</span><span class="p">(</span><span class="n">psi_minus</span><span class="p">)</span><span class="o">.</span><span class="n">probabilities</span><span class="p">()))</span>
+
+<span class="n">phase_UB_flip</span> <span class="o">=</span> <span class="n">UB</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+<span class="n">phase_UB_flip</span><span class="p">[:,</span> <span class="mi">3</span><span class="p">]</span> <span class="o">*=</span> <span class="o">-</span><span class="mi">1</span>                      <span class="c1"># pretend |11&gt; went to +Ψ- instead</span>
+<span class="n">phase_in</span> <span class="o">=</span> <span class="p">(</span><span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;10&#39;</span><span class="p">)</span> <span class="o">+</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;11&#39;</span><span class="p">))</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">input (|10&gt; + |11&gt;)/√2&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  real Bell U    -&gt;&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">UB</span> <span class="o">@</span> <span class="n">phase_in</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  = |10&gt;  (index 2)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  sign flipped   -&gt;&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">phase_UB_flip</span> <span class="o">@</span> <span class="n">phase_in</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  = |01&gt;  (index 1)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;  the two outputs are orthogonal: &lt;10|01&gt; =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">UB</span> <span class="o">@</span> <span class="n">phase_in</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">phase_UB_flip</span> <span class="o">@</span> <span class="n">phase_in</span><span class="o">.</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">real</span><span class="p">)</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">Sitting 4 link (step 7, second look): outcome 1 on (1/2)|0&gt; + (i√3/2)|1&gt; leaves (α_1/|α_1|)|1&gt;&quot;</span><span class="p">)</span>
+<span class="n">phase_s</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">])</span>
+<span class="n">post</span> <span class="o">=</span> <span class="n">proj</span><span class="p">(</span><span class="n">ket1</span><span class="p">)</span> <span class="o">@</span> <span class="n">phase_s</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">proj</span><span class="p">(</span><span class="n">ket1</span><span class="p">)</span> <span class="o">@</span> <span class="n">phase_s</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;post-measurement state =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">post</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  = i|1&gt; ; equiv to |1&gt; ?&quot;</span><span class="p">,</span> <span class="n">Statevector</span><span class="p">(</span><span class="n">post</span><span class="p">)</span><span class="o">.</span><span class="n">equiv</span><span class="p">(</span><span class="n">one</span><span class="p">))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 7: Looking back: the Bell minus sign and sitting 4&#x27;s post-measurement state
+============================================================
+</pre><pre class="out">|11&gt; -&gt;  [ 0.    +0.j -0.7071+0.j  0.7071+0.j  0.    +0.j]   = −Ψ- ;  equiv to Ψ- ? True
+probabilities of −Ψ- and Ψ- equal ? True
+
+input (|10&gt; + |11&gt;)/√2
+  real Bell U    -&gt; [0.+0.j 0.+0.j 1.+0.j 0.+0.j]   = |10&gt;  (index 2)
+  sign flipped   -&gt; [0.+0.j 1.+0.j 0.+0.j 0.+0.j]   = |01&gt;  (index 1)
+  the two outputs are orthogonal: &lt;10|01&gt; = 0.0
+
+Sitting 4 link (step 7, second look): outcome 1 on (1/2)|0&gt; + (i√3/2)|1&gt; leaves (α_1/|α_1|)|1&gt;
+post-measurement state = [0.+0.j 0.+1.j]   = i|1&gt; ; equiv to |1&gt; ? True
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<section id="wrapup">
+<h2>Wrap-up</h2>
+<h3>Digest of the whole sitting</h3>
+<ul>
+<li>Global phase: \(|\phi\rangle = \alpha|\psi\rangle\), \(|\alpha|=1\). Every probability picks up \(|\alpha|^2 = 1\), and every unitary passes \(\alpha\) through untouched. No experiment can tell them apart; they are one physical state.</li>
+<li>Relative phase: a phase on some components and not others. It can be invisible in one basis (standard) and decisive in another (after H, \(p(0) = \cos^2(\theta/2)\)).</li>
+<li>Test: unit vectors differ by a global phase exactly when they are linearly dependent, i.e. \(|\langle\psi|\phi\rangle| = 1\).</li>
+<li>The same sign can be global (on one input) and relative (inside a superposition): the Bell circuit’s \(-\Psi^-\).</li>
+</ul>
+<h3>Check questions</h3>
+<p>Work them by hand first. The Colab section has matching slots <code>my_5a1</code> … <code>my_5c</code>.</p>
+<ol>
+<li><strong>(a)</strong> Let \(|\tau\rangle = \tfrac{1}{\sqrt2}\big(|0\rangle + e^{i\pi/4}|1\rangle\big)\) (this is \(T|+\rangle\)). (a1) Measuring in the standard basis, what is \(p(0)\)? (a2) Apply H first, then measure: what is \(p(0)\)?</li>
+<li><strong>(b)</strong> (b1) \(|\chi_1\rangle = \tfrac{1}{\sqrt2}(|0\rangle + i|1\rangle)\) and \(|\chi_2\rangle = \tfrac{1}{\sqrt2}(i|0\rangle - |1\rangle)\). Find \(\alpha\) with \(|\chi_2\rangle = \alpha|\chi_1\rangle\). (b2) Do \(\tfrac{1}{\sqrt2}(|0\rangle + i|1\rangle)\) and \(\tfrac{1}{\sqrt2}(|0\rangle - i|1\rangle)\) differ only by a global phase? True or False.</li>
+<li><strong>(c)</strong> Feed \(\tfrac{1}{\sqrt2}(|10\rangle - |11\rangle)\) into the Bell circuit. Which basis state \(|x\,y\rangle\) comes out?</li>
+</ol>
+
+
+<details>
+<summary>Answer key (open after trying)</summary>
+<p><strong>(a1) \(p(0) = 0.5\).</strong> The \(|0\rangle\) amplitude is \(1/\sqrt2\), so \(p(0) = 1/2\). The phase \(e^{i\pi/4}\) sits on the \(|1\rangle\) amplitude and has modulus 1, so it cannot change any standard-basis probability.</p>
+<p><strong>(a2) \(p(0) = \cos^2(\pi/8) \approx 0.8536\).</strong> This is step 5 with \(\theta = \pi/4\):</p>
+<div class="mjx-wrap">\[ H|\tau\rangle = \tfrac12\big[(1+e^{i\pi/4})|0\rangle + (1-e^{i\pi/4})|1\rangle\big], \quad p(0) = \tfrac{|1+e^{i\pi/4}|^2}{4} = \tfrac{2 + 2\cos(\pi/4)}{4} = \tfrac{1 + 1/\sqrt2}{2} \approx \tfrac{1.7071}{2} = 0.8536 . \]</div>
+<p>Check: \(p(1) = \tfrac{1 - 1/\sqrt2}{2} \approx 0.1464\); sum 1. ✓</p>
+<p><strong>(b1) \(\alpha = i\).</strong> Multiply out:</p>
+<div class="mjx-wrap">\[ i\cdot\tfrac{1}{\sqrt2}(|0\rangle + i|1\rangle) = \tfrac{1}{\sqrt2}(i|0\rangle + i^2|1\rangle) = \tfrac{1}{\sqrt2}(i|0\rangle - |1\rangle)\ ✓ \qquad |i| = 1. \]</div>
+<p>Via the practical test (conjugate the bra’s amplitudes):</p>
+<div class="mjx-wrap">\[ \langle\chi_1|\chi_2\rangle = \tfrac12\big(\overline{1}\cdot i + \overline{i}\cdot(-1)\big) = \tfrac12\big(i + (-i)(-1)\big) = \tfrac12(i + i) = i, \]</div>
+<p>modulus 1, and it equals \(\alpha\).</p>
+<p><strong>(b2) False.</strong> Inner product: conjugate the first vector’s amplitudes \((1, i)\to(1,-i)\), then \(\tfrac12\big(1\cdot1 + (-i)(-i)\big)\) \(= \tfrac12(1 + i^2) = \tfrac12(1-1) = 0\). They are orthogonal, so certainly not linearly dependent. Only the \(|1\rangle\) amplitude changed (\(i\to -i\)): a relative phase. To see it in an experiment: \(S^\dagger = \mathrm{diag}(1,-i)\) sends them to \(|+\rangle\) and \(|-\rangle\), then H, then measure.</p>
+<p><strong>(c) \(|01\rangle\).</strong> The Bell circuit sends \(|10\rangle\to\Psi^+\) and \(|11\rangle\to-\Psi^-\). By linearity</p>
+<div class="mjx-wrap">\[ \tfrac{1}{\sqrt2}\big(\Psi^+ - (-\Psi^-)\big) = \tfrac{1}{\sqrt2}\big(\Psi^+ + \Psi^-\big) = \tfrac12\big[(|01\rangle + |10\rangle) + (|01\rangle - |10\rangle)\big] = |01\rangle . \]</div>
+<p>Notice the two minus signs (one from the input, one from the circuit) combine into a plus. Compare Figure 6: this is the bottom row’s outcome, obtained from the real circuit by moving the minus sign into the input. The code prints output vector <code>[0.+0.j 1.+0.j 0.+0.j 0.+0.j]</code>, i.e. index 1 \(= 2\cdot0 + 1\), which is \(x=0,\ y=1\).</p>
+</details>
+
+<h3>Next sitting</h3>
+<p><strong>Next sitting:</strong> the second limitation, linearity forbids cloning. You will use the same tool as step 3: a linear map has to treat a superposition term by term, and that turns out to be incompatible with copying.</p>
+
+<details class="codeblock" open><summary><span class="code-tag">Python</span> Check questions in code (fill in your answers, then run)</summary><p class="code-note">Replace each <code>None</code> with your answer (write i as <code>1j</code>) and run. Set the <code>SHOW_ANSWERS…</code> switch to <code>True</code> to print the key.</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ============================================================</span>
+<span class="c1"># SITTING 5 CHECK QUESTIONS (work by hand first; i = 1j, √2 = np.sqrt(2))</span>
+<span class="c1">#   Let |τ&gt; = (|0&gt; + e^{iπ/4}|1&gt;)/√2   (this is T|+&gt;)</span>
+<span class="c1">#   (a1) Measure |τ&gt; in the standard basis: p(0) = ?</span>
+<span class="c1">#   (a2) Apply H, then measure: p(0) = ?</span>
+<span class="c1">#   (b1) |χ1&gt; = (|0&gt; + i|1&gt;)/√2 and |χ2&gt; = (i|0&gt; − |1&gt;)/√2.</span>
+<span class="c1">#        Find α with |χ2&gt; = α|χ1&gt;.</span>
+<span class="c1">#   (b2) Do (|0&gt; + i|1&gt;)/√2 and (|0&gt; − i|1&gt;)/√2 differ only by a global phase?  True / False</span>
+<span class="c1">#   (c)  Feed (|10&gt; − |11&gt;)/√2 into the Bell circuit. Which basis state comes out?</span>
+<span class="c1">#        Answer as the label string &#39;xy&#39;, e.g. &#39;00&#39;.</span>
+<span class="c1"># ============================================================</span>
+<span class="n">my_5a1</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_5a2</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_5b1</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_5b2</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_5c</span>  <span class="o">=</span> <span class="kc">None</span>
+
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Checking your sitting 5 answers&quot;</span><span class="p">)</span>
+<span class="n">tau</span> <span class="o">=</span> <span class="p">(</span><span class="n">ket0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">4</span><span class="p">)</span> <span class="o">*</span> <span class="n">ket1</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">chi1</span><span class="p">,</span> <span class="n">chi2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="n">j</span><span class="p">])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="n">j</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">c_in</span> <span class="o">=</span> <span class="p">(</span><span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;10&#39;</span><span class="p">)</span> <span class="o">-</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;11&#39;</span><span class="p">))</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">c_out</span> <span class="o">=</span> <span class="n">c_in</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">bell</span><span class="p">)</span>
+<span class="n">ans_5a1</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">tau</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="o">**</span><span class="mi">2</span>
+<span class="n">ans_5a2</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">((</span><span class="n">H</span> <span class="o">@</span> <span class="n">tau</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span><span class="o">**</span><span class="mi">2</span>
+<span class="n">ans_5b1</span> <span class="o">=</span> <span class="n">phase_factor</span><span class="p">(</span><span class="n">chi1</span><span class="p">,</span> <span class="n">chi2</span><span class="p">)</span>
+<span class="n">ans_5b2</span> <span class="o">=</span> <span class="n">phase_factor</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="n">j</span><span class="p">])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="n">j</span><span class="p">])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+<span class="n">ans_5c</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">c_out</span><span class="o">.</span><span class="n">probabilities_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">p</span> <span class="o">&gt;</span> <span class="mf">0.99</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">phase_check</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">mine</span><span class="p">,</span> <span class="n">right</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">mine</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="s2">&quot;: not answered&quot;</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">right</span><span class="p">,</span> <span class="p">(</span><span class="nb">bool</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">bool_</span><span class="p">)):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="s2">&quot;:&quot;</span><span class="p">,</span> <span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">mine</span> <span class="o">==</span> <span class="n">right</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">right</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="s2">&quot;:&quot;</span><span class="p">,</span> <span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="nb">str</span><span class="p">(</span><span class="n">mine</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">(</span><span class="s2">&quot; |&gt;⟩&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="n">right</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="s2">&quot;:&quot;</span><span class="p">,</span> <span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="nb">complex</span><span class="p">(</span><span class="n">mine</span><span class="p">),</span> <span class="n">right</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">)</span>
+<span class="n">phase_check</span><span class="p">(</span><span class="s2">&quot;(a1)&quot;</span><span class="p">,</span> <span class="n">my_5a1</span><span class="p">,</span> <span class="n">ans_5a1</span><span class="p">)</span>
+<span class="n">phase_check</span><span class="p">(</span><span class="s2">&quot;(a2)&quot;</span><span class="p">,</span> <span class="n">my_5a2</span><span class="p">,</span> <span class="n">ans_5a2</span><span class="p">)</span>
+<span class="n">phase_check</span><span class="p">(</span><span class="s2">&quot;(b1)&quot;</span><span class="p">,</span> <span class="n">my_5b1</span><span class="p">,</span> <span class="n">ans_5b1</span><span class="p">)</span>
+<span class="n">phase_check</span><span class="p">(</span><span class="s2">&quot;(b2)&quot;</span><span class="p">,</span> <span class="n">my_5b2</span><span class="p">,</span> <span class="n">ans_5b2</span><span class="p">)</span>
+<span class="n">phase_check</span><span class="p">(</span><span class="s2">&quot;(c) &quot;</span><span class="p">,</span> <span class="n">my_5c</span><span class="p">,</span> <span class="n">ans_5c</span><span class="p">)</span>
+
+<span class="n">SHOW_ANSWERS_5</span> <span class="o">=</span> <span class="kc">False</span>
+
+<span class="k">if</span> <span class="n">SHOW_ANSWERS_5</span><span class="p">:</span>
+    <span class="n">show</span><span class="p">(</span><span class="s2">&quot;Sitting 5 answer key&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a1) p(0) =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">ans_5a1</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot; : |1/√2|² = 1/2. The phase e^{iπ/4} sits on |1&gt; and has modulus 1,&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;     so it cannot change any |amplitude|² in the standard basis.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a2) p(0) =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">ans_5a2</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot; = cos²(π/8)&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;     H|τ&gt; = ½[(1 + e^{iπ/4})|0&gt; + (1 − e^{iπ/4})|1&gt;]&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;     p(0) = |1 + e^{iπ/4}|²/4 = (2 + 2cos(π/4))/4 = (1 + 1/√2)/2 ≈ 0.8536&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(b1) α =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">ans_5b1</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot; = i&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;     i·(|0&gt; + i|1&gt;)/√2 = (i|0&gt; + i²|1&gt;)/√2 = (i|0&gt; − |1&gt;)/√2 ✓   |i| = 1&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(b2)&quot;</span><span class="p">,</span> <span class="n">ans_5b2</span><span class="p">,</span> <span class="s2">&quot;: inner product ½(1·1 + (i)*·(−i)) = ½(1 + (−i)(−i)) = ½(1 − 1) = 0,&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;     orthogonal, so not linearly dependent. Only the |1&gt; amplitude changed (i -&gt; −i):&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;     a RELATIVE phase. To see it: S† turns them into |+&gt; and |-&gt;, then H, then measure.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(c) &#39;&quot;</span> <span class="o">+</span> <span class="n">ans_5c</span> <span class="o">+</span> <span class="s2">&quot;&#39; :  |10&gt; -&gt; Ψ+,  |11&gt; -&gt; −Ψ-, so by linearity&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;     (Ψ+ − (−Ψ-))/√2 = (Ψ+ + Ψ-)/√2 = ½[(|01&gt;+|10&gt;) + (|01&gt;−|10&gt;)] = |01&gt;&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;     output vector:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">c_out</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="o">+</span> <span class="mi">0</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Checking your sitting 5 answers
+============================================================
+(a1) : not answered
+(a2) : not answered
+(b1) : not answered
+(b2) : not answered
+(c)  : not answered
+</pre></details></details>
+</section>
+
+</main>
+<script>
+(function () {
+  var R = 90, s = document.getElementById('th');
+  function piLabel(d) {
+    if (d === 0) return '0';
+    function g(a, b) { return b ? g(b, a % b) : a; }
+    var n = d, den = 180, k = g(n, den); n /= k; den /= k;
+    var num = (n === 1 ? '' : n) + 'π';
+    return den === 1 ? num : num + '/' + den;
+  }
+  function set(id, attrs) { var e = document.getElementById(id); for (var k in attrs) e.setAttribute(k, attrs[k]); }
+  function update() {
+    var d = parseInt(s.value, 10), t = d * Math.PI / 180, c = Math.cos(t), sn = Math.sin(t);
+    document.getElementById('thlab').textContent = piLabel(d);
+    document.getElementById('thdeg').textContent = d;
+    var r1 = R / Math.SQRT2;
+    set('a1', { x2: 100 + r1 * c, y2: 100 - r1 * sn }); set('a1d', { cx: 100 + r1 * c, cy: 100 - r1 * sn });
+    var bx = 145 + (R / 2) * c, by = 100 - (R / 2) * sn;
+    set('b1', { x2: bx, y2: by }); set('bs', { x2: bx, y2: by }); set('bsd', { cx: bx, cy: by });
+    var p0 = Math.cos(t / 2) * Math.cos(t / 2), p1 = 1 - p0, h = 150;
+    set('c0', { y: 170 - h * p0, height: h * p0 }); set('c1', { y: 170 - h * p1, height: h * p1 });
+    document.getElementById('ro').textContent = 'p(0) before H = 0.5000 · p(0) after H = ' + p0.toFixed(4) +
+      ' · cos²(θ/2) = ' + p0.toFixed(4);
+  }
+  s.addEventListener('input', update);
+  document.querySelectorAll('#thw button').forEach(function (b) {
+    b.addEventListener('click', function () { s.value = b.getAttribute('data-d'); update(); });
+  });
+  update();
+})();
+</script>
+
+<script>
+/* Step gating. Progressive enhancement: steps are only hidden once this has run (class "js" on <html>). */
+(function () {
+  try {
+    var steps = Array.prototype.slice.call(document.querySelectorAll('section.step'));
+    var wrap = document.getElementById('wrapup');
+    if (!steps.length || !wrap) return;
+    var pages = steps.concat([wrap]);            // last page = wrap-up
+    var n = steps.length, KEY = 'lesson03-sitting5-steps';
+    var state = { cur: 0, committed: [] };      // committed[i] = learner committed to step i's checkpoint
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(KEY) || 'null');
+      if (saved && Array.isArray(saved.committed)) state = saved;
+    } catch (e) {}
+    function save() { try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+    function unlocked(i) { return i === 0 || !!state.committed[i - 1]; }   // page i open once step i-1 committed
+    var dotSets = [], navs = [];
+
+    function makeDots() {
+      var box = document.createElement('div'); box.className = 'dots'; box.setAttribute('role', 'group');
+      box.setAttribute('aria-label', 'Steps');
+      var set = [];
+      for (var i = 0; i < n; i++) {
+        (function (i) {
+          var b = document.createElement('button'); b.type = 'button';
+          b.setAttribute('aria-label', 'Go to step ' + (i + 1));
+          b.addEventListener('click', function () { go(i); });
+          box.appendChild(b); set.push(b);
+        })(i);
+      }
+      dotSets.push(set); return box;
+    }
+    function makeNav(i) {
+      var nav = document.createElement('div'); nav.className = 'stepnav';
+      var back = document.createElement('button'); back.type = 'button'; back.textContent = '← Back';
+      back.addEventListener('click', function () { go(i - 1); });
+      if (i === 0) back.style.visibility = 'hidden';
+      var next = document.createElement('button'); next.type = 'button'; next.className = 'primary';
+      next.textContent = i === n - 1 ? 'Wrap-up →' : (i === n ? '' : 'Next step →');
+      next.addEventListener('click', function () { go(i + 1); });
+      nav.appendChild(back);
+      if (i < n) nav.appendChild(next);
+      navs.push({ i: i, next: next });
+      return nav;
+    }
+
+    pages.forEach(function (sec, i) {
+      var head = document.createElement('div'); head.className = 'progress';
+      var lab = document.createElement('span');
+      lab.textContent = i < n ? 'Step ' + (i + 1) + ' of ' + n : 'Wrap-up (all ' + n + ' steps done)';
+      head.appendChild(lab); head.appendChild(makeDots());
+      sec.insertBefore(head, sec.firstChild);
+      sec.appendChild(makeNav(i));
+    });
+
+    steps.forEach(function (sec, i) {
+      var cp = sec.querySelector('.checkpoint'); if (!cp) return;
+      var kind = cp.getAttribute('data-kind'), det = cp.querySelector('details');
+      var row = document.createElement('div'); row.className = 'cp-row';
+      var fb = document.createElement('span'); fb.className = 'cp-fb'; fb.setAttribute('aria-live', 'polite');
+      var inp = null;
+      if (kind === 'num' || kind === 'text') {
+        inp = document.createElement('input'); inp.type = 'text';
+        inp.setAttribute('inputmode', kind === 'num' ? 'decimal' : 'text');
+        inp.setAttribute('aria-label', 'Your answer to the step ' + (i + 1) + ' checkpoint');
+        inp.placeholder = kind === 'num' ? 'e.g. 0.42' : 'e.g. AB';
+        var chk = document.createElement('button'); chk.type = 'button'; chk.className = 'primary';
+        chk.textContent = 'Check my answer';
+        chk.addEventListener('click', function () {
+          var raw = inp.value.trim(); if (!raw) { fb.className = 'cp-fb no'; fb.textContent = 'Type an answer first.'; return; }
+          var ok;
+          if (kind === 'num') {
+            var v = parseFloat(raw.replace(',', '.'));
+            ok = !isNaN(v) && Math.abs(v - parseFloat(cp.getAttribute('data-answer'))) <= parseFloat(cp.getAttribute('data-tol'));
+          } else {
+            var norm = function (s) { s = ' ' + s.toUpperCase().replace(/[^A-Z]+/g, ' ') + ' '; s = s.replace(/ (AND|ONLY|PAIRS?|PAIR) /g, ' ').replace(/ (AND|ONLY|PAIRS?) /g, ' '); var t = s.replace(/ /g, ''); return t.split('').filter(function (c, k, a) { return a.indexOf(c) === k; }).sort().join(''); };
+            ok = norm(raw) === norm(cp.getAttribute('data-answer'));
+          }
+          fb.className = 'cp-fb ' + (ok ? 'yes' : 'no');
+          fb.textContent = ok ? 'Correct.' : 'Not yet. Compare with the working below.';
+          commit(i);
+        });
+        inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') chk.click(); });
+        row.appendChild(inp); row.appendChild(chk);
+      }
+      var tried = document.createElement('button'); tried.type = 'button';
+      tried.textContent = "I've tried it";
+      tried.addEventListener('click', function () {
+        if (!fb.textContent) { fb.className = 'cp-fb'; fb.textContent = 'Noted.'; }
+        commit(i);
+      });
+      row.appendChild(tried); row.appendChild(fb);
+      var note = document.createElement('p'); note.className = 'cp-note';
+      note.textContent = i < n - 1 ? 'Commit to an answer (check it, or press “I’ve tried it”) to unlock step ' + (i + 2) + '.'
+                                   : 'Commit to an answer to unlock the wrap-up.';
+      cp.insertBefore(row, det); cp.insertBefore(note, det);
+    });
+
+    function commit(i) {
+      if (!state.committed[i]) { state.committed[i] = true; save(); }
+      refresh();
+      var nav = navs[i]; if (nav) nav.next.focus();
+    }
+    function refresh() {
+      pages.forEach(function (sec, i) { sec.classList.toggle('current', i === state.cur); });
+      dotSets.forEach(function (set) {
+        set.forEach(function (b, j) {
+          b.disabled = !unlocked(j);
+          b.classList.toggle('done', !!state.committed[j]);
+          b.classList.toggle('here', j === state.cur);
+          if (j === state.cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+        });
+      });
+      navs.forEach(function (nv) { if (nv.i < n) nv.next.disabled = !unlocked(nv.i + 1); });
+    }
+    function go(i) {
+      if (i < 0 || i > n || !unlocked(i)) return;
+      state.cur = i; save(); refresh();
+      var top = pages[i].getBoundingClientRect().top + window.pageYOffset - 8;
+      window.scrollTo(0, Math.max(0, top));
+    }
+    if (typeof state.cur !== 'number' || state.cur < 0 || state.cur > n || !unlocked(state.cur)) state.cur = 0;
+    refresh();
+    document.documentElement.classList.add('js');
+  } catch (err) {
+    document.documentElement.classList.remove('js');   // on any failure, leave every step visible
+  }
+})();
+</script>
+
+<script id="code-copy">
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.copy-code'); if (!b) return;
+  var t = b.parentNode.querySelector('pre.hl').innerText;
+  var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1200); };
+  try { navigator.clipboard.writeText(t).then(done, done); } catch (err) { done(); }
+});
+</script>
+</body>
+</html>

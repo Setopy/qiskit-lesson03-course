@@ -1,0 +1,1634 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projective Measurements</title>
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] } };
+</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js"></script>
+<style>
+  :root {
+    --bg: #fbfaf7; --panel: #f1efe9; --ink: #1c1d21; --muted: #5d6068; --rule: #d9d5cc;
+    --keep: #0f766e; --keep-soft: #d5efeb;      /* teal: outcome 0 / kept part / Π0 */
+    --other: #b45309; --other-soft: #f8e5cf;    /* amber: outcome 1 / Π1 */
+    --gate: #2557c7; --gate-soft: #e3eafb;      /* blue: gates and given state */
+    --faint: #b8b4aa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16171a; --panel: #212328; --ink: #e8e6e1; --muted: #a2a5ad; --rule: #383a41;
+      --keep: #4fd1c0; --keep-soft: #173a37; --other: #f3a65a; --other-soft: #3e2a17;
+      --gate: #8eaefc; --gate-soft: #1f2a45; --faint: #5b5e66;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16171a; --panel: #212328; --ink: #e8e6e1; --muted: #a2a5ad; --rule: #383a41;
+    --keep: #4fd1c0; --keep-soft: #173a37; --other: #f3a65a; --other-soft: #3e2a17;
+    --gate: #8eaefc; --gate-soft: #1f2a45; --faint: #5b5e66;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 17px/1.65 Georgia, "Iowan Old Style", "Times New Roman", serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font: 600 1.9rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0 0 6px; }
+  h2 { font: 600 1.35rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 44px 0 10px;
+       padding-top: 14px; border-top: 1px solid var(--rule); }
+  h3 { font: 600 1.08rem/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 26px 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  p, li { overflow-wrap: anywhere; }
+  code { font: 0.9em ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--panel);
+         padding: 1px 4px; border-radius: 4px; }
+  .box { background: var(--panel); border-left: 4px solid var(--gate); padding: 10px 14px; margin: 16px 0;
+         border-radius: 0 6px 6px 0; }
+  .box.keep { border-left-color: var(--keep); }
+  .box.other { border-left-color: var(--other); }
+  .takeaway { font-style: italic; }
+  .math-scroll { overflow-x: auto; overflow-y: hidden; }
+  figure { margin: 20px 0; }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { color: var(--muted); font-size: 0.92rem; margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { border-bottom: 1px solid var(--rule); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .tbl { overflow-x: auto; }
+  details { background: var(--panel); border-radius: 6px; padding: 10px 14px; margin-top: 14px; }
+  summary { cursor: pointer; font: 600 1rem system-ui, -apple-system, sans-serif; }
+  ol.steps li, ul li { margin: 4px 0; }
+  /* SVG classes: colours come from the tokens above */
+  .s-ink { fill: var(--ink); } .s-muted { fill: var(--muted); }
+  .s-keep { fill: var(--keep); } .s-other { fill: var(--other); } .s-gate { fill: var(--gate); }
+  .f-bg { fill: var(--bg); } .f-panel { fill: var(--panel); }
+  .f-keep-soft { fill: var(--keep-soft); } .f-other-soft { fill: var(--other-soft); } .f-gate-soft { fill: var(--gate-soft); }
+  .l-ink { stroke: var(--ink); fill: none; } .l-faint { stroke: var(--faint); fill: none; }
+  .l-keep { stroke: var(--keep); fill: none; } .l-other { stroke: var(--other); fill: none; }
+  .l-gate { stroke: var(--gate); fill: none; } .l-muted { stroke: var(--muted); fill: none; }
+  .t { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .ts { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+  /* ---------- paced steps ---------- */
+  section.step { margin-top: 44px; padding-top: 10px; border-top: 2px solid var(--rule); }
+  section.step > h2 { border-top: 0; margin-top: 4px; padding-top: 0; }
+  .part { font: 600 0.78rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.06em;
+          text-transform: uppercase; color: var(--muted); margin: 28px 0 4px; }
+  .progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+              font: 600 0.9rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+  .dots { display: none; flex-wrap: wrap; gap: 2px; }
+  .dot { width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer;
+         display: inline-flex; align-items: center; justify-content: center; }
+  .dot::before { content: ""; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box;
+                 border: 2px solid var(--faint); background: transparent; }
+  .dot.final::before { border-radius: 3px; }
+  .dot.is-open::before { border-color: var(--keep); background: var(--keep-soft); }
+  .dot.is-here::before { border-color: var(--keep); background: var(--keep); }
+  .dot:disabled { cursor: default; }
+  .dot:focus-visible { outline: 2px solid var(--gate); outline-offset: 1px; border-radius: 4px; }
+  .checkpoint { background: var(--panel); border: 1px solid var(--rule); border-left: 4px solid var(--other);
+                border-radius: 0 8px 8px 0; padding: 4px 16px 14px; margin: 30px 0 10px; }
+  .checkpoint > h3 { margin-top: 14px; }
+  .checkpoint details { background: var(--bg); }
+  .cp-controls { display: none; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px;
+                 font: 0.95rem system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .cp-controls label { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .cp-input { width: 9.5em; font: 1rem ui-monospace, "SF Mono", Menlo, Consolas, monospace; padding: 5px 8px;
+              background: var(--bg); color: var(--ink); border: 1px solid var(--faint); border-radius: 6px; }
+  .btn { font: 600 0.92rem system-ui, -apple-system, "Segoe UI", sans-serif; padding: 6px 12px; border-radius: 6px;
+         border: 1px solid var(--gate); background: var(--gate-soft); color: var(--ink); cursor: pointer; }
+  .btn.quiet { background: transparent; border-color: var(--faint); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn:focus-visible, .cp-input:focus-visible { outline: 2px solid var(--gate); outline-offset: 1px; }
+  .cp-feedback { min-height: 1.2em; margin: 6px 0 0; font: 0.95rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .cp-feedback.ok { color: var(--keep); } .cp-feedback.no { color: var(--other); }
+  .stepnav { display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+             margin: 22px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); }
+  .nav-status { flex: 1 1 200px; color: var(--muted); font: 0.9rem/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .paced-only { display: none; }
+  .paced .paced-only { display: block; }
+  .paced .dots { display: inline-flex; }
+  .paced .cp-controls, .paced .stepnav { display: flex; }
+  .paced section.step { display: none; border-top: 0; margin-top: 28px; }
+  .paced section.step.is-current { display: block; }
+</style>
+<style>mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}mjx-container:not([display="true"]){display:inline-block;vertical-align:middle}mjx-assistive-mml{max-width:100%!important}</style>
+
+<style id="code-blocks">
+details.codeblock { margin: 18px 0 8px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+details.codeblock > summary { cursor: pointer; padding: 10px 14px; font: 600 0.92rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-tag { display: inline-block; font-size: 0.72rem; letter-spacing: .02em; padding: 2px 7px; border-radius: 6px; margin-right: 6px;
+  background: var(--gate-soft); color: var(--gate); }
+.code-note { margin: 0 14px 8px; font-size: 0.85rem; color: var(--muted); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-wrap { position: relative; margin: 0 10px 10px; }
+pre.hl { margin: 0; padding: 12px 14px; border-radius: 8px; overflow-x: auto; max-width: 100%;
+  font: 0.82rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #ffffff; border: 1px solid var(--rule); }
+pre.hl code { font: inherit; background: none; border: 0; padding: 0; }
+.copy-code { position: absolute; top: 6px; right: 6px; font: 0.75rem -apple-system, sans-serif; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; }
+details.code-out { margin: 0 10px 12px; }
+details.code-out > summary { cursor: pointer; font: 0.85rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--muted); padding: 4px 2px; }
+pre.out { margin: 6px 0; padding: 10px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto;
+  font: 0.8rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; border-radius: 0; }
+div.out-math { margin: 6px 0; padding: 4px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.hl .hll { background-color: #ffffcc }
+.hl { background: #f8f8f8; }
+.hl .c { color: #3D7B7B; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #008000; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #9C6500 } /* Comment.Preproc */
+.hl .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.hl .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #E40000 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #008400 } /* Generic.Inserted */
+.hl .go { color: #717171 } /* Generic.Output */
+.hl .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #008000 } /* Keyword.Pseudo */
+.hl .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #B00040 } /* Keyword.Type */
+.hl .m { color: #666 } /* Literal.Number */
+.hl .s { color: #BA2121 } /* Literal.String */
+.hl .na { color: #687822 } /* Name.Attribute */
+.hl .nb { color: #008000 } /* Name.Builtin */
+.hl .nc { color: #00F; font-weight: bold } /* Name.Class */
+.hl .no { color: #800 } /* Name.Constant */
+.hl .nd { color: #A2F } /* Name.Decorator */
+.hl .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.hl .nf { color: #00F } /* Name.Function */
+.hl .nl { color: #767600 } /* Name.Label */
+.hl .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #19177C } /* Name.Variable */
+.hl .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #666 } /* Literal.Number.Bin */
+.hl .mf { color: #666 } /* Literal.Number.Float */
+.hl .mh { color: #666 } /* Literal.Number.Hex */
+.hl .mi { color: #666 } /* Literal.Number.Integer */
+.hl .mo { color: #666 } /* Literal.Number.Oct */
+.hl .sa { color: #BA2121 } /* Literal.String.Affix */
+.hl .sb { color: #BA2121 } /* Literal.String.Backtick */
+.hl .sc { color: #BA2121 } /* Literal.String.Char */
+.hl .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.hl .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #BA2121 } /* Literal.String.Double */
+.hl .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.hl .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.hl .sx { color: #008000 } /* Literal.String.Other */
+.hl .sr { color: #A45A77 } /* Literal.String.Regex */
+.hl .s1 { color: #BA2121 } /* Literal.String.Single */
+.hl .ss { color: #19177C } /* Literal.String.Symbol */
+.hl .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #00F } /* Name.Function.Magic */
+.hl .vc { color: #19177C } /* Name.Variable.Class */
+.hl .vg { color: #19177C } /* Name.Variable.Global */
+.hl .vi { color: #19177C } /* Name.Variable.Instance */
+.hl .vm { color: #19177C } /* Name.Variable.Magic */
+.hl .il { color: #666 } /* Literal.Number.Integer.Long */
+.hl { background: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root:not([data-theme="light"]) .hl .hll { background-color: #49483e }
+:root:not([data-theme="light"]) .hl { background: #272822; color: #F8F8F2 }
+:root:not([data-theme="light"]) .hl .c { color: #959077 } /* Comment */
+:root:not([data-theme="light"]) .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root:not([data-theme="light"]) .hl .esc { color: #F8F8F2 } /* Escape */
+:root:not([data-theme="light"]) .hl .g { color: #F8F8F2 } /* Generic */
+:root:not([data-theme="light"]) .hl .k { color: #66D9EF } /* Keyword */
+:root:not([data-theme="light"]) .hl .l { color: #AE81FF } /* Literal */
+:root:not([data-theme="light"]) .hl .n { color: #F8F8F2 } /* Name */
+:root:not([data-theme="light"]) .hl .o { color: #FF4689 } /* Operator */
+:root:not([data-theme="light"]) .hl .x { color: #F8F8F2 } /* Other */
+:root:not([data-theme="light"]) .hl .p { color: #F8F8F2 } /* Punctuation */
+:root:not([data-theme="light"]) .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root:not([data-theme="light"]) .hl .cm { color: #959077 } /* Comment.Multiline */
+:root:not([data-theme="light"]) .hl .cp { color: #959077 } /* Comment.Preproc */
+:root:not([data-theme="light"]) .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root:not([data-theme="light"]) .hl .c1 { color: #959077 } /* Comment.Single */
+:root:not([data-theme="light"]) .hl .cs { color: #959077 } /* Comment.Special */
+:root:not([data-theme="light"]) .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root:not([data-theme="light"]) .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root:not([data-theme="light"]) .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme="light"]) .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root:not([data-theme="light"]) .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root:not([data-theme="light"]) .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root:not([data-theme="light"]) .hl .go { color: #66D9EF } /* Generic.Output */
+:root:not([data-theme="light"]) .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root:not([data-theme="light"]) .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme="light"]) .hl .gu { color: #959077 } /* Generic.Subheading */
+:root:not([data-theme="light"]) .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root:not([data-theme="light"]) .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root:not([data-theme="light"]) .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root:not([data-theme="light"]) .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root:not([data-theme="light"]) .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root:not([data-theme="light"]) .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root:not([data-theme="light"]) .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root:not([data-theme="light"]) .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root:not([data-theme="light"]) .hl .m { color: #AE81FF } /* Literal.Number */
+:root:not([data-theme="light"]) .hl .s { color: #E6DB74 } /* Literal.String */
+:root:not([data-theme="light"]) .hl .na { color: #A6E22E } /* Name.Attribute */
+:root:not([data-theme="light"]) .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root:not([data-theme="light"]) .hl .nc { color: #A6E22E } /* Name.Class */
+:root:not([data-theme="light"]) .hl .no { color: #66D9EF } /* Name.Constant */
+:root:not([data-theme="light"]) .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root:not([data-theme="light"]) .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root:not([data-theme="light"]) .hl .ne { color: #A6E22E } /* Name.Exception */
+:root:not([data-theme="light"]) .hl .nf { color: #A6E22E } /* Name.Function */
+:root:not([data-theme="light"]) .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root:not([data-theme="light"]) .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root:not([data-theme="light"]) .hl .nx { color: #A6E22E } /* Name.Other */
+:root:not([data-theme="light"]) .hl .py { color: #F8F8F2 } /* Name.Property */
+:root:not([data-theme="light"]) .hl .nt { color: #FF4689 } /* Name.Tag */
+:root:not([data-theme="light"]) .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root:not([data-theme="light"]) .hl .ow { color: #FF4689 } /* Operator.Word */
+:root:not([data-theme="light"]) .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root:not([data-theme="light"]) .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root:not([data-theme="light"]) .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root:not([data-theme="light"]) .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root:not([data-theme="light"]) .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root:not([data-theme="light"]) .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root:not([data-theme="light"]) .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root:not([data-theme="light"]) .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root:not([data-theme="light"]) .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root:not([data-theme="light"]) .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root:not([data-theme="light"]) .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root:not([data-theme="light"]) .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root:not([data-theme="light"]) .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root:not([data-theme="light"]) .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root:not([data-theme="light"]) .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root:not([data-theme="light"]) .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root:not([data-theme="light"]) .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root:not([data-theme="light"]) .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root:not([data-theme="light"]) .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root:not([data-theme="light"]) .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root:not([data-theme="light"]) .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root:not([data-theme="light"]) .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root:not([data-theme="light"]) .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root:not([data-theme="light"]) .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root:not([data-theme="light"]) .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root:not([data-theme="light"]) .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root:not([data-theme="light"]) .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+}
+:root[data-theme="dark"] pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root[data-theme="dark"] .hl .hll { background-color: #49483e }
+:root[data-theme="dark"] .hl { background: #272822; color: #F8F8F2 }
+:root[data-theme="dark"] .hl .c { color: #959077 } /* Comment */
+:root[data-theme="dark"] .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root[data-theme="dark"] .hl .esc { color: #F8F8F2 } /* Escape */
+:root[data-theme="dark"] .hl .g { color: #F8F8F2 } /* Generic */
+:root[data-theme="dark"] .hl .k { color: #66D9EF } /* Keyword */
+:root[data-theme="dark"] .hl .l { color: #AE81FF } /* Literal */
+:root[data-theme="dark"] .hl .n { color: #F8F8F2 } /* Name */
+:root[data-theme="dark"] .hl .o { color: #FF4689 } /* Operator */
+:root[data-theme="dark"] .hl .x { color: #F8F8F2 } /* Other */
+:root[data-theme="dark"] .hl .p { color: #F8F8F2 } /* Punctuation */
+:root[data-theme="dark"] .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root[data-theme="dark"] .hl .cm { color: #959077 } /* Comment.Multiline */
+:root[data-theme="dark"] .hl .cp { color: #959077 } /* Comment.Preproc */
+:root[data-theme="dark"] .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root[data-theme="dark"] .hl .c1 { color: #959077 } /* Comment.Single */
+:root[data-theme="dark"] .hl .cs { color: #959077 } /* Comment.Special */
+:root[data-theme="dark"] .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root[data-theme="dark"] .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root[data-theme="dark"] .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme="dark"] .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root[data-theme="dark"] .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root[data-theme="dark"] .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root[data-theme="dark"] .hl .go { color: #66D9EF } /* Generic.Output */
+:root[data-theme="dark"] .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root[data-theme="dark"] .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root[data-theme="dark"] .hl .gu { color: #959077 } /* Generic.Subheading */
+:root[data-theme="dark"] .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root[data-theme="dark"] .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root[data-theme="dark"] .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root[data-theme="dark"] .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root[data-theme="dark"] .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root[data-theme="dark"] .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root[data-theme="dark"] .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root[data-theme="dark"] .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root[data-theme="dark"] .hl .m { color: #AE81FF } /* Literal.Number */
+:root[data-theme="dark"] .hl .s { color: #E6DB74 } /* Literal.String */
+:root[data-theme="dark"] .hl .na { color: #A6E22E } /* Name.Attribute */
+:root[data-theme="dark"] .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root[data-theme="dark"] .hl .nc { color: #A6E22E } /* Name.Class */
+:root[data-theme="dark"] .hl .no { color: #66D9EF } /* Name.Constant */
+:root[data-theme="dark"] .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root[data-theme="dark"] .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root[data-theme="dark"] .hl .ne { color: #A6E22E } /* Name.Exception */
+:root[data-theme="dark"] .hl .nf { color: #A6E22E } /* Name.Function */
+:root[data-theme="dark"] .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root[data-theme="dark"] .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root[data-theme="dark"] .hl .nx { color: #A6E22E } /* Name.Other */
+:root[data-theme="dark"] .hl .py { color: #F8F8F2 } /* Name.Property */
+:root[data-theme="dark"] .hl .nt { color: #FF4689 } /* Name.Tag */
+:root[data-theme="dark"] .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root[data-theme="dark"] .hl .ow { color: #FF4689 } /* Operator.Word */
+:root[data-theme="dark"] .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root[data-theme="dark"] .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root[data-theme="dark"] .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root[data-theme="dark"] .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root[data-theme="dark"] .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root[data-theme="dark"] .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root[data-theme="dark"] .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root[data-theme="dark"] .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root[data-theme="dark"] .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root[data-theme="dark"] .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root[data-theme="dark"] .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root[data-theme="dark"] .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root[data-theme="dark"] .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root[data-theme="dark"] .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root[data-theme="dark"] .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root[data-theme="dark"] .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root[data-theme="dark"] .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root[data-theme="dark"] .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root[data-theme="dark"] .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root[data-theme="dark"] .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root[data-theme="dark"] .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root[data-theme="dark"] .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root[data-theme="dark"] .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root[data-theme="dark"] .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root[data-theme="dark"] .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root[data-theme="dark"] .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root[data-theme="dark"] .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+</style>
+</head>
+<body>
+<main>
+
+<h1>Sitting 4: Projective measurements</h1>
+<p class="sub">Lesson 03 (Watrous), section “Projective Measurements”, up to “Three Fundamental Limitations”. Includes the document's Fredkin-gate figure, redrawn and checked.</p>
+
+<div class="box">
+  <strong>Where we stopped.</strong> Sitting 3b ended with two projections on two qubits:
+  \(\Pi_0 = |\Phi^+\rangle\langle\Phi^+| + |\Phi^-\rangle\langle\Phi^-| + |\Psi^+\rangle\langle\Psi^+|\) and
+  \(\Pi_1 = |\Psi^-\rangle\langle\Psi^-|\), and we checked \(\Pi_0 + \Pi_1 = I\).
+  We built them but never <em>used</em> them. This sitting turns that pair into a measurement, and then builds a circuit that carries it out.
+</div>
+
+<h3>Where we are going</h3>
+<p>One question runs through the sitting: <em>what does it mean to ask a quantum state “which subspace are you in?”, and can ordinary circuits ask it?</em> We take it in six steps, one idea each:</p>
+<ol class="steps">
+  <li><strong>A projective measurement and its probabilities.</strong> Define it and derive the outcome probabilities (two formulas, proved equal, proved to add to 1).</li>
+  <li><strong>The state after the outcome.</strong> Derive the state left behind, and see why repeating the measurement repeats the answer.</li>
+  <li><strong>The standard-basis measurement as a special case.</strong> Recover \(p(a) = |\alpha_a|^2\), plus a phase factor.</li>
+  <li><strong>Measuring X alone.</strong> Measure one qubit of two (a partial measurement).</li>
+  <li><strong>SWAP splits the Bell basis.</strong> Write the symmetric/singlet measurement from Sitting 3b in terms of SWAP.</li>
+  <li><strong>The Fredkin circuit carries out \(\{\Pi_0, \Pi_1\}\).</strong> One ancilla, two Hadamards and a Fredkin gate do the measurement, so projective measurements add no new power.</li>
+</ol>
+
+<h3>What we need from earlier sittings</h3>
+<ul>
+  <li>A <strong>projection</strong> \(\Pi\) is a square matrix with \(\Pi^\dagger = \Pi\) (Hermitian) and \(\Pi^2 = \Pi\) (idempotent). Applying it keeps the part of a vector inside one subspace and deletes the rest.</li>
+  <li>The <strong>length</strong> of a vector: \(\|\,|v\rangle\| = \sqrt{\langle v|v\rangle}\), so \(\|\,|v\rangle\|^2 = \langle v|v\rangle\).</li>
+  <li>The bra of \(A|\psi\rangle\) is \(\langle\psi|A^\dagger\) (take the conjugate transpose of the whole column \(A|\psi\rangle\)).</li>
+  <li>A quantum state is a unit vector: \(\langle\psi|\psi\rangle = 1\).</li>
+  <li>Two-qubit kets \(|x\,y\rangle\): \(X\) is the left slot (Qiskit qubit 1), \(Y\) the right slot (Qiskit qubit 0, top wire), index \(2x+y\).</li>
+</ul>
+
+<div class="box keep paced-only">
+  <strong>How this page works.</strong> You see one step at a time. Each step ends with a checkpoint: predict the answer, then type it and press <em>Check</em> (or work it on paper and press <em>I've tried it</em>). That opens the next step. The working stays folded until you open it. You can go back to any earlier step with <em>Back</em> or the dots.
+</div>
+
+<!-- ======================================================= -->
+<section class="step" id="step-1" aria-labelledby="h-step-1">
+<div class="progress"><span class="plabel">Step 1 of 6</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-1" tabindex="-1">Step 1: A projective measurement and its probabilities</h2>
+
+<p class="part">Intuition</p>
+<p>Picture the state space cut into perpendicular “rooms” (subspaces) that together fill the whole space. A projective measurement asks: <em>which room is the state in?</em> The state usually sits partly in several rooms. The rule is that the chance of the answer “room \(k\)” equals the <strong>squared length of the state's shadow in room \(k\)</strong>.</p>
+
+<p class="part">The concrete case</p>
+<p>Take one qubit in the real state at 30°:</p>
+<div class="math-scroll">\[ |\psi\rangle = \cos 30^\circ\,|0\rangle + \sin 30^\circ\,|1\rangle = \tfrac{\sqrt3}{2}|0\rangle + \tfrac12|1\rangle . \]</div>
+<p>Use the two rooms “along \(|+\rangle\)” and “along \(|-\rangle\)”, with projections \(\Pi_+ = |+\rangle\langle+|\) and \(\Pi_- = |-\rangle\langle-|\). From sitting 3b, \(\Pi_+ + \Pi_- = I\).</p>
+
+<figure>
+<svg viewBox="0 0 640 360" role="img" aria-label="The 30 degree state split into a teal shadow along plus and an amber shadow along minus; the state is 15 degrees from the plus line and 75 degrees from the minus line; the lengths are left to predict">
+  <!-- axes -->
+  <line x1="40" y1="190" x2="370" y2="190" class="l-faint" stroke-width="1"/>
+  <line x1="200" y1="30" x2="200" y2="345" class="l-faint" stroke-width="1"/>
+  <text x="372" y="194" class="t s-muted" font-size="13">|0⟩</text>
+  <text x="206" y="34" class="t s-muted" font-size="13">|1⟩</text>
+  <circle cx="200" cy="190" r="150" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <!-- the two room lines: + at 45°, − at −45° -->
+  <line x1="200" y1="190" x2="320.2" y2="69.8" class="l-keep" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <line x1="200" y1="190" x2="320.2" y2="310.2" class="l-other" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="324" y="66" class="t s-keep" font-size="14">|+⟩ room</text>
+  <text x="324" y="322" class="t s-other" font-size="14">|−⟩ room</text>
+  <!-- completion lines (rectangle) -->
+  <line x1="329.9" y1="115" x2="302.4" y2="87.6" class="l-muted" stroke-width="1" stroke-dasharray="2 3"/>
+  <line x1="329.9" y1="115" x2="227.4" y2="217.4" class="l-muted" stroke-width="1" stroke-dasharray="2 3"/>
+  <!-- shadows -->
+  <line x1="200" y1="190" x2="302.4" y2="87.6" class="l-keep" stroke-width="4"/>
+  <line x1="200" y1="190" x2="227.4" y2="217.4" class="l-other" stroke-width="4"/>
+  <!-- psi -->
+  <line x1="200" y1="190" x2="329.9" y2="115" class="l-gate" stroke-width="3"/>
+  <circle cx="329.9" cy="115" r="4" class="s-gate"/>
+  <text x="338" y="118" class="t s-gate" font-size="15">|ψ⟩ (30°)</text>
+  <text x="196" y="120" class="t s-keep" font-size="13" text-anchor="end">Π₊|ψ⟩</text>
+  <text x="192" y="246" class="t s-other" font-size="13" text-anchor="end">Π₋|ψ⟩</text>
+  <text x="289" y="130" class="t s-muted" font-size="11" text-anchor="middle">15°</text>
+  <!-- what to predict -->
+  <text x="430" y="70" class="ts s-ink" font-size="15" font-weight="600">p = (length)²</text>
+  <text x="430" y="100" class="t s-keep" font-size="14">p(+) = (teal)² = ?</text>
+  <text x="430" y="126" class="t s-other" font-size="14">p(−) = (amber)² = ?</text>
+  <text x="430" y="170" class="ts s-muted" font-size="13">ψ to the |+⟩ line: 15°</text>
+  <text x="430" y="188" class="ts s-muted" font-size="13">ψ to the |−⟩ line: 75°</text>
+  <text x="430" y="262" class="ts s-muted" font-size="13">The two shadows are the</text>
+  <text x="430" y="279" class="ts s-muted" font-size="13">sides of a rectangle whose</text>
+  <text x="430" y="296" class="ts s-muted" font-size="13">diagonal is |ψ⟩: Pythagoras</text>
+  <text x="430" y="313" class="ts s-muted" font-size="13">makes the squares add to 1.</text>
+</svg>
+<figcaption>Blue: the state. Teal: its shadow in the \(|+\rangle\) room (outcome +). Amber: its shadow in the \(|-\rangle\) room (outcome −). The state is 15° from the \(|+\rangle\) line and 75° from the \(|-\rangle\) line. The two lengths are yours to predict at the checkpoint; the full numbered figure is in its answer.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>Let \(\Gamma\) be a finite set of outcome labels (here \(\Gamma=\{+,-\}\)). A <strong>projective measurement</strong> is a collection \(\{\Pi_k : k \in \Gamma\}\) of projections, one per outcome, that add up to the identity:</p>
+<div class="math-scroll">\[ \sum_{k\in\Gamma} \Pi_k = I . \]</div>
+<p>Keep the two objects apart: \(\Pi_k\) is one matrix (one room); \(\{\Pi_k\}\) is the whole measurement (the full set of rooms). Measuring \(|\psi\rangle\) gives outcome \(k\) with probability</p>
+<div class="math-scroll">\[ p(k) = \big\|\,\Pi_k|\psi\rangle\big\|^2 = \langle\psi|\Pi_k|\psi\rangle . \]</div>
+
+<p class="part">Derivation</p>
+<h3>Derivation 1: the two formulas are the same number</h3>
+<ol>
+  <li>Length squared is the inner product of a vector with itself: \(\|\Pi_k|\psi\rangle\|^2 = \big(\text{bra of }\Pi_k|\psi\rangle\big)\big(\Pi_k|\psi\rangle\big)\).</li>
+  <li>The bra of \(\Pi_k|\psi\rangle\) is \(\langle\psi|\Pi_k^\dagger\). So the expression is \(\langle\psi|\Pi_k^\dagger\,\Pi_k|\psi\rangle\).</li>
+  <li>Hermitian: \(\Pi_k^\dagger = \Pi_k\). Now it is \(\langle\psi|\Pi_k\Pi_k|\psi\rangle = \langle\psi|\Pi_k^2|\psi\rangle\).</li>
+  <li>Idempotent: \(\Pi_k^2 = \Pi_k\). Now it is \(\langle\psi|\Pi_k|\psi\rangle\). Done.</li>
+</ol>
+<p>Both defining properties of a projection were used, one each. The first form also shows \(p(k)\ge 0\): it is a squared length.</p>
+
+<h3>Derivation 2: the probabilities add to 1</h3>
+<div class="math-scroll">\[ \sum_{k} p(k) = \sum_k \langle\psi|\Pi_k|\psi\rangle \overset{(a)}{=} \langle\psi|\Big(\sum_k \Pi_k\Big)|\psi\rangle \overset{(b)}{=} \langle\psi|I|\psi\rangle = \langle\psi|\psi\rangle \overset{(c)}{=} 1 . \]</div>
+<p>(a) The inner product is linear in the right slot (property 3), so a sum of terms with the same bra and ket can be gathered into one matrix in the middle. (b) Completeness, \(\sum_k\Pi_k = I\). (c) The state is a unit vector. This is why the definition demands \(\sum_k \Pi_k = I\): without it, the numbers would not be probabilities (check question (c) at the end of the sitting shows a failure).</p>
+
+<p class="part">Verification</p>
+<p>Test both formulas on the simplest state, \(|0\rangle\), with the same rooms. In the standard basis \(\Pi_+ = |+\rangle\langle+| = \tfrac12\begin{pmatrix}1&1\\1&1\end{pmatrix}\).</p>
+<ul>
+  <li>Squared length: \(\Pi_+|0\rangle = \tfrac12(1, 1)\), so \(\|\Pi_+|0\rangle\|^2 = \tfrac14 + \tfrac14 = \tfrac12\).</li>
+  <li>Sandwich: \(\langle 0|\Pi_+|0\rangle\) is the top-left entry of \(\Pi_+\), which is \(\tfrac12\). Same number.</li>
+  <li>By the same working \(p(-) = \tfrac12\), and \(\tfrac12 + \tfrac12 = 1\). In the picture: \(|0\rangle\) sits at 45° to both room lines, so its two shadows are equal.</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>A single run gives one outcome, at random. What the state fixes is the probability of each outcome, and the geometry (how much of the state lies in each room) is what sets it. Prepare the same state many times, measure each copy, and the fraction of runs giving \(k\) settles near \(p(k)\).</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: the probability of outcome \(k\) is the squared length of the part of \(|\psi\rangle\) that \(\Pi_k\) keeps, and completeness makes these add to 1.</p>
+
+<div class="checkpoint" data-answer="0.9330127" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>For the 30° state in the figure, measured with \(\{\Pi_+, \Pi_-\}\): predict \(p(+)\) before opening the working. (Hint: the teal shadow's length is the cosine of the angle between \(|\psi\rangle\) and the \(|+\rangle\) line.) Then say what \(p(-)\) must be.</p>
+  <div class="cp-controls">
+    <label>p(+) = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 0.5"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(p(+) = (2+\sqrt3)/4 \approx 0.933\), and \(p(-) = (2-\sqrt3)/4 \approx 0.067\).</strong></p>
+    <figure>
+<svg viewBox="0 0 640 360" role="img" aria-label="The 30 degree state split into a shadow of length 0.9659 along plus and 0.2588 along minus, with probabilities 0.933 and 0.067">
+  <!-- axes -->
+  <line x1="40" y1="190" x2="370" y2="190" class="l-faint" stroke-width="1"/>
+  <line x1="200" y1="30" x2="200" y2="345" class="l-faint" stroke-width="1"/>
+  <text x="372" y="194" class="t s-muted" font-size="13">|0⟩</text>
+  <text x="206" y="34" class="t s-muted" font-size="13">|1⟩</text>
+  <circle cx="200" cy="190" r="150" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <!-- the two room lines: + at 45°, − at −45° -->
+  <line x1="200" y1="190" x2="320.2" y2="69.8" class="l-keep" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <line x1="200" y1="190" x2="320.2" y2="310.2" class="l-other" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="324" y="66" class="t s-keep" font-size="14">|+⟩ room</text>
+  <text x="324" y="322" class="t s-other" font-size="14">|−⟩ room</text>
+  <!-- completion lines (rectangle) -->
+  <line x1="329.9" y1="115" x2="302.4" y2="87.6" class="l-muted" stroke-width="1" stroke-dasharray="2 3"/>
+  <line x1="329.9" y1="115" x2="227.4" y2="217.4" class="l-muted" stroke-width="1" stroke-dasharray="2 3"/>
+  <!-- shadows -->
+  <line x1="200" y1="190" x2="302.4" y2="87.6" class="l-keep" stroke-width="4"/>
+  <line x1="200" y1="190" x2="227.4" y2="217.4" class="l-other" stroke-width="4"/>
+  <!-- psi -->
+  <line x1="200" y1="190" x2="329.9" y2="115" class="l-gate" stroke-width="3"/>
+  <circle cx="329.9" cy="115" r="4" class="s-gate"/>
+  <text x="338" y="118" class="t s-gate" font-size="15">|ψ⟩ (30°)</text>
+  <text x="196" y="112" class="t s-keep" font-size="13" text-anchor="end">Π₊|ψ⟩</text>
+  <text x="196" y="128" class="t s-keep" font-size="13" text-anchor="end">length 0.9659</text>
+  <text x="192" y="238" class="t s-other" font-size="13" text-anchor="end">Π₋|ψ⟩</text>
+  <text x="192" y="254" class="t s-other" font-size="13" text-anchor="end">length 0.2588</text>
+  <text x="289" y="130" class="t s-muted" font-size="11" text-anchor="middle">15°</text>
+  <!-- probability bars -->
+  <text x="430" y="70" class="ts s-ink" font-size="15" font-weight="600">p = (length)²</text>
+  <rect x="430" y="90" width="180" height="26" class="f-panel"/>
+  <rect x="430" y="90" width="167.9" height="26" class="f-keep-soft"/>
+  <rect x="430" y="90" width="167.9" height="26" class="l-keep" stroke-width="1.5"/>
+  <text x="436" y="108" class="t s-keep" font-size="14">p(+) = 0.933</text>
+  <rect x="430" y="132" width="180" height="26" class="f-panel"/>
+  <rect x="430" y="132" width="12.1" height="26" class="f-other-soft"/>
+  <rect x="430" y="132" width="12.1" height="26" class="l-other" stroke-width="1.5"/>
+  <text x="448" y="150" class="t s-other" font-size="14">p(−) = 0.067</text>
+  <text x="430" y="186" class="t s-muted" font-size="13">0.9659² = 0.933</text>
+  <text x="430" y="204" class="t s-muted" font-size="13">0.2588² = 0.067</text>
+  <text x="430" y="222" class="t s-muted" font-size="13">sum = 1</text>
+  <text x="430" y="262" class="ts s-muted" font-size="13">The two shadows are the</text>
+  <text x="430" y="279" class="ts s-muted" font-size="13">sides of a rectangle whose</text>
+  <text x="430" y="296" class="ts s-muted" font-size="13">diagonal is |ψ⟩: Pythagoras</text>
+  <text x="430" y="313" class="ts s-muted" font-size="13">makes the squares add to 1.</text>
+</svg>
+<figcaption>Blue: the state. Teal: its shadow in the \(|+\rangle\) room (outcome +). Amber: its shadow in the \(|-\rangle\) room (outcome −). The state is 15° from the \(|+\rangle\) line and 75° from the \(|-\rangle\) line.</figcaption>
+</figure>
+    <p>The shadow lengths are inner products (sitting 2, “shadow × direction”):</p>
+    <div class="math-scroll">\[ \langle +|\psi\rangle = \tfrac{1}{\sqrt2}\cdot\tfrac{\sqrt3}{2} + \tfrac{1}{\sqrt2}\cdot\tfrac12 = \frac{\sqrt3+1}{2\sqrt2} \approx 0.9659 = \cos 15^\circ, \qquad
+       \langle -|\psi\rangle = \frac{\sqrt3-1}{2\sqrt2} \approx 0.2588 = \sin 15^\circ . \]</div>
+    <p>So \(\Pi_+|\psi\rangle = 0.9659\,|+\rangle = (0.683,\ 0.683)\) and \(\Pi_-|\psi\rangle = 0.2588\,|-\rangle\). Squaring the lengths:</p>
+    <div class="math-scroll">\[ p(+) = \Big(\tfrac{\sqrt3+1}{2\sqrt2}\Big)^2 = \frac{4+2\sqrt3}{8} = \frac{2+\sqrt3}{4} \approx 0.933, \qquad
+       p(-) = \frac{2-\sqrt3}{4} \approx 0.067 . \]</div>
+    <p>They add to \(\tfrac{(2+\sqrt3)+(2-\sqrt3)}{4} = 1\).</p>
+    <p>Check with the other formula (Derivation 1): \(\Pi_+ = \tfrac12\begin{pmatrix}1&1\\1&1\end{pmatrix}\), so \(\Pi_+|\psi\rangle = \tfrac12\big(\tfrac{\sqrt3}{2}+\tfrac12\big)(1,1) = (0.683, 0.683)\), and \(\langle\psi|\Pi_+|\psi\rangle = \tfrac{\sqrt3}{2}(0.683) + \tfrac12(0.683) = 0.933\), the same as \(0.9659^2\).</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 1</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ============================================================</span>
+<span class="c1"># SITTING 4: projective measurements</span>
+<span class="c1"># (append below sitting 3b; uses proj, ket0, ket1, ketp, ketm, UB, psi_minus)</span>
+<span class="c1"># ============================================================</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">probs4</span><span class="p">(</span><span class="n">projs</span><span class="p">,</span> <span class="n">psi</span><span class="p">):</span>
+    <span class="c1"># p(k) = &lt;ψ|Π_k|ψ&gt; for each projection Π_k in the list</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">psi</span><span class="p">,</span> <span class="n">Pk</span> <span class="o">@</span> <span class="n">psi</span><span class="p">)</span><span class="o">.</span><span class="n">real</span> <span class="k">for</span> <span class="n">Pk</span> <span class="ow">in</span> <span class="n">projs</span><span class="p">])</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">post4</span><span class="p">(</span><span class="n">Pk</span><span class="p">,</span> <span class="n">psi</span><span class="p">):</span>
+    <span class="c1"># state after outcome k:  Π_k|ψ&gt; / ||Π_k|ψ&gt;||</span>
+    <span class="n">v</span> <span class="o">=</span> <span class="n">Pk</span> <span class="o">@</span> <span class="n">psi</span>
+    <span class="k">return</span> <span class="n">v</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 1: A projective measurement and its probabilities</span><span class="se">\n</span><span class="s2">        p(k) = ||Π_k|ψ&gt;||² = &lt;ψ|Π_k|ψ&gt;, and the p(k) add to 1&quot;</span><span class="p">)</span>
+<span class="n">psi30</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">2</span><span class="p">])</span>           <span class="c1"># |ψ&gt; at 30° = (√3/2)|0&gt; + (1/2)|1&gt;</span>
+<span class="n">Pp</span><span class="p">,</span> <span class="n">Pm</span> <span class="o">=</span> <span class="n">proj</span><span class="p">(</span><span class="n">ketp</span><span class="p">),</span> <span class="n">proj</span><span class="p">(</span><span class="n">ketm</span><span class="p">)</span>                     <span class="c1"># Π+ = |+&gt;&lt;+|,  Π- = |-&gt;&lt;-|</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Π+ + Π- = I ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">Pp</span> <span class="o">+</span> <span class="n">Pm</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">2</span><span class="p">)))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;||Π+|ψ&gt;|| =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">Pp</span> <span class="o">@</span> <span class="n">psi30</span><span class="p">),</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (= cos 15°)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;||Π-|ψ&gt;|| =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">Pm</span> <span class="o">@</span> <span class="n">psi30</span><span class="p">),</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (= sin 15°)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;p(+): squared length =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">Pp</span> <span class="o">@</span> <span class="n">psi30</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span>
+      <span class="s2">&quot;   &lt;ψ|Π+|ψ&gt; =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">psi30</span><span class="p">,</span> <span class="n">Pp</span> <span class="o">@</span> <span class="n">psi30</span><span class="p">)</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>     <span class="c1"># 0.933 both ways</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;p(-): squared length =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">Pm</span> <span class="o">@</span> <span class="n">psi30</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span>
+      <span class="s2">&quot;   &lt;ψ|Π-|ψ&gt; =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">psi30</span><span class="p">,</span> <span class="n">Pm</span> <span class="o">@</span> <span class="n">psi30</span><span class="p">)</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>     <span class="c1"># 0.067 both ways</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;p(+) + p(-) =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">probs4</span><span class="p">([</span><span class="n">Pp</span><span class="p">,</span> <span class="n">Pm</span><span class="p">],</span> <span class="n">psi30</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="mi">4</span><span class="p">))</span>       <span class="c1"># 1</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 1: A projective measurement and its probabilities
+        p(k) = ||Π_k|ψ&gt;||² = &lt;ψ|Π_k|ψ&gt;, and the p(k) add to 1
+============================================================
+Π+ + Π- = I ? True
+||Π+|ψ&gt;|| = 0.9659   (= cos 15°)
+||Π-|ψ&gt;|| = 0.2588   (= sin 15°)
+p(+): squared length = 0.933    &lt;ψ|Π+|ψ&gt; = 0.933
+p(-): squared length = 0.067    &lt;ψ|Π-|ψ&gt; = 0.067
+p(+) + p(-) = 1.0
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-2" aria-labelledby="h-step-2">
+<div class="progress"><span class="plabel">Step 2 of 6</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-2" tabindex="-1">Step 2: The state after the outcome</h2>
+
+<p class="part">Intuition</p>
+<p>Once outcome \(k\) is seen, the state is no longer \(|\psi\rangle\). The rule: <strong>keep only the part in room \(k\), then stretch it back to unit length.</strong></p>
+
+<p class="part">The concrete case</p>
+<p>Same 30° state, outcome +. The four panels build the rule up one move at a time.</p>
+<figure>
+<svg viewBox="0 0 600 440" role="img" aria-label="Four panels: the 30 degree state; projection keeps the teal shadow 0.9659 times ket plus; dividing by 0.9659 stretches it to ket plus of length 1; measuring again, Pi plus keeps all of ket plus so p(+)=1 and p(-)=0">
+  <text x="16" y="26" class="ts s-ink" font-size="14" font-weight="600">1 · before</text>
+  <circle cx="150" cy="105" r="60" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="150" y1="105" x2="200.1" y2="54.9" class="l-keep" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <line x1="150" y1="105" x2="200.1" y2="155.1" class="l-other" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="204.1" y="56.9" class="t s-keep" font-size="12">|+⟩</text>
+  <text x="204.1" y="163.1" class="t s-other" font-size="12">|−⟩</text>
+  <line x1="150" y1="105" x2="202" y2="75" class="l-gate" stroke-width="3"/>
+  <circle cx="202" cy="75" r="3.5" class="s-gate"/>
+  <text x="208" y="87" class="t s-gate" font-size="13">|ψ⟩</text>
+  <text x="150" y="188" class="ts s-ink" font-size="13" text-anchor="middle">|ψ⟩ at 30°, length 1</text>
+  <text x="316" y="26" class="ts s-ink" font-size="14" font-weight="600">2 · keep: Π₊|ψ⟩</text>
+  <circle cx="450" cy="105" r="60" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="450" y1="105" x2="500.1" y2="54.9" class="l-keep" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <line x1="450" y1="105" x2="500.1" y2="155.1" class="l-other" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="504.1" y="56.9" class="t s-keep" font-size="12">|+⟩</text>
+  <text x="504.1" y="163.1" class="t s-other" font-size="12">|−⟩</text>
+  <line x1="450" y1="105" x2="502" y2="75" class="l-faint" stroke-width="2"/>
+  <line x1="502" y1="75" x2="491" y2="64" class="l-muted" stroke-width="1" stroke-dasharray="2 3"/>
+  <line x1="450" y1="105" x2="491" y2="64" class="l-keep" stroke-width="4"/>
+  <text x="444" y="65" class="t s-keep" font-size="12" text-anchor="end">kept part</text>
+  <text x="450" y="188" class="ts s-ink" font-size="13" text-anchor="middle">0.9659 |+⟩, length 0.9659</text>
+  <text x="16" y="246" class="ts s-ink" font-size="14" font-weight="600">3 · stretch: ÷ 0.9659</text>
+  <circle cx="150" cy="325" r="60" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="150" y1="325" x2="200.1" y2="274.9" class="l-keep" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <line x1="150" y1="325" x2="200.1" y2="375.1" class="l-other" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="204.1" y="276.9" class="t s-keep" font-size="12">|+⟩</text>
+  <text x="204.1" y="383.1" class="t s-other" font-size="12">|−⟩</text>
+  <line x1="150" y1="325" x2="192.4" y2="282.6" class="l-keep" stroke-width="4"/>
+  <circle cx="192.4" cy="282.6" r="3.5" class="s-keep"/>
+  <line x1="186" y1="279.1" x2="195.9" y2="289" class="l-gate" stroke-width="2"/>
+  <text x="144" y="279" class="t s-gate" font-size="12" text-anchor="end">blue tick: old end</text>
+  <text x="144" y="295" class="t s-keep" font-size="12" text-anchor="end">now on the circle</text>
+  <text x="150" y="408" class="ts s-ink" font-size="13" text-anchor="middle">|+⟩, length 1</text>
+  <text x="150" y="426" class="ts s-muted" font-size="13" text-anchor="middle">(0.9659 → 1: a small stretch)</text>
+  <text x="316" y="246" class="ts s-ink" font-size="14" font-weight="600">4 · measure again</text>
+  <circle cx="450" cy="325" r="60" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="450" y1="325" x2="500.1" y2="274.9" class="l-keep" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <line x1="450" y1="325" x2="500.1" y2="375.1" class="l-other" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="504.1" y="276.9" class="t s-keep" font-size="12">|+⟩</text>
+  <text x="504.1" y="383.1" class="t s-other" font-size="12">|−⟩</text>
+  <line x1="450" y1="325" x2="492.4" y2="282.6" class="l-keep" stroke-width="4"/>
+  <circle cx="492.4" cy="282.6" r="3.5" class="s-keep"/>
+  <circle cx="450" cy="325" r="4" class="s-other"/>
+  <text x="442" y="343" class="t s-other" font-size="12" text-anchor="end">amber shadow = 0</text>
+  <text x="450" y="408" class="ts s-ink" font-size="13" text-anchor="middle">Π₊|+⟩ = |+⟩  →  p(+) = 1</text>
+  <text x="450" y="426" class="ts s-muted" font-size="13" text-anchor="middle">Π₋|+⟩ = 0  →  p(−) = 0</text>
+  <line x1="300" y1="10" x2="300" y2="430" class="l-faint" stroke-width="1"/>
+  <line x1="10" y1="220" x2="590" y2="220" class="l-faint" stroke-width="1"/>
+</svg>
+<figcaption>Build-up of the rule for outcome +. Blue: the state (panel 1) and, in panel 3, a tick where the kept part used to end. Teal: the kept part. Panel 3's stretch is short because the teal shadow was already 0.9659 long. Panel 4: a second measurement finds the whole state in the \(|+\rangle\) room.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<div class="math-scroll">\[ |\psi\rangle \;\xrightarrow{\ \text{outcome }k\ }\; \frac{\Pi_k|\psi\rangle}{\|\Pi_k|\psi\rangle\|} = \frac{\Pi_k|\psi\rangle}{\sqrt{p(k)}} . \]</div>
+<p>Here \(\Pi_k|\psi\rangle\) is the kept part, \(\|\Pi_k|\psi\rangle\|\) its length, and the second form uses \(\|\Pi_k|\psi\rangle\| = \sqrt{p(k)}\) from Step 1. Dividing is allowed only when \(p(k) > 0\); an outcome with probability 0 never happens, so nothing needs defining there.</p>
+
+<p class="part">Derivation</p>
+<h3>Worked example (same 30° state)</h3>
+<p>Outcome +: the kept part is \(\Pi_+|\psi\rangle = 0.9659\,|+\rangle\), of length 0.9659. Divide by 0.9659:</p>
+<div class="math-scroll">\[ \frac{0.9659\,|+\rangle}{0.9659} = |+\rangle = (0.7071,\ 0.7071). \]</div>
+<p>In the figure: panel 2 is the teal shadow, and panel 3 stretches it along its own line until it reaches the dashed circle. Notice that the 30° is gone. Each room here is one-dimensional, so after the outcome only the room's direction survives. When a room has more than one dimension (Step 4), the kept part still has a shape, and that shape is what survives.</p>
+
+<h3>Repeating the measurement gives the same answer</h3>
+<p>Call the post-measurement state \(|\phi_k\rangle = \Pi_k|\psi\rangle/\|\Pi_k|\psi\rangle\|\). Measure it again with the same \(\{\Pi_j\}\):</p>
+<div class="math-scroll">\[ \Pi_k|\phi_k\rangle = \frac{\Pi_k\Pi_k|\psi\rangle}{\|\Pi_k|\psi\rangle\|} = \frac{\Pi_k|\psi\rangle}{\|\Pi_k|\psi\rangle\|} = |\phi_k\rangle
+   \quad\Rightarrow\quad p(k) = \|\,|\phi_k\rangle\|^2 = 1 . \]</div>
+<p>Idempotence (\(\Pi_k^2=\Pi_k\)) is doing the work. Since all probabilities add to 1, every other outcome now has probability 0.</p>
+
+<p class="part">Verification</p>
+<p>The new state must be a unit vector: \(|+\rangle = (0.7071, 0.7071)\) has squared length \(0.5 + 0.5 = 1\). Panel 4 checks the repeat on the numbers: \(\Pi_+|+\rangle = |+\rangle\), so \(p(+) = 1\), and \(\Pi_-|+\rangle = 0\), so \(p(-) = 0\).</p>
+
+<p class="part">What it means</p>
+<p>Physically: an immediate repeat of the same measurement confirms the first answer. The measurement does not just read the state; it replaces it with the normalised kept part.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: after outcome \(k\), the state is the normalised kept part \(\Pi_k|\psi\rangle/\sqrt{p(k)}\).</p>
+
+<div class="checkpoint" data-answer="1" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>Same 30° state, but suppose the outcome was <strong>−</strong>. (i) What is the state now? (ii) You immediately measure again with \(\{\Pi_+, \Pi_-\}\). What is \(p(-)\) on this second measurement? Answer (i) on paper and type (ii).</p>
+  <div class="cp-controls">
+    <label>second p(−) = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 0.5"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>(i) \(|-\rangle = (0.7071, -0.7071)\). (ii) \(p(-) = 1\) (and \(p(+) = 0\)).</strong></p>
+    <p>Outcome −: \(\dfrac{0.2588\,|-\rangle}{0.2588} = |-\rangle = (0.7071,\ -0.7071)\). Here the stretch is large (divide by 0.2588, about ×3.86), because the amber shadow was short; the result is still the unit vector along the room.</p>
+    <p>Second measurement: \(\Pi_-|-\rangle = |-\rangle\langle-|-\rangle = |-\rangle\), so \(p(-) = \|\,|-\rangle\|^2 = 1\); and \(\Pi_+|-\rangle = |+\rangle\langle+|-\rangle = 0\), so \(p(+) = 0\). This is the general rule \(\Pi_k|\phi_k\rangle = |\phi_k\rangle\) with \(k = -\).</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 2</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 2: The state after the outcome</span><span class="se">\n</span><span class="s2">        Π_k|ψ&gt; / ||Π_k|ψ&gt;||; a repeat gives the same outcome&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Π+|ψ&gt;          =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">Pp</span> <span class="o">@</span> <span class="n">psi30</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (= 0.9659 |+&gt;, length 0.9659)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;after outcome + =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">post4</span><span class="p">(</span><span class="n">Pp</span><span class="p">,</span> <span class="n">psi30</span><span class="p">),</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  equals |+&gt; ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">post4</span><span class="p">(</span><span class="n">Pp</span><span class="p">,</span> <span class="n">psi30</span><span class="p">),</span> <span class="n">ketp</span><span class="p">))</span>
+<span class="c1"># step 2 checkpoint (predict first): the state after outcome -, and p(-) on a repeat</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;after outcome - =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">post4</span><span class="p">(</span><span class="n">Pm</span><span class="p">,</span> <span class="n">psi30</span><span class="p">),</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  equals |-&gt; ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">post4</span><span class="p">(</span><span class="n">Pm</span><span class="p">,</span> <span class="n">psi30</span><span class="p">),</span> <span class="n">ketm</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;repeat on it: p(+), p(-) =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">probs4</span><span class="p">([</span><span class="n">Pp</span><span class="p">,</span> <span class="n">Pm</span><span class="p">],</span> <span class="n">post4</span><span class="p">(</span><span class="n">Pm</span><span class="p">,</span> <span class="n">psi30</span><span class="p">)),</span> <span class="mi">4</span><span class="p">))</span>   <span class="c1"># 0, 1</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 2: The state after the outcome
+        Π_k|ψ&gt; / ||Π_k|ψ&gt;||; a repeat gives the same outcome
+============================================================
+Π+|ψ&gt;          = [0.683 0.683]   (= 0.9659 |+&gt;, length 0.9659)
+after outcome + = [0.7071 0.7071]   equals |+&gt; ? True
+after outcome - = [ 0.7071 -0.7071]   equals |-&gt; ? True
+repeat on it: p(+), p(-) = [0. 1.]
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-3" aria-labelledby="h-step-3">
+<div class="progress"><span class="plabel">Step 3 of 6</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-3" tabindex="-1">Step 3: The standard-basis measurement as a special case</h2>
+
+<p class="part">Intuition</p>
+<p>The measurement you met first, “read the qubit as 0 or 1”, should be a projective measurement too. Its rooms are the basis directions themselves: one room per classical state.</p>
+
+<p class="part">The concrete case</p>
+<p>Take \(|\psi\rangle = \tfrac35|0\rangle - \tfrac45|1\rangle\) (unit vector: \(\tfrac{9}{25} + \tfrac{16}{25} = 1\)). The figure shows both probabilities and what is left in front of \(|1\rangle\) after outcome 1; the formulas below explain each label.</p>
+<figure>
+<svg viewBox="0 0 640 210" role="img" aria-label="Standard-basis measurement of three fifths ket 0 minus four fifths ket 1: p(0)=0.36, p(1)=0.64; after outcome 1 the state is minus ket 1, and the factor minus 1 sits on the unit circle">
+  <text x="20" y="30" class="ts s-ink" font-size="15" font-weight="600">p(a) = |αₐ|²</text>
+  <rect x="20" y="48" width="320" height="28" class="f-panel"/>
+  <rect x="20" y="48" width="115.2" height="28" class="f-keep-soft"/>
+  <rect x="20" y="48" width="115.2" height="28" class="l-keep" stroke-width="1.5"/>
+  <text x="143.2" y="67" class="t s-keep" font-size="14">p(0) = |3/5|² = 0.36</text>
+  <rect x="20" y="90" width="320" height="28" class="f-panel"/>
+  <rect x="20" y="90" width="204.8" height="28" class="f-other-soft"/>
+  <rect x="20" y="90" width="204.8" height="28" class="l-other" stroke-width="1.5"/>
+  <text x="28" y="109" class="t s-other" font-size="14">p(1) = |−4/5|² = 0.64</text>
+  <text x="20" y="150" class="t s-ink" font-size="14">outcome 1:  (−4/5)|1⟩ ÷ (4/5)  =  −|1⟩</text>
+  <text x="20" y="172" class="ts s-muted" font-size="13">the leftover factor −1 has size 1: a global phase</text>
+  <!-- unit circle in the complex plane -->
+  <line x1="420" y1="110" x2="600" y2="110" class="l-faint" stroke-width="1"/>
+  <line x1="510" y1="25" x2="510" y2="195" class="l-faint" stroke-width="1"/>
+  <circle cx="510" cy="110" r="70" class="l-muted" stroke-width="1.2"/>
+  <line x1="510" y1="110" x2="440" y2="110" class="l-other" stroke-width="3"/>
+  <circle cx="440" cy="110" r="5" class="s-other"/>
+  <text x="440" y="92" class="t s-other" font-size="14" text-anchor="middle">−1 = α₁/|α₁|</text>
+  <text x="584" y="104" class="t s-muted" font-size="12">Re</text>
+  <text x="502" y="36" class="t s-muted" font-size="12" text-anchor="end">Im</text>
+  <circle cx="580" cy="110" r="3" class="s-muted"/>
+  <text x="566" y="128" class="t s-muted" font-size="12">1</text>
+</svg>
+<figcaption>Left: the two probabilities. Right: the factor left in front of \(|1\rangle\) after outcome 1 is \(\alpha_1/|\alpha_1| = -1\), a point on the unit circle (at 180°).</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>For one register with classical states \(a\), choose one room per basis vector: \(\Pi_a = |a\rangle\langle a|\). These are projections (sitting 3b, unit vector), and \(\sum_a |a\rangle\langle a| = I\) (orthonormal basis). Write the state as \(|\psi\rangle = \sum_b \alpha_b|b\rangle\), so \(\alpha_a = \langle a|\psi\rangle\).</p>
+
+<p class="part">Derivation</p>
+<h3>Probability</h3>
+<div class="math-scroll">\[ p(a) = \langle\psi|a\rangle\langle a|\psi\rangle = \overline{\langle a|\psi\rangle}\;\langle a|\psi\rangle = \overline{\alpha_a}\,\alpha_a = |\alpha_a|^2 . \]</div>
+<p>The middle step is property 2 (swapping the order conjugates). This is the rule you already knew, now derived.</p>
+
+<h3>Post-measurement state</h3>
+<p>The kept part is \(\Pi_a|\psi\rangle = |a\rangle\langle a|\psi\rangle = \alpha_a|a\rangle\), with length \(|\alpha_a|\). So the state becomes</p>
+<div class="math-scroll">\[ \frac{\alpha_a}{|\alpha_a|}\,|a\rangle . \]</div>
+<p>This is not exactly \(|a\rangle\): it is \(|a\rangle\) times a complex number \(\alpha_a/|\alpha_a|\) of size 1, a point on the unit circle. Such a factor is a <strong>global phase</strong>. For now, accept that a global phase changes nothing you could ever observe; Sitting 5 proves it. With that, the post-measurement state is \(|a\rangle\), as expected.</p>
+
+<p class="part">Verification</p>
+<p>On the figure's state: \(p(0) = |\tfrac35|^2 = 0.36\) and \(p(1) = |-\tfrac45|^2 = 0.64\), which add to 1. After outcome 1 the kept part is \(-\tfrac45|1\rangle\), of length \(\tfrac45\); dividing gives \(-|1\rangle\). The leftover factor is \(-1\), and \(|-1| = 1\): it sits on the unit circle, at 180°.</p>
+
+<p class="part">What it means</p>
+<p>The general rule contains the old one: with rooms along the basis kets, it gives \(|\alpha_a|^2\) and leaves the register in a definite classical state. The only new thing is the unit-size factor in front, which the next sitting shows cannot be detected.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: with \(\Pi_a = |a\rangle\langle a|\) the general rule reproduces \(p(a)=|\alpha_a|^2\) and leaves \(|a\rangle\) up to a global phase.</p>
+
+<div class="checkpoint" data-answer="90" data-tol="0.5" data-alt="i|+i|1i|+1i|j|1j|0+1i|0+1j|0+i|e^(iπ/2)|e^{iπ/2}|exp(iπ/2)">
+  <h3>Checkpoint</h3>
+  <p>\(|\psi\rangle = \tfrac12|0\rangle + \tfrac{i\sqrt3}{2}|1\rangle\). You measure in the standard basis and see outcome 1. Which phase factor \(\alpha_1/|\alpha_1|\) multiplies \(|1\rangle\) afterwards? Type the factor itself, or its angle on the unit circle in degrees.</p>
+  <div class="cp-controls">
+    <label>factor or angle (°) = <input class="cp-input" type="text" autocomplete="off" spellcheck="false" placeholder="factor or degrees"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>The factor is \(i\) (angle 90°); the state after outcome 1 is \(i|1\rangle\).</strong></p>
+    <p>\(|\psi\rangle = \tfrac12|0\rangle + \tfrac{i\sqrt3}{2}|1\rangle\). Check it is a unit vector: \(\tfrac14 + \tfrac34 = 1\).</p>
+    <figure>
+<svg viewBox="0 0 640 210" role="img" aria-label="Standard-basis measurement of one half ket 0 plus i root 3 over 2 ket 1: p(0)=0.25, p(1)=0.75; after outcome 1 the state is i times ket 1, and the factor i sits on the unit circle">
+  <text x="20" y="30" class="ts s-ink" font-size="15" font-weight="600">p(a) = |αₐ|²</text>
+  <rect x="20" y="48" width="320" height="28" class="f-panel"/>
+  <rect x="20" y="48" width="80" height="28" class="f-keep-soft"/>
+  <rect x="20" y="48" width="80" height="28" class="l-keep" stroke-width="1.5"/>
+  <text x="108" y="67" class="t s-keep" font-size="14">p(0) = |1/2|² = 0.25</text>
+  <rect x="20" y="90" width="320" height="28" class="f-panel"/>
+  <rect x="20" y="90" width="240" height="28" class="f-other-soft"/>
+  <rect x="20" y="90" width="240" height="28" class="l-other" stroke-width="1.5"/>
+  <text x="28" y="109" class="t s-other" font-size="14">p(1) = |i√3/2|² = 0.75</text>
+  <text x="20" y="150" class="t s-ink" font-size="14">outcome 1:  (i√3/2)|1⟩ ÷ (√3/2)  =  i|1⟩</text>
+  <text x="20" y="172" class="ts s-muted" font-size="13">the leftover factor i has size 1: a global phase</text>
+  <!-- unit circle in the complex plane -->
+  <line x1="420" y1="110" x2="600" y2="110" class="l-faint" stroke-width="1"/>
+  <line x1="510" y1="25" x2="510" y2="195" class="l-faint" stroke-width="1"/>
+  <circle cx="510" cy="110" r="70" class="l-muted" stroke-width="1.2"/>
+  <line x1="510" y1="110" x2="510" y2="40" class="l-other" stroke-width="3"/>
+  <circle cx="510" cy="40" r="5" class="s-other"/>
+  <text x="520" y="38" class="t s-other" font-size="14">i = α₁/|α₁|</text>
+  <text x="584" y="104" class="t s-muted" font-size="12">Re</text>
+  <text x="502" y="36" class="t s-muted" font-size="12" text-anchor="end">Im</text>
+  <circle cx="580" cy="110" r="3" class="s-muted"/>
+  <text x="566" y="128" class="t s-muted" font-size="12">1</text>
+</svg>
+<figcaption>Left: the two probabilities. Right: the factor left in front of \(|1\rangle\) after outcome 1 is \(\alpha_1/|\alpha_1| = i\), a point on the unit circle.</figcaption>
+</figure>
+    <p>\(\alpha_1 = \tfrac{i\sqrt3}{2}\) has size \(|\alpha_1| = \tfrac{\sqrt3}{2}\), so \(\alpha_1/|\alpha_1| = i = e^{i\pi/2}\), the point at 90° on the unit circle. Qiskit's <code>Statevector(psi3).probabilities()</code> gives <code>[0.25 0.75]</code>, and the code's post-measurement state prints as <code>[0.+0.j 0.+1.j]</code>, which is \(i|1\rangle\).</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 3</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 3: The standard-basis measurement as a special case</span><span class="se">\n</span><span class="s2">        p(a) = |α_a|², state = phase × |a&gt;&quot;</span><span class="p">)</span>
+<span class="n">psi3</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="n">j</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">])</span>       <span class="c1"># (1/2)|0&gt; + (i√3/2)|1&gt;</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;p(0), p(1)      =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">probs4</span><span class="p">([</span><span class="n">proj</span><span class="p">(</span><span class="n">ket0</span><span class="p">),</span> <span class="n">proj</span><span class="p">(</span><span class="n">ket1</span><span class="p">)],</span> <span class="n">psi3</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>   <span class="c1"># 0.25, 0.75</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;after outcome 1 =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">post4</span><span class="p">(</span><span class="n">proj</span><span class="p">(</span><span class="n">ket1</span><span class="p">),</span> <span class="n">psi3</span><span class="p">),</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (= i|1&gt;: |1&gt; times the phase i)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Qiskit agrees   :&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">Statevector</span><span class="p">(</span><span class="n">psi3</span><span class="p">)</span><span class="o">.</span><span class="n">probabilities</span><span class="p">(),</span> <span class="mi">4</span><span class="p">))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 3: The standard-basis measurement as a special case
+        p(a) = |α_a|², state = phase × |a&gt;
+============================================================
+p(0), p(1)      = [0.25 0.75]
+after outcome 1 = [0.+0.j 0.+1.j]   (= i|1&gt;: |1&gt; times the phase i)
+Qiskit agrees   : [0.25 0.75]
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-4" aria-labelledby="h-step-4">
+<div class="progress"><span class="plabel">Step 4 of 6</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-4" tabindex="-1">Step 4: Measuring X alone (a partial measurement)</h2>
+
+<p class="part">Intuition</p>
+<p>With two qubits \((X, Y)\) we can measure \(X\) and leave \(Y\) alone. “Leave \(Y\) alone” means: do nothing to the right slot. The rooms are then “all states with \(X = 0\)” and “all states with \(X = 1\)”, each two-dimensional.</p>
+
+<p class="part">The concrete case</p>
+<div class="math-scroll">\[ |\psi\rangle = \tfrac{1}{\sqrt3}\big(|00\rangle + |01\rangle + |10\rangle\big). \]</div>
+<figure>
+<svg viewBox="0 0 660 250" role="img" aria-label="Amplitude grid with rows X and columns Y. Pi_0 keeps the X=0 row with probability 2/3 giving ket 0 ket plus; Pi_1 keeps the X=1 row with probability 1/3 giving ket 10">
+  <!-- panel 1: psi -->
+  <text x="20" y="24" class="ts s-ink" font-size="14" font-weight="600">|ψ⟩ amplitudes</text>
+  <text x="70" y="50" class="t s-muted" font-size="12">y=0</text><text x="140" y="50" class="t s-muted" font-size="12">y=1</text>
+  <text x="12" y="88" class="t s-muted" font-size="12">x=0</text><text x="12" y="148" class="t s-muted" font-size="12">x=1</text>
+  <rect x="50" y="60" width="70" height="50" class="f-keep-soft"/><rect x="120" y="60" width="70" height="50" class="f-keep-soft"/>
+  <rect x="50" y="120" width="70" height="50" class="f-other-soft"/><rect x="120" y="120" width="70" height="50" class="f-other-soft"/>
+  <rect x="50" y="60" width="140" height="50" class="l-keep" stroke-width="1.5"/>
+  <rect x="50" y="120" width="140" height="50" class="l-other" stroke-width="1.5"/>
+  <text x="85" y="91" class="t s-ink" font-size="14" text-anchor="middle">1/√3</text>
+  <text x="155" y="91" class="t s-ink" font-size="14" text-anchor="middle">1/√3</text>
+  <text x="85" y="151" class="t s-ink" font-size="14" text-anchor="middle">1/√3</text>
+  <text x="155" y="151" class="t s-ink" font-size="14" text-anchor="middle">0</text>
+  <text x="20" y="200" class="ts s-muted" font-size="12">rows = X (left slot)</text>
+  <text x="20" y="216" class="ts s-muted" font-size="12">columns = Y (right slot)</text>
+  <!-- arrows -->
+  <line x1="200" y1="85" x2="262" y2="70" class="l-keep" stroke-width="1.5"/>
+  <polygon points="262,70 252,68 255,76" class="s-keep"/>
+  <line x1="200" y1="145" x2="262" y2="170" class="l-other" stroke-width="1.5"/>
+  <polygon points="262,170 251,170 256,162" class="s-other"/>
+  <!-- panel 2: outcome 0 -->
+  <text x="270" y="24" class="ts s-keep" font-size="14" font-weight="600">outcome X=0: Π₀ keeps row 0</text>
+  <rect x="270" y="40" width="70" height="40" class="f-keep-soft"/><rect x="340" y="40" width="70" height="40" class="f-keep-soft"/>
+  <rect x="270" y="80" width="140" height="40" class="l-faint" stroke-width="1"/>
+  <text x="305" y="66" class="t s-ink" font-size="13" text-anchor="middle">1/√3</text>
+  <text x="375" y="66" class="t s-ink" font-size="13" text-anchor="middle">1/√3</text>
+  <text x="305" y="104" class="t s-muted" font-size="13" text-anchor="middle">0</text>
+  <text x="375" y="104" class="t s-muted" font-size="13" text-anchor="middle">0</text>
+  <text x="424" y="56" class="t s-keep" font-size="13">p = 1/3 + 1/3 = 2/3</text>
+  <text x="424" y="76" class="t s-keep" font-size="13">÷ √(2/3) →</text>
+  <text x="424" y="96" class="t s-keep" font-size="13">(|00⟩+|01⟩)/√2 = |0⟩|+⟩</text>
+  <!-- panel 3: outcome 1 -->
+  <text x="270" y="146" class="ts s-other" font-size="14" font-weight="600">outcome X=1: Π₁ keeps row 1</text>
+  <rect x="270" y="160" width="140" height="40" class="l-faint" stroke-width="1"/>
+  <rect x="270" y="200" width="70" height="40" class="f-other-soft"/><rect x="340" y="200" width="70" height="40" class="f-other-soft"/>
+  <text x="305" y="184" class="t s-muted" font-size="13" text-anchor="middle">0</text>
+  <text x="375" y="184" class="t s-muted" font-size="13" text-anchor="middle">0</text>
+  <text x="305" y="226" class="t s-ink" font-size="13" text-anchor="middle">1/√3</text>
+  <text x="375" y="226" class="t s-ink" font-size="13" text-anchor="middle">0</text>
+  <text x="424" y="196" class="t s-other" font-size="13">p = 1/3</text>
+  <text x="424" y="216" class="t s-other" font-size="13">÷ √(1/3) →  |10⟩</text>
+</svg>
+<figcaption>The four amplitudes laid out as a grid: rows are values of \(X\), columns values of \(Y\). Measuring \(X\) keeps one row (teal for 0, amber for 1), then renormalises.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>Use the identity on the right slot:</p>
+<div class="math-scroll">\[ \Pi_a = |a\rangle\langle a| \otimes I_Y, \qquad a \in \{0,1\}. \]</div>
+<p>\(|a\rangle\langle a|\) sits in the left slot because \(X\) is the left symbol in \(|x\,y\rangle\). Each \(\Pi_a\) is \(4\times4\) (a \(2\times2\) tensored with a \(2\times2\)).</p>
+<p><strong>It is a projective measurement.</strong> Hermitian: \((A\otimes B)^\dagger = A^\dagger\otimes B^\dagger\), and both factors are Hermitian. Idempotent: \((A\otimes B)(A\otimes B) = A^2\otimes B^2 = |a\rangle\langle a|\otimes I\). Complete: \(\Pi_0+\Pi_1 = (|0\rangle\langle0|+|1\rangle\langle1|)\otimes I = I\otimes I = I_4\).</p>
+<p><strong>What it does to a basis ket.</strong> \((|a\rangle\langle a|\otimes I)|x\,y\rangle = \langle a|x\rangle\,|x\,y\rangle\). That is \(|x\,y\rangle\) if \(x=a\) and 0 otherwise. So \(\Pi_a\) keeps the terms whose left symbol is \(a\) and deletes the rest.</p>
+
+<p class="part">Derivation</p>
+<p>Step by step, on the grid above:</p>
+<ul>
+  <li>\(\Pi_0|\psi\rangle = \tfrac{1}{\sqrt3}(|00\rangle+|01\rangle)\). Squared length \(\tfrac13+\tfrac13\), so \(p(X{=}0) = \tfrac23 \approx 0.6667\). Divide by \(\sqrt{2/3}\): \(\tfrac{1}{\sqrt3}\cdot\sqrt{\tfrac32} = \tfrac{1}{\sqrt2}\), giving \(\tfrac{1}{\sqrt2}(|00\rangle+|01\rangle) = |0\rangle\otimes|+\rangle\), i.e. <code>[0.7071 0.7071 0 0]</code>.</li>
+  <li>\(\Pi_1|\psi\rangle = \tfrac{1}{\sqrt3}|10\rangle\). \(p(X{=}1) = \tfrac13 \approx 0.3333\). After dividing: \(|10\rangle\).</li>
+</ul>
+
+<p class="part">Verification</p>
+<p>\(\tfrac23+\tfrac13 = 1\). Qiskit: <code>Statevector(psi4).probabilities([1])</code> (X is qubit 1) gives <code>[0.6667 0.3333]</code>.</p>
+
+<p class="part">What it means</p>
+<p>\(Y\) was never measured, yet its state depends on the outcome for \(X\): \(|+\rangle\) after \(X=0\), \(|0\rangle\) after \(X=1\). This is the two-dimensional room from Step 2 at work: the kept part \(|0\rangle|+\rangle\) still has a shape inside its room, and that shape survives.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: measuring one part uses \(|a\rangle\langle a|\otimes I\); it keeps the terms that agree with the outcome on that part and renormalises.</p>
+
+<div class="checkpoint" data-answer="0.5" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>Take the Bell state \(|\Phi^+\rangle = (|00\rangle+|11\rangle)/\sqrt2\) and measure \(X\) alone. Predict \(p(X{=}0)\), and the two-qubit state left after outcome 0. Type \(p(X{=}0)\).</p>
+  <div class="cp-controls">
+    <label>p(X=0) = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 2/3"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(p(X{=}0) = 0.5\), and the state left is \(|00\rangle\).</strong></p>
+    <figure>
+<svg viewBox="0 0 640 200" role="img" aria-label="Amplitude grid of Phi plus: one over root 2 at 00 and 11. Pi_0 keeps row X=0 with probability one half giving ket 00; Pi_1 keeps row X=1 with probability one half giving ket 11">
+  <text x="20" y="24" class="ts s-ink" font-size="14" font-weight="600">|Φ⁺⟩ amplitudes</text>
+  <text x="70" y="50" class="t s-muted" font-size="12">y=0</text><text x="140" y="50" class="t s-muted" font-size="12">y=1</text>
+  <text x="12" y="88" class="t s-muted" font-size="12">x=0</text><text x="12" y="148" class="t s-muted" font-size="12">x=1</text>
+  <rect x="50" y="60" width="70" height="50" class="f-keep-soft"/><rect x="120" y="60" width="70" height="50" class="f-keep-soft"/>
+  <rect x="50" y="120" width="70" height="50" class="f-other-soft"/><rect x="120" y="120" width="70" height="50" class="f-other-soft"/>
+  <rect x="50" y="60" width="140" height="50" class="l-keep" stroke-width="1.5"/>
+  <rect x="50" y="120" width="140" height="50" class="l-other" stroke-width="1.5"/>
+  <text x="85" y="91" class="t s-ink" font-size="14" text-anchor="middle">1/√2</text>
+  <text x="155" y="91" class="t s-muted" font-size="14" text-anchor="middle">0</text>
+  <text x="85" y="151" class="t s-muted" font-size="14" text-anchor="middle">0</text>
+  <text x="155" y="151" class="t s-ink" font-size="14" text-anchor="middle">1/√2</text>
+  <line x1="200" y1="85" x2="262" y2="70" class="l-keep" stroke-width="1.5"/>
+  <polygon points="262,70 252,68 255,76" class="s-keep"/>
+  <line x1="200" y1="145" x2="262" y2="160" class="l-other" stroke-width="1.5"/>
+  <polygon points="262,160 251,161 255,153" class="s-other"/>
+  <text x="270" y="60" class="t s-keep" font-size="13">X=0: keep row 0, p = 1/2</text>
+  <text x="270" y="80" class="t s-keep" font-size="13">÷ √(1/2) →  |00⟩</text>
+  <text x="270" y="152" class="t s-other" font-size="13">X=1: keep row 1, p = 1/2</text>
+  <text x="270" y="172" class="t s-other" font-size="13">÷ √(1/2) →  |11⟩</text>
+</svg>
+<figcaption>Same grid as for \(|\psi\rangle\) above, now for \(|\Phi^+\rangle\): each row holds one nonzero amplitude, so each outcome leaves a single basis ket.</figcaption>
+</figure>
+    <p>\(\Pi_0\) keeps the terms with left symbol 0: \(\Pi_0|\Phi^+\rangle = \tfrac{1}{\sqrt2}|00\rangle\), squared length \(\tfrac12\). Divide by \(\sqrt{1/2}\): the state is \(|00\rangle\). Likewise \(p(X{=}1) = \tfrac12\), leaving \(|11\rangle\); \(\tfrac12 + \tfrac12 = 1\).</p>
+    <p>With the Bell state \(|\Phi^+\rangle = (|00\rangle+|11\rangle)/\sqrt2\) the effect is total: \(p(X{=}0)=p(X{=}1)=0.5\), and after \(X=0\) the state is \(|00\rangle\), so \(Y\) is then certain to read 0 too.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 4</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 4: Measuring X alone (a partial measurement)</span><span class="se">\n</span><span class="s2">        Π_a = |a&gt;&lt;a| ⊗ I&quot;</span><span class="p">)</span>
+<span class="n">psi4</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>          <span class="c1"># (|00&gt; + |01&gt; + |10&gt;)/√3, index 2x+y</span>
+<span class="n">PX0</span><span class="p">,</span> <span class="n">PX1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">proj</span><span class="p">(</span><span class="n">ket0</span><span class="p">),</span> <span class="n">I</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">proj</span><span class="p">(</span><span class="n">ket1</span><span class="p">),</span> <span class="n">I</span><span class="p">)</span>   <span class="c1"># X is the LEFT slot</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Π_0 + Π_1 = I ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">PX0</span> <span class="o">+</span> <span class="n">PX1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">4</span><span class="p">)))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;p(X=0), p(X=1) =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">probs4</span><span class="p">([</span><span class="n">PX0</span><span class="p">,</span> <span class="n">PX1</span><span class="p">],</span> <span class="n">psi4</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>   <span class="c1"># 2/3, 1/3</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;after X=0 =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">post4</span><span class="p">(</span><span class="n">PX0</span><span class="p">,</span> <span class="n">psi4</span><span class="p">),</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (= |0&gt;|+&gt;)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;after X=1 =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">post4</span><span class="p">(</span><span class="n">PX1</span><span class="p">,</span> <span class="n">psi4</span><span class="p">),</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (= |10&gt;)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Qiskit, X = qubit 1:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">Statevector</span><span class="p">(</span><span class="n">psi4</span><span class="p">)</span><span class="o">.</span><span class="n">probabilities</span><span class="p">([</span><span class="mi">1</span><span class="p">]),</span> <span class="mi">4</span><span class="p">))</span>
+<span class="c1"># step 4 checkpoint (predict first): Φ+ measured on X</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Bell Φ+: p(X=0), p(X=1) =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">probs4</span><span class="p">([</span><span class="n">PX0</span><span class="p">,</span> <span class="n">PX1</span><span class="p">],</span> <span class="n">UB</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]),</span> <span class="mi">4</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Φ+ after X=0 =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">post4</span><span class="p">(</span><span class="n">PX0</span><span class="p">,</span> <span class="n">UB</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]),</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (= |00&gt;)&quot;</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 4: Measuring X alone (a partial measurement)
+        Π_a = |a&gt;&lt;a| ⊗ I
+============================================================
+Π_0 + Π_1 = I ? True
+p(X=0), p(X=1) = [0.6667 0.3333]
+after X=0 = [0.7071 0.7071 0.     0.    ]   (= |0&gt;|+&gt;)
+after X=1 = [0. 0. 1. 0.]   (= |10&gt;)
+Qiskit, X = qubit 1: [0.6667 0.3333]
+Bell Φ+: p(X=0), p(X=1) = [0.5 0.5]
+Φ+ after X=0 = [1.+0.j 0.+0.j 0.+0.j 0.+0.j]   (= |00&gt;)
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-5" aria-labelledby="h-step-5">
+<div class="progress"><span class="plabel">Step 5 of 6</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-5" tabindex="-1">Step 5: SWAP splits the Bell basis</h2>
+
+<p class="part">Intuition</p>
+<p>The claim in the notes: <em>any projective measurement can be carried out with unitary gates, extra qubits (ancillas) and standard-basis measurements.</em> So allowing projective measurements in the model gives nothing new. We will not prove the general claim here; we will check it completely on Watrous's example, the measurement from Sitting 3b:</p>
+<div class="math-scroll">\[ \Pi_0 = |\Phi^+\rangle\langle\Phi^+| + |\Phi^-\rangle\langle\Phi^-| + |\Psi^+\rangle\langle\Psi^+| \ \ \text{(symmetric)}, \qquad \Pi_1 = |\Psi^-\rangle\langle\Psi^-| \ \ \text{(singlet)} . \]</div>
+<p>This step finds the one gate that tells the two rooms apart: swapping the qubits leaves every state in the \(\Pi_0\) room alone and flips the sign of the state in the \(\Pi_1\) room. Step 6 builds the circuit.</p>
+
+<p class="part">The concrete case</p>
+<figure>
+<svg viewBox="0 0 640 170" role="img" aria-label="Bell basis split by SWAP: Phi plus, Phi minus, Psi plus have SWAP value plus 1 and form Pi_0; Psi minus has value minus 1 and forms Pi_1">
+  <rect x="20" y="20" width="400" height="120" rx="8" class="f-keep-soft"/>
+  <rect x="20" y="20" width="400" height="120" rx="8" class="l-keep" stroke-width="1.5"/>
+  <text x="34" y="44" class="ts s-keep" font-size="14" font-weight="600">SWAP = +1 room: Π₀ (3 dimensions, symmetric)</text>
+  <rect x="40" y="62" width="110" height="52" rx="6" class="f-bg"/><rect x="40" y="62" width="110" height="52" rx="6" class="l-keep" stroke-width="1"/>
+  <text x="95" y="94" class="t s-ink" font-size="15" text-anchor="middle">|Φ⁺⟩</text>
+  <rect x="165" y="62" width="110" height="52" rx="6" class="f-bg"/><rect x="165" y="62" width="110" height="52" rx="6" class="l-keep" stroke-width="1"/>
+  <text x="220" y="94" class="t s-ink" font-size="15" text-anchor="middle">|Φ⁻⟩</text>
+  <rect x="290" y="62" width="110" height="52" rx="6" class="f-bg"/><rect x="290" y="62" width="110" height="52" rx="6" class="l-keep" stroke-width="1"/>
+  <text x="345" y="94" class="t s-ink" font-size="15" text-anchor="middle">|Ψ⁺⟩</text>
+  <rect x="440" y="20" width="180" height="120" rx="8" class="f-other-soft"/>
+  <rect x="440" y="20" width="180" height="120" rx="8" class="l-other" stroke-width="1.5"/>
+  <text x="454" y="44" class="ts s-other" font-size="14" font-weight="600">SWAP = −1 room: Π₁</text>
+  <rect x="475" y="62" width="110" height="52" rx="6" class="f-bg"/><rect x="475" y="62" width="110" height="52" rx="6" class="l-other" stroke-width="1"/>
+  <text x="530" y="94" class="t s-ink" font-size="15" text-anchor="middle">|Ψ⁻⟩</text>
+  <text x="20" y="162" class="t s-muted" font-size="13">SWAP = (+1)·Π₀ + (−1)·Π₁      I = Π₀ + Π₁</text>
+</svg>
+<figcaption>The Bell basis sorted by what SWAP does: three vectors it leaves alone (teal), one it negates (amber).</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>SWAP exchanges the two symbols: \(\mathrm{SWAP}|x\,y\rangle = |y\,x\rangle\). With index \(2x+y\) it fixes \(|00\rangle\) and \(|11\rangle\) and exchanges \(|01\rangle\leftrightarrow|10\rangle\):</p>
+<div class="math-scroll">\[ \mathrm{SWAP} = \begin{pmatrix}1&0&0&0\\0&0&1&0\\0&1&0&0\\0&0&0&1\end{pmatrix}, \qquad \mathrm{SWAP}^\dagger = \mathrm{SWAP}, \qquad \mathrm{SWAP}^2 = I . \]</div>
+
+<p class="part">Derivation</p>
+<p>Apply it to each Bell state:</p>
+<ul>
+  <li>\(\mathrm{SWAP}|\Phi^\pm\rangle = (|00\rangle \pm |11\rangle)/\sqrt2 = |\Phi^\pm\rangle\) (each term is its own swap).</li>
+  <li>\(\mathrm{SWAP}|\Psi^+\rangle = (|10\rangle + |01\rangle)/\sqrt2 = |\Psi^+\rangle\).</li>
+  <li>\(\mathrm{SWAP}|\Psi^-\rangle = (|10\rangle - |01\rangle)/\sqrt2 = -|\Psi^-\rangle\). The sign flips.</li>
+</ul>
+<p>The figure above sorts the Bell basis by these results.</p>
+<p><strong>Derivation: \(\mathrm{SWAP} = \Pi_0 - \Pi_1\).</strong> Both sides are linear maps on the 4-dimensional space. If two linear maps agree on every vector of a basis, they agree everywhere (write any vector as a combination of basis vectors and use linearity). Test on the Bell basis, using orthonormality (\(\langle b|b'\rangle = 1\) if equal, 0 otherwise):</p>
+<ul>
+  <li>On \(|\Phi^+\rangle\): \(\Pi_0|\Phi^+\rangle = |\Phi^+\rangle\cdot 1 + |\Phi^-\rangle\cdot 0 + |\Psi^+\rangle\cdot0 = |\Phi^+\rangle\); \(\Pi_1|\Phi^+\rangle = |\Psi^-\rangle\langle\Psi^-|\Phi^+\rangle = 0\). So \((\Pi_0-\Pi_1)|\Phi^+\rangle = |\Phi^+\rangle = \mathrm{SWAP}|\Phi^+\rangle\). Same for \(|\Phi^-\rangle\), \(|\Psi^+\rangle\).</li>
+  <li>On \(|\Psi^-\rangle\): \(\Pi_0|\Psi^-\rangle = 0\), \(\Pi_1|\Psi^-\rangle = |\Psi^-\rangle\). So \((\Pi_0-\Pi_1)|\Psi^-\rangle = -|\Psi^-\rangle = \mathrm{SWAP}|\Psi^-\rangle\).</li>
+</ul>
+<p>Now solve the pair \(\Pi_0 + \Pi_1 = I\), \(\Pi_0 - \Pi_1 = \mathrm{SWAP}\): add them and halve, then subtract and halve.</p>
+<div class="math-scroll">\[ \boxed{\ \Pi_0 = \frac{I + \mathrm{SWAP}}{2}, \qquad \Pi_1 = \frac{I - \mathrm{SWAP}}{2}\ } \]</div>
+
+<p class="part">Verification</p>
+<p>Matrix check:</p>
+<div class="math-scroll">\[ \frac{I+\mathrm{SWAP}}{2} = \begin{pmatrix}1&0&0&0\\0&\tfrac12&\tfrac12&0\\0&\tfrac12&\tfrac12&0\\0&0&0&1\end{pmatrix}, \qquad
+   \frac{I-\mathrm{SWAP}}{2} = \begin{pmatrix}0&0&0&0\\0&\tfrac12&-\tfrac12&0\\0&-\tfrac12&\tfrac12&0\\0&0&0&0\end{pmatrix} = |\Psi^-\rangle\langle\Psi^-| . \]</div>
+<p>The right-hand matrix has entries \(\psi_j\overline{\psi_k}\) with \(|\Psi^-\rangle = (0, \tfrac{1}{\sqrt2}, -\tfrac{1}{\sqrt2}, 0)\), e.g. entry (1,2) is \(\tfrac{1}{\sqrt2}\cdot(-\tfrac{1}{\sqrt2}) = -\tfrac12\). The code confirms both identities (<code>True</code>, <code>True</code>).</p>
+
+<p class="part">What it means</p>
+<p>So the measurement \(\{\Pi_0, \Pi_1\}\) asks one question: <em>is the state symmetric or antisymmetric under swapping the two qubits?</em> A circuit that can apply SWAP “in superposition” can ask it. That is the Fredkin gate.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: SWAP is \(+1\) on the symmetric room and \(-1\) on the singlet, so \(\mathrm{SWAP} = \Pi_0 - \Pi_1\), \(\Pi_0 = (I+\mathrm{SWAP})/2\) and \(\Pi_1 = (I-\mathrm{SWAP})/2\).</p>
+
+<div class="checkpoint" data-answer="-1" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>Let \(|\chi\rangle = |0\rangle|+\rangle - |+\rangle|0\rangle\). Before expanding it into basis kets, predict the number \(\lambda\) in \(\mathrm{SWAP}|\chi\rangle = \lambda|\chi\rangle\) (it is a sign). Then: which outcome of \(\{\Pi_0, \Pi_1\}\) would \(|\chi\rangle\) give?</p>
+  <div class="cp-controls">
+    <label>λ = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="+1 or -1"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(\lambda = -1\): the sign flips, exactly as for \(|\Psi^-\rangle\). Outcome 1, with certainty.</strong></p>
+    <p>SWAP exchanges the slots of any product, not only of basis kets: write \(|a\rangle = \sum_x a_x|x\rangle\), \(|b\rangle = \sum_y b_y|y\rangle\); then \(|a\rangle|b\rangle = \sum_{x,y} a_x b_y|x\,y\rangle\), and SWAP sends this to \(\sum_{x,y} a_x b_y|y\,x\rangle = |b\rangle|a\rangle\). So</p>
+    <div class="math-scroll">\[ \mathrm{SWAP}|\chi\rangle = |+\rangle|0\rangle - |0\rangle|+\rangle = -|\chi\rangle . \]</div>
+    <p>Expanding confirms it is the singlet in disguise: \(|0\rangle|+\rangle = (|00\rangle+|01\rangle)/\sqrt2\) and \(|+\rangle|0\rangle = (|00\rangle+|10\rangle)/\sqrt2\), so \(|\chi\rangle = (|01\rangle-|10\rangle)/\sqrt2 = |\Psi^-\rangle\), already of length 1. Then \(\Pi_1|\chi\rangle = |\chi\rangle\) and \(\Pi_0|\chi\rangle = 0\): \(p(1) = 1\). Any state that changes sign under swapping lies in the \(\Pi_1\) room.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 5</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 5: SWAP splits the Bell basis</span><span class="se">\n</span><span class="s2">        Π0 = (I + SWAP)/2 (+1),  Π1 = (I − SWAP)/2 (−1)&quot;</span><span class="p">)</span>
+<span class="n">SWAP</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
+                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
+                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span>
+                 <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]])</span>                     <span class="c1"># |x y&gt; -&gt; |y x&gt;</span>
+<span class="n">I4</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+<span class="n">bell4</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;Φ+&quot;</span><span class="p">:</span> <span class="n">UB</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="s2">&quot;Φ-&quot;</span><span class="p">:</span> <span class="n">UB</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="s2">&quot;Ψ+&quot;</span><span class="p">:</span> <span class="n">UB</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">],</span> <span class="s2">&quot;Ψ-&quot;</span><span class="p">:</span> <span class="n">psi_minus</span><span class="p">}</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">vec</span> <span class="ow">in</span> <span class="n">bell4</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">sign</span> <span class="o">=</span> <span class="s2">&quot;+&quot;</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">SWAP</span> <span class="o">@</span> <span class="n">vec</span><span class="p">,</span> <span class="n">vec</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;−&quot;</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;SWAP|&quot;</span> <span class="o">+</span> <span class="n">name</span> <span class="o">+</span> <span class="s2">&quot;&gt; = &quot;</span> <span class="o">+</span> <span class="n">sign</span> <span class="o">+</span> <span class="s2">&quot;|&quot;</span> <span class="o">+</span> <span class="n">name</span> <span class="o">+</span> <span class="s2">&quot;&gt;&quot;</span><span class="p">)</span>
+<span class="c1"># step 5 checkpoint (predict first): |χ&gt; = |0&gt;|+&gt; − |+&gt;|0&gt;, SWAP|χ&gt; = λ|χ&gt;</span>
+<span class="n">chi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">ket0</span><span class="p">,</span> <span class="n">ketp</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">ketp</span><span class="p">,</span> <span class="n">ket0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;|χ&gt; =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">chi</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  λ =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">chi</span><span class="p">,</span> <span class="n">SWAP</span> <span class="o">@</span> <span class="n">chi</span><span class="p">)</span><span class="o">.</span><span class="n">real</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">chi</span><span class="p">,</span> <span class="n">chi</span><span class="p">)</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span>
+      <span class="s2">&quot;  p(Π1) =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">chi</span><span class="p">,</span> <span class="n">P1</span> <span class="o">@</span> <span class="n">chi</span><span class="p">)</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>     <span class="c1"># λ = -1, outcome 1 with certainty</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(I + SWAP)/2 = Π0 ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">((</span><span class="n">I4</span> <span class="o">+</span> <span class="n">SWAP</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="n">P0</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(I − SWAP)/2 = Π1 ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">((</span><span class="n">I4</span> <span class="o">-</span> <span class="n">SWAP</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="n">P1</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Π0 =</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">P0</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 5: SWAP splits the Bell basis
+        Π0 = (I + SWAP)/2 (+1),  Π1 = (I − SWAP)/2 (−1)
+============================================================
+SWAP|Φ+&gt; = +|Φ+&gt;
+SWAP|Φ-&gt; = +|Φ-&gt;
+SWAP|Ψ+&gt; = +|Ψ+&gt;
+SWAP|Ψ-&gt; = −|Ψ-&gt;
+|χ&gt; = [ 0.      0.7071 -0.7071  0.    ]   λ = -1.0   p(Π1) = 1.0
+(I + SWAP)/2 = Π0 ? True
+(I − SWAP)/2 = Π1 ? True
+Π0 =
+ [[1.  0.  0.  0. ]
+ [0.  0.5 0.5 0. ]
+ [0.  0.5 0.5 0. ]
+ [0.  0.  0.  1. ]]
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-6" aria-labelledby="h-step-6">
+<div class="progress"><span class="plabel">Step 6 of 6</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-6" tabindex="-1">Step 6: The Fredkin circuit carries out \(\{\Pi_0, \Pi_1\}\)</h2>
+
+<p class="part">Intuition</p>
+<p>Put an ancilla in superposition of “do nothing” and “swap”, let it control a SWAP of the data, then recombine the two branches with a Hadamard. Where the data are symmetric the branches add up on ancilla 0; where they are antisymmetric the sign flip makes them add up on ancilla 1. Reading the ancilla then answers “symmetric or antisymmetric?”.</p>
+
+<p class="part">The concrete case</p>
+<figure>
+<svg viewBox="0 0 700 470" role="img" aria-label="Fredkin measurement circuit with four time slices; under it, one row per slice gives the state in general and for the input ket 01">
+  <!-- wires -->
+  <line x1="120" y1="50" x2="620" y2="50" class="l-ink" stroke-width="2"/>
+  <line x1="120" y1="105" x2="620" y2="105" class="l-ink" stroke-width="2"/>
+  <line x1="120" y1="160" x2="520" y2="160" class="l-ink" stroke-width="2"/>
+  <line x1="562" y1="156" x2="620" y2="156" class="l-ink" stroke-width="1.5"/>
+  <line x1="562" y1="164" x2="620" y2="164" class="l-ink" stroke-width="1.5"/>
+  <text x="112" y="46" class="t s-ink" font-size="13" text-anchor="end">Y (q0)</text>
+  <text x="112" y="62" class="t s-muted" font-size="11" text-anchor="end">doc: Qubit 1</text>
+  <text x="112" y="101" class="t s-ink" font-size="13" text-anchor="end">X (q1)</text>
+  <text x="112" y="117" class="t s-muted" font-size="11" text-anchor="end">doc: Qubit 2</text>
+  <text x="112" y="156" class="t s-ink" font-size="13" text-anchor="end">ancilla (q2)</text>
+  <text x="112" y="172" class="t s-muted" font-size="11" text-anchor="end">starts |0⟩</text>
+  <!-- data input brace -->
+  <text x="128" y="82" class="t s-gate" font-size="14">|ψ⟩</text>
+  <!-- H -->
+  <rect x="215" y="138" width="44" height="44" class="f-gate-soft"/><rect x="215" y="138" width="44" height="44" class="l-gate" stroke-width="2"/>
+  <text x="237" y="167" class="ts s-gate" font-size="19" font-weight="600" text-anchor="middle">H</text>
+  <!-- CSWAP -->
+  <line x1="340" y1="50" x2="340" y2="160" class="l-ink" stroke-width="2"/>
+  <circle cx="340" cy="160" r="6.5" class="s-ink"/>
+  <line x1="331" y1="41" x2="349" y2="59" class="l-ink" stroke-width="2.4"/><line x1="349" y1="41" x2="331" y2="59" class="l-ink" stroke-width="2.4"/>
+  <line x1="331" y1="96" x2="349" y2="114" class="l-ink" stroke-width="2.4"/><line x1="349" y1="96" x2="331" y2="114" class="l-ink" stroke-width="2.4"/>
+  <text x="340" y="26" class="ts s-muted" font-size="12" text-anchor="middle">Fredkin (CSWAP)</text>
+  <!-- H -->
+  <rect x="420" y="138" width="44" height="44" class="f-gate-soft"/><rect x="420" y="138" width="44" height="44" class="l-gate" stroke-width="2"/>
+  <text x="442" y="167" class="ts s-gate" font-size="19" font-weight="600" text-anchor="middle">H</text>
+  <!-- measure -->
+  <rect x="518" y="138" width="44" height="44" class="f-bg"/><rect x="518" y="138" width="44" height="44" class="l-ink" stroke-width="2"/>
+  <path d="M 526 172 A 14 14 0 0 1 554 172" class="l-ink" stroke-width="1.6"/>
+  <line x1="540" y1="172" x2="551" y2="150" class="l-ink" stroke-width="1.6"/>
+  <text x="626" y="152" class="t s-keep" font-size="12">0 → Π₀</text>
+  <text x="626" y="172" class="t s-other" font-size="12">1 → Π₁</text>
+  <!-- slices -->
+  <g class="l-muted" stroke-width="1" stroke-dasharray="4 4">
+    <line x1="185" y1="35" x2="185" y2="200"/><line x1="295" y1="35" x2="295" y2="200"/>
+    <line x1="390" y1="35" x2="390" y2="200"/><line x1="495" y1="35" x2="495" y2="200"/>
+  </g>
+  <text x="185" y="216" class="t s-muted" font-size="13" text-anchor="middle">t0</text>
+  <text x="295" y="216" class="t s-muted" font-size="13" text-anchor="middle">t1</text>
+  <text x="390" y="216" class="t s-muted" font-size="13" text-anchor="middle">t2</text>
+  <text x="495" y="216" class="t s-muted" font-size="13" text-anchor="middle">t3</text>
+  <!-- state ladder -->
+  <text x="20" y="250" class="ts s-ink" font-size="13" font-weight="600">slice</text>
+  <text x="70" y="250" class="ts s-ink" font-size="13" font-weight="600">any |ψ⟩  (ancilla written first)</text>
+  <text x="400" y="250" class="ts s-ink" font-size="13" font-weight="600">|ψ⟩ = |01⟩</text>
+  <line x1="20" y1="258" x2="680" y2="258" class="l-faint" stroke-width="1"/>
+  <text x="20" y="284" class="t s-muted" font-size="13">t0</text>
+  <text x="70" y="284" class="t s-ink" font-size="13">|0⟩|ψ⟩</text>
+  <text x="400" y="284" class="t s-ink" font-size="13">|0⟩|01⟩</text>
+  <text x="20" y="320" class="t s-muted" font-size="13">t1</text>
+  <text x="70" y="320" class="t s-gate" font-size="13">(|0⟩|ψ⟩ + |1⟩|ψ⟩)/√2</text>
+  <text x="400" y="320" class="t s-ink" font-size="13">(|0⟩|01⟩ + |1⟩|01⟩)/√2</text>
+  <text x="20" y="356" class="t s-muted" font-size="13">t2</text>
+  <text x="70" y="356" class="t s-ink" font-size="13">(|0⟩|ψ⟩ + |1⟩ <tspan class="s-gate">SWAP|ψ⟩</tspan>)/√2</text>
+  <text x="400" y="356" class="t s-ink" font-size="13">(|0⟩|01⟩ + |1⟩<tspan class="s-gate">|10⟩</tspan>)/√2</text>
+  <text x="20" y="392" class="t s-muted" font-size="13">t3</text>
+  <text x="70" y="392" class="t s-keep" font-size="13">|0⟩ (I+SWAP)/2 |ψ⟩</text>
+  <text x="70" y="412" class="t s-other" font-size="13">+ |1⟩ (I−SWAP)/2 |ψ⟩</text>
+  <text x="400" y="392" class="t s-keep" font-size="13">|0⟩ (|01⟩+|10⟩)/2</text>
+  <text x="400" y="412" class="t s-other" font-size="13">+ |1⟩ (|01⟩−|10⟩)/2</text>
+  <text x="70" y="440" class="t s-keep" font-size="13">= |0⟩ Π₀|ψ⟩ <tspan class="s-other">+ |1⟩ Π₁|ψ⟩</tspan></text>
+  <text x="400" y="440" class="t s-keep" font-size="13">= |0⟩ |Ψ⁺⟩/√2 <tspan class="s-other">+ |1⟩ |Ψ⁻⟩/√2</tspan></text>
+</svg>
+<figcaption>Redraw of the document's figure with Qiskit qubit numbers added and the state written at each dashed time slice. Blue marks what the newest gate changed; teal and amber are the parts that lead to ancilla outcome 0 and 1.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>Qubit roles (matching the document's figure: data on top, ancilla at the bottom): \(Y\) = qubit 0 (top), \(X\) = qubit 1, ancilla \(A\) = qubit 2 (bottom). In Qiskit the highest-numbered qubit is the left symbol, so a basis ket reads \(|a\,x\,y\rangle = |a\rangle\otimes|x\,y\rangle\): <strong>ancilla in the left slot</strong>, index \(4a+2x+y\). The Fredkin (controlled-SWAP) gate swaps \(X\) and \(Y\) when the ancilla is 1 and does nothing when it is 0.</p>
+
+<p class="part">Derivation: the circuit, one time slice at a time</p>
+<p><strong>t0 → t1 (Hadamard on the ancilla).</strong> \(H|0\rangle = (|0\rangle+|1\rangle)/\sqrt2\), and the data are untouched:</p>
+<div class="math-scroll">\[ |0\rangle|\psi\rangle \;\to\; \tfrac{1}{\sqrt2}\big(|0\rangle|\psi\rangle + |1\rangle|\psi\rangle\big). \]</div>
+<p><strong>t1 → t2 (Fredkin).</strong> It acts term by term (it is linear). The term with ancilla 0 is left alone; the term with ancilla 1 gets SWAP on the data:</p>
+<div class="math-scroll">\[ \to\; \tfrac{1}{\sqrt2}\big(|0\rangle|\psi\rangle + |1\rangle\,\mathrm{SWAP}|\psi\rangle\big). \]</div>
+<p><strong>t2 → t3 (Hadamard on the ancilla again).</strong> Use \(H|0\rangle = (|0\rangle+|1\rangle)/\sqrt2\) and \(H|1\rangle = (|0\rangle-|1\rangle)/\sqrt2\):</p>
+<div class="math-scroll">\[ \to\; \tfrac12\Big[(|0\rangle+|1\rangle)|\psi\rangle + (|0\rangle-|1\rangle)\,\mathrm{SWAP}|\psi\rangle\Big]
+   = |0\rangle\otimes\frac{I+\mathrm{SWAP}}{2}|\psi\rangle \;+\; |1\rangle\otimes\frac{I-\mathrm{SWAP}}{2}|\psi\rangle . \]</div>
+<p>The second equality collects the \(|0\rangle\) terms and the \(|1\rangle\) terms. By Step 5, this is</p>
+<div class="math-scroll">\[ |0\rangle\otimes\Pi_0|\psi\rangle \;+\; |1\rangle\otimes\Pi_1|\psi\rangle . \]</div>
+
+<h3>Measuring the ancilla</h3>
+<p>Measuring the ancilla alone is a partial measurement (Step 4), with the ancilla now in the left slot: use \(|a\rangle\langle a|\otimes I_4\). It keeps the term with ancilla \(a\):</p>
+<div class="math-scroll">\[ p(\text{ancilla}=0) = \big\|\,|0\rangle\otimes\Pi_0|\psi\rangle\big\|^2 = \big\|\Pi_0|\psi\rangle\big\|^2 = \langle\psi|\Pi_0|\psi\rangle . \]</div>
+<p>(\(\| |0\rangle\otimes|v\rangle\| = \||v\rangle\|\) because \(|0\rangle\) has length 1.) You can also get it straight from SWAP, without the Bell states, using \(\mathrm{SWAP}^\dagger = \mathrm{SWAP}\) and \(\mathrm{SWAP}^2 = I\):</p>
+<div class="math-scroll">\[ \Big\|\tfrac{I+\mathrm{SWAP}}{2}|\psi\rangle\Big\|^2 = \langle\psi|\tfrac{(I+\mathrm{SWAP})^2}{4}|\psi\rangle = \langle\psi|\tfrac{I+2\,\mathrm{SWAP}+I}{4}|\psi\rangle
+   = \langle\psi|\tfrac{I+\mathrm{SWAP}}{2}|\psi\rangle = \frac{1+\langle\psi|\mathrm{SWAP}|\psi\rangle}{2}. \]</div>
+<p>The post-measurement state after ancilla outcome \(a\) is \(|a\rangle\otimes\Pi_a|\psi\rangle/\|\Pi_a|\psi\rangle\|\): the ancilla is left in a definite \(|a\rangle\), not entangled with the data, and the data hold exactly the state the projective measurement \(\{\Pi_0,\Pi_1\}\) would have left. Same probabilities, same post-measurement states: the circuit <em>is</em> that measurement.</p>
+
+<p class="part">Verification</p>
+<h3>Tracing concrete inputs</h3>
+<figure>
+<svg viewBox="0 0 660 250" role="img" aria-label="Outcome tree: input ket 01 gives ancilla 0 with p one half leaving Psi plus, ancilla 1 with p one half leaving Psi minus; input Psi minus gives ancilla 1 with certainty; input ket 00 gives ancilla 0 with certainty">
+  <!-- |01> -->
+  <rect x="20" y="40" width="90" height="40" rx="6" class="f-gate-soft"/><rect x="20" y="40" width="90" height="40" rx="6" class="l-gate" stroke-width="1.5"/>
+  <text x="65" y="66" class="t s-gate" font-size="15" text-anchor="middle">|01⟩</text>
+  <line x1="110" y1="60" x2="200" y2="30" class="l-keep" stroke-width="2"/>
+  <line x1="110" y1="60" x2="200" y2="92" class="l-other" stroke-width="2"/>
+  <text x="208" y="34" class="t s-keep" font-size="14">ancilla 0, p = 1/2 → |Ψ⁺⟩</text>
+  <text x="208" y="96" class="t s-other" font-size="14">ancilla 1, p = 1/2 → |Ψ⁻⟩</text>
+  <text x="470" y="64" class="ts s-muted" font-size="12">⟨01|SWAP|01⟩ = ⟨01|10⟩ = 0</text>
+  <!-- Psi- -->
+  <rect x="20" y="130" width="90" height="40" rx="6" class="f-gate-soft"/><rect x="20" y="130" width="90" height="40" rx="6" class="l-gate" stroke-width="1.5"/>
+  <text x="65" y="156" class="t s-gate" font-size="15" text-anchor="middle">|Ψ⁻⟩</text>
+  <line x1="110" y1="150" x2="200" y2="150" class="l-other" stroke-width="3"/>
+  <text x="208" y="146" class="t s-other" font-size="14">ancilla 1, p = 1 → |Ψ⁻⟩</text>
+  <text x="208" y="164" class="t s-muted" font-size="12">(ancilla 0 has p = 0)</text>
+  <text x="470" y="154" class="ts s-muted" font-size="12">⟨Ψ⁻|SWAP|Ψ⁻⟩ = −1</text>
+  <!-- |00> -->
+  <rect x="20" y="196" width="90" height="40" rx="6" class="f-gate-soft"/><rect x="20" y="196" width="90" height="40" rx="6" class="l-gate" stroke-width="1.5"/>
+  <text x="65" y="222" class="t s-gate" font-size="15" text-anchor="middle">|00⟩</text>
+  <line x1="110" y1="216" x2="200" y2="216" class="l-keep" stroke-width="3"/>
+  <text x="208" y="220" class="t s-keep" font-size="14">ancilla 0, p = 1 → |00⟩</text>
+  <text x="470" y="220" class="ts s-muted" font-size="12">⟨00|SWAP|00⟩ = +1</text>
+</svg>
+<figcaption>Each input with its outcome probabilities \(p(0) = (1+\langle\psi|\mathrm{SWAP}|\psi\rangle)/2\) and the data state left behind.</figcaption>
+</figure>
+<p><strong>Input \(|01\rangle\).</strong> \(\mathrm{SWAP}|01\rangle = |10\rangle\), so \(\langle 01|\mathrm{SWAP}|01\rangle = \langle01|10\rangle = 0\) and \(p(0) = \tfrac{1+0}{2} = \tfrac12\), \(p(1) = \tfrac12\). At t3 the full state is</p>
+<div class="math-scroll">\[ \tfrac12\big(|0\,01\rangle + |0\,10\rangle + |1\,01\rangle - |1\,10\rangle\big), \]</div>
+<p>which is what Qiskit prints: \(\tfrac12|001\rangle + \tfrac12|010\rangle + \tfrac12|101\rangle - \tfrac12|110\rangle\). Ancilla 0 leaves \((|01\rangle+|10\rangle)/\sqrt2 = |\Psi^+\rangle\); ancilla 1 leaves \((|01\rangle-|10\rangle)/\sqrt2 = |\Psi^-\rangle\). A product input comes out entangled: the measurement itself created the entanglement. In 1000 shots the code sees roughly 500 of each (the exact split changes from run to run).</p>
+<p><strong>Input \(|\Psi^-\rangle\).</strong> \(\mathrm{SWAP}|\Psi^-\rangle = -|\Psi^-\rangle\), so \(\tfrac{I+\mathrm{SWAP}}{2}|\Psi^-\rangle = \tfrac{|\Psi^-\rangle - |\Psi^-\rangle}{2} = 0\). The t3 state is \(|1\rangle|\Psi^-\rangle\): outcome 1 with certainty (1000 of 1000 shots), and the singlet is left undisturbed.</p>
+<p><strong>Input \(|00\rangle\).</strong> It is unchanged by SWAP, so \(p(0) = 1\).</p>
+
+<h3>Checking the document's figure against the derivation</h3>
+<ul>
+  <li><strong>Agrees:</strong> ancilla at the bottom starting in \(|0\rangle\); H, then a controlled-SWAP with the control dot on the ancilla and the two × marks on the data wires, then H, then a standard-basis measurement of the ancilla; outcome 0 ↔ \(\Pi_0\) (symmetric), outcome 1 ↔ \(\Pi_1 = |\Psi^-\rangle\langle\Psi^-|\). This is exactly what the time-slice derivation and the ancilla measurement above derive.</li>
+  <li><strong>Agrees:</strong> the caption's claim that the circuit gives the same probabilities <em>and</em> the same post-measurement state on the data qubits. “Measuring the ancilla” above shows the ancilla ends in a definite \(|a\rangle\) with the data in \(\Pi_a|\psi\rangle/\|\Pi_a|\psi\rangle\|\).</li>
+  <li><strong>Labelling mismatch (not a mathematical error):</strong> the figure names the data wires “Qubit 1” (top) and “Qubit 2” (middle). In our Qiskit convention the top wire is qubit 0 (\(Y\)) and the middle is qubit 1 (\(X\)); the ancilla is qubit 2. Here it is harmless, because SWAP treats the two data qubits the same way and \(\Pi_0, \Pi_1\) do not change if you relabel them. It would matter for a measurement that is not symmetric in the two qubits, such as measuring \(X\) alone.</li>
+  <li><strong>Minor:</strong> the figure does not label the data input as \(|\psi\rangle\); the redraw above adds it.</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>Nothing beyond the ordinary circuit model was needed: two Hadamards, one controlled-SWAP, one ancilla and one standard-basis measurement reproduce both the statistics and the state change of \(\{\Pi_0, \Pi_1\}\). Allowing projective measurements as a primitive adds convenience, not power.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: H, controlled-SWAP, H turns “symmetric or antisymmetric?” into “is the ancilla 0 or 1?”, so this projective measurement needs nothing beyond gates, one ancilla and a standard-basis measurement.</p>
+
+<div class="checkpoint" data-answer="1" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>Feed \(|\Phi^+\rangle = (|00\rangle+|11\rangle)/\sqrt2\) into the circuit. Which ancilla outcome do you get, with what probability, and what data state is left? Type \(p(\text{ancilla}=0)\).</p>
+  <div class="cp-controls">
+    <label>p(ancilla = 0) = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 1/2"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>Ancilla 0 with certainty: \(p(0) = 1\), \(p(1) = 0\); the data are left in \(|\Phi^+\rangle\), undisturbed.</strong></p>
+    <p>Inputs \(|00\rangle\) and \(|\Phi^+\rangle\): both are unchanged by SWAP, so \(p(0) = 1\). In detail: \(\mathrm{SWAP}|\Phi^+\rangle = |\Phi^+\rangle\), so \(\langle\Phi^+|\mathrm{SWAP}|\Phi^+\rangle = 1\) and \(p(0) = \tfrac{1+1}{2} = 1\). At t3, \(\tfrac{I+\mathrm{SWAP}}{2}|\Phi^+\rangle = |\Phi^+\rangle\) and \(\tfrac{I-\mathrm{SWAP}}{2}|\Phi^+\rangle = 0\), so the full state is \(|0\rangle|\Phi^+\rangle\). This is the mirror image of the \(|\Psi^-\rangle\) input, which gives ancilla 1 with certainty.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 6</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 6: The Fredkin circuit carries out {Π0, Π1}</span><span class="se">\n</span><span class="s2">        Y = q0, X = q1, ancilla = q2&quot;</span><span class="p">)</span>
+<span class="n">fred</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">fred</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>                 <span class="c1"># ancilla: |0&gt; -&gt; |+&gt;</span>
+<span class="n">fred</span><span class="o">.</span><span class="n">cswap</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>       <span class="c1"># if ancilla = 1, swap Y and X</span>
+<span class="n">fred</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>                 <span class="c1"># ancilla: recombine</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">fred</span><span class="o">.</span><span class="n">draw</span><span class="p">())</span>
+<span class="n">UF</span> <span class="o">=</span> <span class="n">Operator</span><span class="p">(</span><span class="n">fred</span><span class="p">)</span><span class="o">.</span><span class="n">data</span>  <span class="c1"># ancilla = q2 is the LEFT slot: index 4a + 2x + y</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;block ancilla 0 -&gt; 0 = (I+SWAP)/2 ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">UF</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="mi">4</span><span class="p">],</span> <span class="n">P0</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;block ancilla 0 -&gt; 1 = (I−SWAP)/2 ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">UF</span><span class="p">[</span><span class="mi">4</span><span class="p">:</span><span class="mi">8</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="mi">4</span><span class="p">],</span> <span class="n">P1</span><span class="p">))</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">fredkin_out</span><span class="p">(</span><span class="n">psi2</span><span class="p">):</span>
+    <span class="c1"># ancilla |0&gt; on q2 (left slot) ⊗ two-qubit data |ψ&gt; on q0, q1</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;0&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">Statevector</span><span class="p">(</span><span class="n">psi2</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">start</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">fred</span><span class="p">)</span>
+
+<span class="n">ket01</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+<span class="n">ket00</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">psi2</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&quot;|01&gt;&quot;</span><span class="p">,</span> <span class="n">ket01</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;|00&gt;&quot;</span><span class="p">,</span> <span class="n">ket00</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;Φ+  &quot;</span><span class="p">,</span> <span class="n">UB</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]),</span> <span class="p">(</span><span class="s2">&quot;Ψ-  &quot;</span><span class="p">,</span> <span class="n">psi_minus</span><span class="p">)]:</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">fredkin_out</span><span class="p">(</span><span class="n">psi2</span><span class="p">)</span><span class="o">.</span><span class="n">probabilities</span><span class="p">([</span><span class="mi">2</span><span class="p">])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="s2">&quot; ancilla p(0), p(1) =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span>
+          <span class="s2">&quot;   &lt;ψ|Π0|ψ&gt; =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">psi2</span><span class="p">,</span> <span class="n">P0</span> <span class="o">@</span> <span class="n">psi2</span><span class="p">)</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">|01&gt;: full 3-qubit state after the circuit&quot;</span><span class="p">)</span>
+<span class="n">out</span> <span class="o">=</span> <span class="n">fredkin_out</span><span class="p">(</span><span class="n">ket01</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">out</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="s1">&#39;latex&#39;</span><span class="p">))</span>
+<span class="n">v</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">data</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;ancilla 0: data =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="mi">4</span><span class="p">]</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="mi">4</span><span class="p">]),</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot; = Ψ+ ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="mi">4</span><span class="p">]</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="mi">4</span><span class="p">]),</span> <span class="n">UB</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;ancilla 1: data =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="mi">4</span><span class="p">:</span><span class="mi">8</span><span class="p">]</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="mi">4</span><span class="p">:</span><span class="mi">8</span><span class="p">]),</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot; = Ψ- ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="mi">4</span><span class="p">:</span><span class="mi">8</span><span class="p">]</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="mi">4</span><span class="p">:</span><span class="mi">8</span><span class="p">]),</span> <span class="n">psi_minus</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">psi2</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&quot;|01&gt;&quot;</span><span class="p">,</span> <span class="n">ket01</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;Ψ- &quot;</span><span class="p">,</span> <span class="n">psi_minus</span><span class="p">)]:</span>
+    <span class="n">counts</span> <span class="o">=</span> <span class="n">fredkin_out</span><span class="p">(</span><span class="n">psi2</span><span class="p">)</span><span class="o">.</span><span class="n">sample_counts</span><span class="p">(</span><span class="mi">1000</span><span class="p">,</span> <span class="n">qargs</span><span class="o">=</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>   <span class="c1"># measure the ancilla only</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;1000 shots on &quot;</span> <span class="o">+</span> <span class="n">name</span> <span class="o">+</span> <span class="s2">&quot;, ancilla:&quot;</span><span class="p">,</span> <span class="p">{</span><span class="nb">str</span><span class="p">(</span><span class="n">k</span><span class="p">):</span> <span class="nb">int</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">counts</span><span class="o">.</span><span class="n">items</span><span class="p">())})</span>
+<span class="c1"># expect: |01&gt; about 500 / 500,  Ψ- always &#39;1&#39;</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 6: The Fredkin circuit carries out {Π0, Π1}
+        Y = q0, X = q1, ancilla = q2
+============================================================
+                  
+q_0: ──────X──────
+           │      
+q_1: ──────X──────
+     ┌───┐ │ ┌───┐
+q_2: ┤ H ├─■─┤ H ├
+     └───┘   └───┘
+block ancilla 0 -&gt; 0 = (I+SWAP)/2 ? True
+block ancilla 0 -&gt; 1 = (I−SWAP)/2 ? True
+|01&gt;  ancilla p(0), p(1) = [0.5 0.5]    &lt;ψ|Π0|ψ&gt; = 0.5
+|00&gt;  ancilla p(0), p(1) = [1. 0.]    &lt;ψ|Π0|ψ&gt; = 1.0
+Φ+    ancilla p(0), p(1) = [1. 0.]    &lt;ψ|Π0|ψ&gt; = 1.0
+Ψ-    ancilla p(0), p(1) = [0. 1.]    &lt;ψ|Π0|ψ&gt; = 0.0
+
+|01&gt;: full 3-qubit state after the circuit
+</pre><div class="out out-math">\[\frac{1}{2} |001\rangle+\frac{1}{2} |010\rangle+\frac{1}{2} |101\rangle- \frac{1}{2} |110\rangle\]</div><pre class="out">ancilla 0: data = [0.    +0.j 0.7071+0.j 0.7071+0.j 0.    +0.j]  = Ψ+ ? True
+ancilla 1: data = [ 0.    +0.j  0.7071+0.j -0.7071+0.j  0.    +0.j]  = Ψ- ? True
+1000 shots on |01&gt;, ancilla: {&#x27;0&#x27;: 519, &#x27;1&#x27;: 481}
+1000 shots on Ψ- , ancilla: {&#x27;1&#x27;: 1000}
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="consolidation" aria-labelledby="h-consolidation">
+<div class="progress"><span class="plabel">Consolidation</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-consolidation" tabindex="-1">Consolidation</h2>
+
+<h3>Digest of the sitting</h3>
+<ul>
+  <li>A projective measurement is a set of projections \(\{\Pi_k\}\) with \(\sum_k\Pi_k = I\).</li>
+  <li>\(p(k) = \|\Pi_k|\psi\rangle\|^2 = \langle\psi|\Pi_k|\psi\rangle\): equal because \(\Pi_k^\dagger = \Pi_k\) and \(\Pi_k^2 = \Pi_k\); they add to 1 because \(\sum_k\Pi_k = I\) and \(\langle\psi|\psi\rangle = 1\).</li>
+  <li>After outcome \(k\): \(\Pi_k|\psi\rangle/\sqrt{p(k)}\).</li>
+  <li>Standard basis \(\Pi_a = |a\rangle\langle a|\) gives \(|\alpha_a|^2\) and \(|a\rangle\) up to a global phase; measuring \(X\) alone uses \(|a\rangle\langle a|\otimes I_Y\).</li>
+  <li>\(\Pi_0 = (I+\mathrm{SWAP})/2\), \(\Pi_1 = (I-\mathrm{SWAP})/2\), and the Fredkin circuit carries out \(\{\Pi_0,\Pi_1\}\) exactly.</li>
+</ul>
+<p><strong>The distinction to keep:</strong> the probability needs only \(\Pi_k\) and \(|\psi\rangle\); the post-measurement state needs the kept vector \(\Pi_k|\psi\rangle\) itself, not just its length.</p>
+
+<h3>Check questions</h3>
+<p>Work them by hand first. The Colab section has matching fill-in variables (<code>my_4a_p</code>, <code>my_4a_state</code>, <code>my_4b</code>, <code>my_4c</code>).</p>
+<ol type="a">
+  <li>\(|\psi\rangle = \tfrac{1}{\sqrt3}(|00\rangle + |10\rangle + |11\rangle)\). Measure \(X\) alone (\(\Pi_a = |a\rangle\langle a|\otimes I\)). What is \(p(X{=}1)\), and what is the state after outcome 1 (as 4 amplitudes \([a_{00}, a_{01}, a_{10}, a_{11}]\))?</li>
+  <li>Feed \(|\psi\rangle = \tfrac{\sqrt3}{2}|01\rangle - \tfrac12|10\rangle\) into the Fredkin circuit. What is \(p(\text{ancilla} = 0)\)? (Hint: \(\langle\psi|(I+\mathrm{SWAP})/2|\psi\rangle\).)</li>
+  <li>Is \(\big\{\,|00\rangle\langle00| + |11\rangle\langle11|,\ \ |01\rangle\langle01|\,\big\}\) a projective measurement? True or False, and why?</li>
+</ol>
+
+<details>
+  <summary>Answer key (open after trying)</summary>
+  <h3>(a) \(p(X{=}1) = 2/3\); state \(|1\rangle|+\rangle = [0, 0, 0.7071, 0.7071]\)</h3>
+  <p>\(\Pi_1 = |1\rangle\langle1|\otimes I\) keeps the terms whose left symbol is 1:</p>
+  <div class="math-scroll">\[ \Pi_1|\psi\rangle = \tfrac{1}{\sqrt3}\big(|10\rangle + |11\rangle\big), \qquad p(X{=}1) = \big(\tfrac{1}{\sqrt3}\big)^2 + \big(\tfrac{1}{\sqrt3}\big)^2 = \tfrac23 \approx 0.6667 . \]</div>
+  <p>Divide by \(\sqrt{2/3}\): each amplitude becomes \(\tfrac{1}{\sqrt3}\cdot\sqrt{\tfrac32} = \tfrac{1}{\sqrt2}\), so the state is \(\tfrac{1}{\sqrt2}(|10\rangle+|11\rangle) = |1\rangle\otimes|+\rangle\), i.e. \([0, 0, 0.7071, 0.7071]\). (Any global phase times this is also accepted, e.g. \([0,0,-0.7071,-0.7071]\).) Check: \(p(X{=}0) = \tfrac13\) from the single term \(|00\rangle\), and \(\tfrac23+\tfrac13 = 1\).</p>
+
+  <h3>(b) \(p(0) = (2-\sqrt3)/4 \approx 0.067\)</h3>
+  <p>Swap the symbols in each term: \(\mathrm{SWAP}|\psi\rangle = \tfrac{\sqrt3}{2}|10\rangle - \tfrac12|01\rangle\). Inner product with \(|\psi\rangle\) (all amplitudes real, so no conjugates to worry about), matching \(|01\rangle\) with \(|01\rangle\) and \(|10\rangle\) with \(|10\rangle\):</p>
+  <div class="math-scroll">\[ \langle\psi|\mathrm{SWAP}|\psi\rangle = \underbrace{\tfrac{\sqrt3}{2}\cdot\big(-\tfrac12\big)}_{|01\rangle} + \underbrace{\big(-\tfrac12\big)\cdot\tfrac{\sqrt3}{2}}_{|10\rangle} = -\tfrac{\sqrt3}{2} \approx -0.866 . \]</div>
+  <div class="math-scroll">\[ p(0) = \frac{1 + \langle\psi|\mathrm{SWAP}|\psi\rangle}{2} = \frac{1-\tfrac{\sqrt3}{2}}{2} = \frac{2-\sqrt3}{4} \approx 0.067, \qquad p(1) \approx 0.933 . \]</div>
+  <p>Cross-check with the Bell route: \(|\psi\rangle\) has no \(|00\rangle\) or \(|11\rangle\) part, so only \(|\Psi^+\rangle\) contributes to \(\Pi_0\): \(\langle\Psi^+|\psi\rangle = \tfrac{1}{\sqrt2}\big(\tfrac{\sqrt3}{2} - \tfrac12\big)\), squared \(= \tfrac{4-2\sqrt3}{8} = \tfrac{2-\sqrt3}{4}\). These are the 30° numbers from Step 1 in reverse: this state is mostly singlet.</p>
+
+  <h3>(c) False</h3>
+  <p>Each piece is a projection (each is a sum of \(|b\rangle\langle b|\) over orthonormal basis kets). But they do not add to the identity:</p>
+  <div class="math-scroll">\[ |00\rangle\langle00| + |11\rangle\langle11| + |01\rangle\langle01| = \mathrm{diag}(1, 1, 0, 1) \neq I . \]</div>
+  <p>The \(|10\rangle\) room is missing. On the input \(|10\rangle\) both “probabilities” are 0, and they add to 0, not 1. Completeness is exactly what Derivation 2 needed. Adding \(|10\rangle\langle10|\) to either piece would repair it.</p>
+</details>
+
+<h3>Next</h3>
+<p><strong>Next (Sitting 5):</strong> why the leftover factor \(\alpha_a/|\alpha_a|\) from Step 3 is invisible: global phases, and then the three fundamental limitations.</p>
+
+<details class="codeblock" open><summary><span class="code-tag">Python</span> Check questions in code (fill in your answers, then run)</summary><p class="code-note">Replace each <code>None</code> with your answer (write i as <code>1j</code>) and run. Set the <code>SHOW_ANSWERS…</code> switch to <code>True</code> to print the key.</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ============================================================</span>
+<span class="c1"># SITTING 4 CHECK QUESTIONS</span>
+<span class="c1">#   (a) |ψ&gt; = (|00&gt; + |10&gt; + |11&gt;)/√3. Measure X alone (Π_a = |a&gt;&lt;a| ⊗ I).</span>
+<span class="c1">#       p(X=1) = ?   and the state after outcome 1 as a list of 4 amplitudes</span>
+<span class="c1">#       [amp00, amp01, amp10, amp11]   (√2 = np.sqrt(2))</span>
+<span class="c1">#   (b) Fredkin circuit, input |ψ&gt; = (√3/2)|01&gt; − (1/2)|10&gt;.</span>
+<span class="c1">#       p(ancilla = 0) = ?   (hint: &lt;ψ|(I + SWAP)/2|ψ&gt;)</span>
+<span class="c1">#   (c) Is { |00&gt;&lt;00| + |11&gt;&lt;11| ,  |01&gt;&lt;01| } a projective measurement?  True / False</span>
+<span class="c1"># ============================================================</span>
+<span class="n">my_4a_p</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_4a_state</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_4b</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_4c</span> <span class="o">=</span> <span class="kc">None</span>
+
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Checking your sitting 4 answers&quot;</span><span class="p">)</span>
+<span class="n">psi_4a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">psi_4b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+<span class="n">ans_4a_p</span> <span class="o">=</span> <span class="n">probs4</span><span class="p">([</span><span class="n">PX1</span><span class="p">],</span> <span class="n">psi_4a</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">ans_4a_state</span> <span class="o">=</span> <span class="n">post4</span><span class="p">(</span><span class="n">PX1</span><span class="p">,</span> <span class="n">psi_4a</span><span class="p">)</span>
+<span class="n">ans_4b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">psi_4b</span><span class="p">,</span> <span class="p">(</span><span class="n">I4</span> <span class="o">+</span> <span class="n">SWAP</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">@</span> <span class="n">psi_4b</span><span class="p">)</span><span class="o">.</span><span class="n">real</span>
+<span class="n">Q4</span> <span class="o">=</span> <span class="p">[</span><span class="n">proj</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]))</span> <span class="o">+</span> <span class="n">proj</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">])),</span> <span class="n">proj</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]))]</span>
+<span class="n">ans_4c</span> <span class="o">=</span> <span class="nb">all</span><span class="p">(</span><span class="nb">all</span><span class="p">(</span><span class="n">is_projection</span><span class="p">(</span><span class="n">Pk</span><span class="p">))</span> <span class="k">for</span> <span class="n">Pk</span> <span class="ow">in</span> <span class="n">Q4</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">Q4</span><span class="p">),</span> <span class="n">I4</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a) p     :&quot;</span><span class="p">,</span> <span class="s2">&quot;not answered&quot;</span> <span class="k">if</span> <span class="n">my_4a_p</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">my_4a_p</span><span class="p">,</span> <span class="n">ans_4a_p</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">))</span>
+<span class="k">if</span> <span class="n">my_4a_state</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a) state : not answered&quot;</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">my_4a_state</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+    <span class="n">ok_s</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">m</span><span class="p">),</span> <span class="mi">1</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">ans_4a_state</span><span class="p">,</span> <span class="n">m</span><span class="p">)),</span> <span class="mi">1</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a) state :&quot;</span><span class="p">,</span> <span class="s2">&quot;correct (a global phase is fine)&quot;</span> <span class="k">if</span> <span class="n">ok_s</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(b)       :&quot;</span><span class="p">,</span> <span class="s2">&quot;not answered&quot;</span> <span class="k">if</span> <span class="n">my_4b</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">my_4b</span><span class="p">,</span> <span class="n">ans_4b</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(c)       :&quot;</span><span class="p">,</span> <span class="s2">&quot;not answered&quot;</span> <span class="k">if</span> <span class="n">my_4c</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">my_4c</span> <span class="o">==</span> <span class="n">ans_4c</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">))</span>
+
+<span class="n">SHOW_ANSWERS_4</span> <span class="o">=</span> <span class="kc">False</span>
+
+<span class="k">if</span> <span class="n">SHOW_ANSWERS_4</span><span class="p">:</span>
+    <span class="n">show</span><span class="p">(</span><span class="s2">&quot;Sitting 4 answer key&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a) Π_1|ψ&gt; = (|1&gt;&lt;1| ⊗ I)(|00&gt; + |10&gt; + |11&gt;)/√3 = (|10&gt; + |11&gt;)/√3&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    p(X=1) = ||Π_1|ψ&gt;||² = 1/3 + 1/3 =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">ans_4a_p</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot; = 2/3&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    state  = (|10&gt; + |11&gt;)/√3 divided by √(2/3) = (|10&gt; + |11&gt;)/√2 = |1&gt;|+&gt;&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;          =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">ans_4a_state</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(b) SWAP|ψ&gt; = (√3/2)|10&gt; − (1/2)|01&gt;&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    &lt;ψ|SWAP|ψ&gt; = (√3/2)(−1/2) + (−1/2)(√3/2) = −√3/2 =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">psi_4b</span><span class="p">,</span> <span class="n">SWAP</span> <span class="o">@</span> <span class="n">psi_4b</span><span class="p">)</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    p(0) = (1 + &lt;ψ|SWAP|ψ&gt;)/2 = (1 − √3/2)/2 = (2 − √3)/4 =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">ans_4b</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    check with the circuit:&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">fredkin_out</span><span class="p">(</span><span class="n">psi_4b</span><span class="p">)</span><span class="o">.</span><span class="n">probabilities</span><span class="p">([</span><span class="mi">2</span><span class="p">]),</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    same as |&lt;Ψ+|ψ&gt;|² =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">UB</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">],</span> <span class="n">psi_4b</span><span class="p">))</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;(ψ has no Φ+ or Φ- part, so only Ψ+ counts)&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(c) False. Each piece is a projection, but they do not add to I:&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    sum =</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">Q4</span><span class="p">),</span> <span class="mi">3</span><span class="p">),</span> <span class="s2">&quot;</span><span class="se">\n</span><span class="s2">    the |10&gt; diagonal entry is 0, not 1.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    On |10&gt; the probabilities would be&quot;</span><span class="p">,</span> <span class="n">probs4</span><span class="p">(</span><span class="n">Q4</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">])),</span> <span class="s2">&quot;and add to 0, not 1.&quot;</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Checking your sitting 4 answers
+============================================================
+(a) p     : not answered
+(a) state : not answered
+(b)       : not answered
+(c)       : not answered
+</pre></details></details>
+</section>
+
+</main>
+<script>
+(function () {
+  var root = document.documentElement;
+  try {
+    var panels = Array.prototype.slice.call(document.querySelectorAll('section.step'));
+    if (panels.length < 2) return;
+    var LAST = panels.length - 1;            /* the consolidation panel */
+    var KEY = 'lesson03-sitting4-progress-v1';
+    var unlocked = 0, current = 0;           /* unlocked = highest panel index the learner may open */
+
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(KEY) || 'null');
+      if (saved && typeof saved.u === 'number' && typeof saved.c === 'number') {
+        unlocked = Math.max(0, Math.min(LAST, Math.floor(saved.u)));
+        current = Math.max(0, Math.min(unlocked, Math.floor(saved.c)));
+      }
+    } catch (e) {}
+    function save() {
+      try { window.localStorage.setItem(KEY, JSON.stringify({ u: unlocked, c: current })); } catch (e) {}
+    }
+
+    /* small arithmetic parser: numbers, + - * /, parentheses, √ or sqrt */
+    function evaluate(raw) {
+      var s = String(raw).toLowerCase().replace(/[−–—]/g, '-').replace(/[×·]/g, '*')
+                         .replace(/sqrt/g, '√').replace(/\s+/g, '').replace(/°$/, '');
+      if (!s) return null;
+      var i = 0;
+      function peek() { return s.charAt(i); }
+      function num() {
+        var m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+        if (!m) throw new Error('bad');
+        i += m[0].length; return parseFloat(m[0]);
+      }
+      function factor() {
+        var c = peek();
+        if (c === '+') { i++; return factor(); }
+        if (c === '-') { i++; return -factor(); }
+        if (c === '√') { i++; return Math.sqrt(factor()); }
+        if (c === '(') { i++; var v = expr(); if (peek() !== ')') throw new Error('bad'); i++; return v; }
+        return num();
+      }
+      function term() {
+        var v = factor();
+        for (;;) {
+          var c = peek();
+          if (c === '*' || c === '/') { i++; var w = factor(); v = (c === '*') ? v * w : v / w; }
+          else if (c === '√' || c === '(') { v = v * factor(); }
+          else return v;
+        }
+      }
+      function expr() {
+        var v = term();
+        for (;;) {
+          var c = peek();
+          if (c === '+' || c === '-') { i++; var w = term(); v = (c === '+') ? v + w : v - w; }
+          else return v;
+        }
+      }
+      try { var v = expr(); return (i === s.length && isFinite(v)) ? v : null; } catch (e) { return null; }
+    }
+
+    /* progress dots and Back / Next controls in every panel */
+    panels.forEach(function (panel, idx) {
+      var dots = panel.querySelector('.dots');
+      if (dots) {
+        panels.forEach(function (_, j) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'dot' + (j === LAST ? ' final' : '');
+          b.setAttribute('data-go', String(j));
+          b.setAttribute('aria-label', j === LAST ? 'Consolidation' : 'Step ' + (j + 1));
+          b.addEventListener('click', function () { go(j, true); });
+          dots.appendChild(b);
+        });
+      }
+      var nav = document.createElement('div');
+      nav.className = 'stepnav';
+      nav.innerHTML = '<button type="button" class="btn quiet nav-back">← Back</button>' +
+                      '<span class="nav-status" aria-live="polite"></span>' +
+                      (idx < LAST ? '<button type="button" class="btn nav-next">' +
+                        (idx === LAST - 1 ? 'Go to consolidation →' : 'Next step →') + '</button>' : '');
+      panel.appendChild(nav);
+      nav.querySelector('.nav-back').addEventListener('click', function () { go(idx - 1, true); });
+      var nx = nav.querySelector('.nav-next');
+      if (nx) nx.addEventListener('click', function () { go(idx + 1, true); });
+    });
+
+    /* checkpoints: committing (a typed answer or "I've tried it") unlocks the next panel */
+    Array.prototype.slice.call(document.querySelectorAll('.checkpoint')).forEach(function (cp) {
+      var panel = cp.closest('section.step');
+      var idx = panels.indexOf(panel);
+      var input = cp.querySelector('.cp-input');
+      var fb = cp.querySelector('.cp-feedback');
+      var target = parseFloat(cp.getAttribute('data-answer'));
+      var tol = parseFloat(cp.getAttribute('data-tol') || '0.005');
+      var alts = (cp.getAttribute('data-alt') || '').split('|').filter(Boolean).map(function (a) {
+        return a.toLowerCase().replace(/\s+/g, '');
+      });
+      function say(text, cls) { fb.textContent = text; fb.className = 'cp-feedback' + (cls ? ' ' + cls : ''); }
+      cp.querySelector('.cp-check').addEventListener('click', function () {
+        var raw = input.value;
+        var key = raw.toLowerCase().replace(/\s+/g, '').replace(/−/g, '-');
+        var ok;
+        if (alts.indexOf(key) !== -1) { ok = true; }
+        else {
+          var v = evaluate(raw);
+          if (v === null) {
+            say('Type a number (for example 0.5, 1/2, -1 or (2+√3)/4), or press “I’ve tried it”.', '');
+            return;
+          }
+          ok = Math.abs(v - target) <= tol;
+        }
+        if (ok) say('Correct. Open the working below to compare your reasoning; the next step is now open.', 'ok');
+        else say('Not yet. Your answer is recorded and the next step is open, but first open the working below to see where it differs.', 'no');
+        commit(idx);
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); cp.querySelector('.cp-check').click(); }
+      });
+      cp.querySelector('.cp-tried').addEventListener('click', function () {
+        say('Noted. Open the working below and compare it with what you wrote; the next step is now open.', '');
+        commit(idx);
+      });
+    });
+
+    function commit(idx) {
+      if (unlocked < idx + 1) unlocked = Math.min(LAST, idx + 1);
+      save(); render();
+    }
+
+    function go(j, user) {
+      if (j < 0 || j > unlocked || j > LAST) return;
+      current = j; save(); render();
+      if (user) {
+        var top = panels[j].getBoundingClientRect().top + window.pageYOffset - 8;
+        window.scrollTo(0, Math.max(0, top));
+        var h = panels[j].querySelector('h2');
+        if (h) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
+      }
+    }
+
+    function render() {
+      panels.forEach(function (panel, idx) {
+        panel.classList.toggle('is-current', idx === current);
+        Array.prototype.slice.call(panel.querySelectorAll('.dot')).forEach(function (d) {
+          var j = parseInt(d.getAttribute('data-go'), 10);
+          d.classList.toggle('is-here', j === current);
+          d.classList.toggle('is-open', j <= unlocked);
+          d.disabled = j > unlocked;
+          if (j === current) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
+        });
+        var back = panel.querySelector('.nav-back');
+        if (back) back.disabled = idx === 0;
+        var nx = panel.querySelector('.nav-next');
+        if (nx) nx.disabled = idx >= unlocked;
+        var st = panel.querySelector('.nav-status');
+        if (st) {
+          st.textContent = (idx < LAST && idx >= unlocked)
+            ? 'Answer the checkpoint, or press “I’ve tried it”, to open the next step.'
+            : (idx === LAST ? 'All six steps done.' : '');
+        }
+      });
+    }
+
+    render();
+    root.classList.add('paced');
+  } catch (err) {
+    root.classList.remove('paced');   /* fall back to showing every step */
+  }
+})();
+</script>
+
+<script id="code-copy">
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.copy-code'); if (!b) return;
+  var t = b.parentNode.querySelector('pre.hl').innerText;
+  var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1200); };
+  try { navigator.clipboard.writeText(t).then(done, done); } catch (err) { done(); }
+});
+</script>
+</body>
+</html>

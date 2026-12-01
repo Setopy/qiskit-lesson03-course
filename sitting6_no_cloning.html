@@ -1,0 +1,1779 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No-Cloning Theorem</title>
+<meta name="description" content="Lesson 3, sitting 6: why linearity forbids copying an unknown quantum state, derived with concrete numbers, one step and one checkpoint at a time.">
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] } };
+</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js"></script>
+<style>
+  :root {
+    --bg: #fbfaf7;
+    --card: #ffffff;
+    --ink: #1f2328;
+    --muted: #5b6470;
+    --rule: #d9d6cf;
+    --accent: #0f7b7b;      /* original / control / the state U must output */
+    --accent-soft: #e2f3f2;
+    --accent2: #c2620a;     /* blank / target / the clone we wanted */
+    --accent2-soft: #fbeedf;
+    --good: #2f7d32;
+    --bad: #b3261e;
+    --code-bg: #f1efe9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15181c;
+      --card: #1d2126;
+      --ink: #e6e6e3;
+      --muted: #a2a9b2;
+      --rule: #383d44;
+      --accent: #4fc4c0;
+      --accent-soft: #173332;
+      --accent2: #f0a35a;
+      --accent2-soft: #3a2a19;
+      --good: #7bc67e;
+      --bad: #f2867d;
+      --code-bg: #262b31;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #15181c;
+    --card: #1d2126;
+    --ink: #e6e6e3;
+    --muted: #a2a9b2;
+    --rule: #383d44;
+    --accent: #4fc4c0;
+    --accent-soft: #173332;
+    --accent2: #f0a35a;
+    --accent2-soft: #3a2a19;
+    --good: #7bc67e;
+    --bad: #f2867d;
+    --code-bg: #262b31;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+    font-size: 18px;
+    line-height: 1.65;
+    font-variant-numeric: lining-nums;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 4px; }
+  .kicker { color: var(--muted); font-family: system-ui, sans-serif; font-size: 0.85rem; letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 8px; }
+  h2 { font-size: 1.35rem; margin: 48px 0 8px; padding-top: 12px; border-top: 1px solid var(--rule); }
+  h3 { font-size: 1.08rem; margin: 28px 0 6px; font-family: system-ui, sans-serif; }
+  p, li { overflow-wrap: anywhere; }
+  .box { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 18px; margin: 18px 0; }
+  .theorem { border-left: 4px solid var(--accent); }
+  .takeaway { border-left: 4px solid var(--good); }
+  .warn { border-left: 4px solid var(--accent2); }
+  .takeaway strong:first-child, .theorem strong:first-child, .warn strong:first-child { font-family: system-ui, sans-serif; }
+  figure { margin: 22px 0; background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 12px; }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 8px; font-family: system-ui, sans-serif; line-height: 1.5; }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; margin: 12px 0; font-size: 0.95rem; }
+  th, td { border: 1px solid var(--rule); padding: 6px 10px; text-align: center; }
+  th { background: var(--code-bg); font-family: system-ui, sans-serif; font-weight: 600; }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: 0.88em; }
+  .mjx-wrap { overflow-x: auto; overflow-y: hidden; }
+  ol.steps > li { margin-bottom: 8px; }
+  details { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 18px; margin: 18px 0; }
+  summary { cursor: pointer; font-family: system-ui, sans-serif; font-weight: 600; }
+  .q { font-weight: 600; }
+  .t-accent { color: var(--accent); font-weight: 600; }
+  .t-accent2 { color: var(--accent2); font-weight: 600; }
+  .t-good { color: var(--good); font-weight: 600; }
+  .t-bad { color: var(--bad); font-weight: 600; }
+  svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--ink); }
+  svg .muted { fill: var(--muted); }
+
+  /* ---------- stepper ---------- */
+  .jsonly { display: none; }
+  .js .jsonly { display: block; }
+  .js .step { display: none; }
+  .js .step.current { display: block; }
+  .stepbar { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin: 48px 0 0; padding-top: 12px; border-top: 2px solid var(--accent); font-family: system-ui, sans-serif; font-size: 0.88rem; color: var(--muted); }
+  .stepcount { font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; }
+  .dots { display: flex; gap: 2px; flex-wrap: wrap; }
+  .dot { width: 28px; height: 28px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .dot::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--muted); background: transparent; }
+  .dot.done::before { background: var(--good); border-color: var(--good); }
+  .dot.here::before { background: var(--accent); border-color: var(--accent); width: 14px; height: 14px; }
+  .dot:disabled { cursor: not-allowed; opacity: 0.45; }
+  .dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 50%; }
+  .step > h2 { margin-top: 6px; border-top: 0; padding-top: 0; }
+  .step h2:focus { outline: none; }
+  .recap { color: var(--muted); font-style: italic; }
+  .checkpoint { border-left: 4px solid var(--accent2); background: var(--accent2-soft); }
+  .checkpoint > p:first-child strong:first-child { font-family: system-ui, sans-serif; color: var(--accent2); }
+  .checkpoint details { margin: 12px 0 2px; }
+  .cp-form { margin: 10px 0 4px; font-family: system-ui, sans-serif; font-size: 0.95rem; }
+  .cp-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+  .cp-row label { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .cp-input { font: inherit; font-size: 1rem; padding: 6px 10px; min-height: 40px; width: 15rem; max-width: 100%; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); color: var(--ink); }
+  .cp-input.short { width: 6rem; }
+  button.btn { font: inherit; font-family: system-ui, sans-serif; font-size: 0.95rem; min-height: 40px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.btn:focus-visible, .cp-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cp-feedback { margin: 6px 0 0; min-height: 1.4em; }
+  .cp-feedback.ok { color: var(--good); font-weight: 600; }
+  .cp-feedback.no { color: var(--bad); font-weight: 600; }
+  .cp-feedback.note { color: var(--muted); }
+  .stepnav { margin: 28px 0 0; padding-top: 14px; border-top: 1px solid var(--rule); font-family: system-ui, sans-serif; font-size: 0.9rem; }
+  .stepnav .navrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .stepnav .navstatus { color: var(--muted); flex: 1 1 12rem; text-align: center; }
+  .js .stepnav .navrow { display: flex; }
+</style>
+<style>mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}mjx-container:not([display="true"]){display:inline-block;vertical-align:middle}mjx-assistive-mml{max-width:100%!important}</style>
+
+<style id="code-blocks">
+details.codeblock { margin: 18px 0 8px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+details.codeblock > summary { cursor: pointer; padding: 10px 14px; font: 600 0.92rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-tag { display: inline-block; font-size: 0.72rem; letter-spacing: .02em; padding: 2px 7px; border-radius: 6px; margin-right: 6px;
+  background: var(--gate-soft); color: var(--gate); }
+.code-note { margin: 0 14px 8px; font-size: 0.85rem; color: var(--muted); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-wrap { position: relative; margin: 0 10px 10px; }
+pre.hl { margin: 0; padding: 12px 14px; border-radius: 8px; overflow-x: auto; max-width: 100%;
+  font: 0.82rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #ffffff; border: 1px solid var(--rule); }
+pre.hl code { font: inherit; background: none; border: 0; padding: 0; }
+.copy-code { position: absolute; top: 6px; right: 6px; font: 0.75rem -apple-system, sans-serif; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; }
+details.code-out { margin: 0 10px 12px; }
+details.code-out > summary { cursor: pointer; font: 0.85rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--muted); padding: 4px 2px; }
+pre.out { margin: 6px 0; padding: 10px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto;
+  font: 0.8rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; border-radius: 0; }
+div.out-math { margin: 6px 0; padding: 4px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.hl .hll { background-color: #ffffcc }
+.hl { background: #f8f8f8; }
+.hl .c { color: #3D7B7B; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #008000; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #9C6500 } /* Comment.Preproc */
+.hl .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.hl .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #E40000 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #008400 } /* Generic.Inserted */
+.hl .go { color: #717171 } /* Generic.Output */
+.hl .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #008000 } /* Keyword.Pseudo */
+.hl .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #B00040 } /* Keyword.Type */
+.hl .m { color: #666 } /* Literal.Number */
+.hl .s { color: #BA2121 } /* Literal.String */
+.hl .na { color: #687822 } /* Name.Attribute */
+.hl .nb { color: #008000 } /* Name.Builtin */
+.hl .nc { color: #00F; font-weight: bold } /* Name.Class */
+.hl .no { color: #800 } /* Name.Constant */
+.hl .nd { color: #A2F } /* Name.Decorator */
+.hl .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.hl .nf { color: #00F } /* Name.Function */
+.hl .nl { color: #767600 } /* Name.Label */
+.hl .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #19177C } /* Name.Variable */
+.hl .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #666 } /* Literal.Number.Bin */
+.hl .mf { color: #666 } /* Literal.Number.Float */
+.hl .mh { color: #666 } /* Literal.Number.Hex */
+.hl .mi { color: #666 } /* Literal.Number.Integer */
+.hl .mo { color: #666 } /* Literal.Number.Oct */
+.hl .sa { color: #BA2121 } /* Literal.String.Affix */
+.hl .sb { color: #BA2121 } /* Literal.String.Backtick */
+.hl .sc { color: #BA2121 } /* Literal.String.Char */
+.hl .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.hl .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #BA2121 } /* Literal.String.Double */
+.hl .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.hl .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.hl .sx { color: #008000 } /* Literal.String.Other */
+.hl .sr { color: #A45A77 } /* Literal.String.Regex */
+.hl .s1 { color: #BA2121 } /* Literal.String.Single */
+.hl .ss { color: #19177C } /* Literal.String.Symbol */
+.hl .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #00F } /* Name.Function.Magic */
+.hl .vc { color: #19177C } /* Name.Variable.Class */
+.hl .vg { color: #19177C } /* Name.Variable.Global */
+.hl .vi { color: #19177C } /* Name.Variable.Instance */
+.hl .vm { color: #19177C } /* Name.Variable.Magic */
+.hl .il { color: #666 } /* Literal.Number.Integer.Long */
+.hl { background: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root:not([data-theme="light"]) .hl .hll { background-color: #49483e }
+:root:not([data-theme="light"]) .hl { background: #272822; color: #F8F8F2 }
+:root:not([data-theme="light"]) .hl .c { color: #959077 } /* Comment */
+:root:not([data-theme="light"]) .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root:not([data-theme="light"]) .hl .esc { color: #F8F8F2 } /* Escape */
+:root:not([data-theme="light"]) .hl .g { color: #F8F8F2 } /* Generic */
+:root:not([data-theme="light"]) .hl .k { color: #66D9EF } /* Keyword */
+:root:not([data-theme="light"]) .hl .l { color: #AE81FF } /* Literal */
+:root:not([data-theme="light"]) .hl .n { color: #F8F8F2 } /* Name */
+:root:not([data-theme="light"]) .hl .o { color: #FF4689 } /* Operator */
+:root:not([data-theme="light"]) .hl .x { color: #F8F8F2 } /* Other */
+:root:not([data-theme="light"]) .hl .p { color: #F8F8F2 } /* Punctuation */
+:root:not([data-theme="light"]) .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root:not([data-theme="light"]) .hl .cm { color: #959077 } /* Comment.Multiline */
+:root:not([data-theme="light"]) .hl .cp { color: #959077 } /* Comment.Preproc */
+:root:not([data-theme="light"]) .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root:not([data-theme="light"]) .hl .c1 { color: #959077 } /* Comment.Single */
+:root:not([data-theme="light"]) .hl .cs { color: #959077 } /* Comment.Special */
+:root:not([data-theme="light"]) .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root:not([data-theme="light"]) .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root:not([data-theme="light"]) .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme="light"]) .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root:not([data-theme="light"]) .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root:not([data-theme="light"]) .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root:not([data-theme="light"]) .hl .go { color: #66D9EF } /* Generic.Output */
+:root:not([data-theme="light"]) .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root:not([data-theme="light"]) .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme="light"]) .hl .gu { color: #959077 } /* Generic.Subheading */
+:root:not([data-theme="light"]) .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root:not([data-theme="light"]) .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root:not([data-theme="light"]) .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root:not([data-theme="light"]) .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root:not([data-theme="light"]) .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root:not([data-theme="light"]) .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root:not([data-theme="light"]) .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root:not([data-theme="light"]) .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root:not([data-theme="light"]) .hl .m { color: #AE81FF } /* Literal.Number */
+:root:not([data-theme="light"]) .hl .s { color: #E6DB74 } /* Literal.String */
+:root:not([data-theme="light"]) .hl .na { color: #A6E22E } /* Name.Attribute */
+:root:not([data-theme="light"]) .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root:not([data-theme="light"]) .hl .nc { color: #A6E22E } /* Name.Class */
+:root:not([data-theme="light"]) .hl .no { color: #66D9EF } /* Name.Constant */
+:root:not([data-theme="light"]) .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root:not([data-theme="light"]) .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root:not([data-theme="light"]) .hl .ne { color: #A6E22E } /* Name.Exception */
+:root:not([data-theme="light"]) .hl .nf { color: #A6E22E } /* Name.Function */
+:root:not([data-theme="light"]) .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root:not([data-theme="light"]) .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root:not([data-theme="light"]) .hl .nx { color: #A6E22E } /* Name.Other */
+:root:not([data-theme="light"]) .hl .py { color: #F8F8F2 } /* Name.Property */
+:root:not([data-theme="light"]) .hl .nt { color: #FF4689 } /* Name.Tag */
+:root:not([data-theme="light"]) .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root:not([data-theme="light"]) .hl .ow { color: #FF4689 } /* Operator.Word */
+:root:not([data-theme="light"]) .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root:not([data-theme="light"]) .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root:not([data-theme="light"]) .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root:not([data-theme="light"]) .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root:not([data-theme="light"]) .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root:not([data-theme="light"]) .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root:not([data-theme="light"]) .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root:not([data-theme="light"]) .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root:not([data-theme="light"]) .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root:not([data-theme="light"]) .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root:not([data-theme="light"]) .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root:not([data-theme="light"]) .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root:not([data-theme="light"]) .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root:not([data-theme="light"]) .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root:not([data-theme="light"]) .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root:not([data-theme="light"]) .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root:not([data-theme="light"]) .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root:not([data-theme="light"]) .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root:not([data-theme="light"]) .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root:not([data-theme="light"]) .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root:not([data-theme="light"]) .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root:not([data-theme="light"]) .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root:not([data-theme="light"]) .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root:not([data-theme="light"]) .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root:not([data-theme="light"]) .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root:not([data-theme="light"]) .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root:not([data-theme="light"]) .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+}
+:root[data-theme="dark"] pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root[data-theme="dark"] .hl .hll { background-color: #49483e }
+:root[data-theme="dark"] .hl { background: #272822; color: #F8F8F2 }
+:root[data-theme="dark"] .hl .c { color: #959077 } /* Comment */
+:root[data-theme="dark"] .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root[data-theme="dark"] .hl .esc { color: #F8F8F2 } /* Escape */
+:root[data-theme="dark"] .hl .g { color: #F8F8F2 } /* Generic */
+:root[data-theme="dark"] .hl .k { color: #66D9EF } /* Keyword */
+:root[data-theme="dark"] .hl .l { color: #AE81FF } /* Literal */
+:root[data-theme="dark"] .hl .n { color: #F8F8F2 } /* Name */
+:root[data-theme="dark"] .hl .o { color: #FF4689 } /* Operator */
+:root[data-theme="dark"] .hl .x { color: #F8F8F2 } /* Other */
+:root[data-theme="dark"] .hl .p { color: #F8F8F2 } /* Punctuation */
+:root[data-theme="dark"] .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root[data-theme="dark"] .hl .cm { color: #959077 } /* Comment.Multiline */
+:root[data-theme="dark"] .hl .cp { color: #959077 } /* Comment.Preproc */
+:root[data-theme="dark"] .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root[data-theme="dark"] .hl .c1 { color: #959077 } /* Comment.Single */
+:root[data-theme="dark"] .hl .cs { color: #959077 } /* Comment.Special */
+:root[data-theme="dark"] .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root[data-theme="dark"] .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root[data-theme="dark"] .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme="dark"] .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root[data-theme="dark"] .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root[data-theme="dark"] .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root[data-theme="dark"] .hl .go { color: #66D9EF } /* Generic.Output */
+:root[data-theme="dark"] .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root[data-theme="dark"] .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root[data-theme="dark"] .hl .gu { color: #959077 } /* Generic.Subheading */
+:root[data-theme="dark"] .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root[data-theme="dark"] .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root[data-theme="dark"] .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root[data-theme="dark"] .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root[data-theme="dark"] .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root[data-theme="dark"] .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root[data-theme="dark"] .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root[data-theme="dark"] .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root[data-theme="dark"] .hl .m { color: #AE81FF } /* Literal.Number */
+:root[data-theme="dark"] .hl .s { color: #E6DB74 } /* Literal.String */
+:root[data-theme="dark"] .hl .na { color: #A6E22E } /* Name.Attribute */
+:root[data-theme="dark"] .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root[data-theme="dark"] .hl .nc { color: #A6E22E } /* Name.Class */
+:root[data-theme="dark"] .hl .no { color: #66D9EF } /* Name.Constant */
+:root[data-theme="dark"] .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root[data-theme="dark"] .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root[data-theme="dark"] .hl .ne { color: #A6E22E } /* Name.Exception */
+:root[data-theme="dark"] .hl .nf { color: #A6E22E } /* Name.Function */
+:root[data-theme="dark"] .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root[data-theme="dark"] .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root[data-theme="dark"] .hl .nx { color: #A6E22E } /* Name.Other */
+:root[data-theme="dark"] .hl .py { color: #F8F8F2 } /* Name.Property */
+:root[data-theme="dark"] .hl .nt { color: #FF4689 } /* Name.Tag */
+:root[data-theme="dark"] .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root[data-theme="dark"] .hl .ow { color: #FF4689 } /* Operator.Word */
+:root[data-theme="dark"] .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root[data-theme="dark"] .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root[data-theme="dark"] .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root[data-theme="dark"] .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root[data-theme="dark"] .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root[data-theme="dark"] .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root[data-theme="dark"] .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root[data-theme="dark"] .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root[data-theme="dark"] .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root[data-theme="dark"] .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root[data-theme="dark"] .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root[data-theme="dark"] .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root[data-theme="dark"] .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root[data-theme="dark"] .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root[data-theme="dark"] .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root[data-theme="dark"] .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root[data-theme="dark"] .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root[data-theme="dark"] .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root[data-theme="dark"] .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root[data-theme="dark"] .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root[data-theme="dark"] .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root[data-theme="dark"] .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root[data-theme="dark"] .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root[data-theme="dark"] .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root[data-theme="dark"] .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root[data-theme="dark"] .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root[data-theme="dark"] .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+</style>
+</head>
+<body>
+<main>
+
+<p class="kicker">Lesson 3 · Sitting 6</p>
+<h1>Linearity forbids cloning</h1>
+<p style="color:var(--muted);margin-top:0">The no-cloning theorem, derived twice, with every number checked in the Colab section.</p>
+
+<!-- ============================================================ -->
+<h2>Where you are going</h2>
+<p>A photocopier takes a page and a blank sheet and gives back two identical pages. You are going to ask whether a quantum circuit can do the same with an <em>unknown</em> qubit state: take the state and a blank qubit, and hand back two qubits in that same state. The answer is no, and the reason is one property you already know very well: every unitary is <strong>linear</strong>.</p>
+<p>The six steps of this sitting:</p>
+<ol class="steps">
+  <li>What cloning would mean, as an equation.</li>
+  <li>CNOT copies \(|0\rangle\) and \(|1\rangle\).</li>
+  <li>Linearity forces what that same machine does to \(|+\rangle\).</li>
+  <li>That output is not \(|+\rangle|+\rangle\): one number measures how far it is.</li>
+  <li>A second proof: unitaries keep inner products, cloning would square them.</li>
+  <li>Watrous's three nuances, including the classical version for a random bit.</li>
+</ol>
+<p><strong>How this page works.</strong> Each step ends with a <em>checkpoint</em>: one small prediction, usually a number. Make it on paper first. Then either type it and press <em>Check</em>, or press <em>I've tried it</em>. Either one unlocks the next step. The answer and its working are folded away under the checkpoint; open them whenever you like. You can always go back with <em>Back</em> or the dots.</p>
+
+<!-- ============================================================ -->
+<h2>Before we start</h2>
+<p>Four facts from earlier sittings, restated so this page stands on its own.</p>
+<ol class="steps">
+  <li><strong>Ket labels and wires.</strong> A two-qubit ket \(|x\,y\rangle\) means \(|x\rangle\otimes|y\rangle\). In Qiskit, \(Y\) is qubit 0 (the top wire) and sits in the <em>right</em> slot; \(X\) is qubit 1 and sits in the <em>left</em> slot. The amplitude of \(|x\,y\rangle\) is entry number \(2x+y\) of the vector, so the order is \(|00\rangle, |01\rangle, |10\rangle, |11\rangle\).</li>
+  <li><strong>CNOT.</strong> With control on qubit 0 (\(Y\)) and target on qubit 1 (\(X\)), the CNOT flips \(x\) exactly when \(y=1\): \(\;|x\,y\rangle \mapsto |x\oplus y,\; y\rangle\).</li>
+  <li><strong>Linearity.</strong> Every unitary \(U\) satisfies \(U(\alpha|a\rangle+\beta|b\rangle)=\alpha\,U|a\rangle+\beta\,U|b\rangle\).</li>
+  <li><strong>Unitaries keep inner products.</strong> \(\langle Ua|Ub\rangle=\langle a|U^\dagger U|b\rangle=\langle a|b\rangle\), because \(U^\dagger U=I\).</li>
+</ol>
+<p>One more small fact, derived now because you will use it twice. For product states,</p>
+<div class="mjx-wrap">\[ \big(\langle a|\otimes\langle b|\big)\big(|c\rangle\otimes|d\rangle\big)=\langle a|c\rangle\,\langle b|d\rangle . \]</div>
+<p>Why: the amplitudes of \(|c\rangle\otimes|d\rangle\) are the products \(c_i d_j\), and the bra of \(|a\rangle\otimes|b\rangle\) has entries \(\overline{a_i}\,\overline{b_j}\). The inner product is the sum \(\sum_{i,j}\overline{a_i}\,\overline{b_j}\,c_i d_j=\big(\sum_i\overline{a_i}c_i\big)\big(\sum_j\overline{b_j}d_j\big)\). The double sum factors because each term is a product of an \(i\)-part and a \(j\)-part.</p>
+
+<div id="stepper">
+
+<!-- ============================================================ -->
+<!-- STEP 1 -->
+<!-- ============================================================ -->
+<section class="step" id="step1" data-step="1" aria-labelledby="s1h">
+<div class="stepbar"><span class="stepcount">Step 1 of 6</span><span class="dots"></span></div>
+<h2 id="s1h" tabindex="-1">Step 1: What cloning would mean</h2>
+
+<h3>Intuition</h3>
+<p>A cloner is one fixed machine. You do not get to rebuild it for each input. You feed in the state \(|\psi\rangle\) you want copied, plus a second system prepared in a fixed "blank" state (take \(|0\rangle\)), and the machine must return \(|\psi\rangle\) in <em>both</em> systems, whatever \(|\psi\rangle\) was.</p>
+
+<h3>The specific case: two qubits, one machine</h3>
+<figure>
+<svg viewBox="0 0 760 225" role="img" aria-label="A cloner U: original psi on qubit 0 and blank 0 on qubit 1 go in; psi and psi come out">
+  <text x="10" y="66" font-size="13" style="fill:var(--accent)">qubit 0 = Y: original</text>
+  <text x="10" y="82" font-size="11" class="muted">right symbol y of |x y⟩</text>
+  <text x="10" y="126" font-size="13" style="fill:var(--accent2)">qubit 1 = X: blank</text>
+  <text x="10" y="142" font-size="11" class="muted">left symbol x of |x y⟩</text>
+  <text x="176" y="75" font-size="16" style="fill:var(--accent)">|ψ⟩</text>
+  <text x="176" y="135" font-size="16" style="fill:var(--accent2)">|0⟩</text>
+  <line x1="208" y1="70" x2="330" y2="70" stroke="var(--accent)" stroke-width="2"/>
+  <line x1="208" y1="130" x2="330" y2="130" stroke="var(--accent2)" stroke-width="2"/>
+  <rect x="330" y="42" width="100" height="116" rx="8" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/>
+  <text x="380" y="107" text-anchor="middle" font-size="22">U</text>
+  <text x="380" y="30" text-anchor="middle" font-size="12" class="muted">one fixed machine</text>
+  <line x1="430" y1="70" x2="545" y2="70" stroke="var(--accent)" stroke-width="2"/>
+  <line x1="430" y1="130" x2="545" y2="130" stroke="var(--accent2)" stroke-width="2"/>
+  <text x="552" y="75" font-size="16" style="fill:var(--accent)">|ψ⟩</text>
+  <text x="552" y="135" font-size="16" style="fill:var(--accent2)">|ψ⟩</text>
+  <text x="600" y="98" font-size="13" class="muted">wanted, for</text>
+  <text x="600" y="116" font-size="13" class="muted">every |ψ⟩</text>
+  <line x1="10" y1="172" x2="750" y2="172" stroke="var(--rule)"/>
+  <text x="380" y="205" text-anchor="middle" font-size="15">|0 ψ⟩  (blank left, original right)   ⟶   |ψ ψ⟩</text>
+</svg>
+<figcaption>Figure 0. What a cloner would have to do. Teal is the original (qubit 0, right slot), orange is the blank (qubit 1, left slot). The same box \(U\) must work for every input \(|\psi\rangle\).</figcaption>
+</figure>
+
+<h3>Definition</h3>
+<div class="box theorem">
+  <strong>No-cloning theorem.</strong> Let \(d\ge 2\). There is no unitary \(U\) acting on two \(d\)-dimensional systems such that
+  <div class="mjx-wrap">\[ U\big(|\psi\rangle\otimes|0\rangle\big)=|\psi\rangle\otimes|\psi\rangle \]</div>
+  for every quantum state vector \(|\psi\rangle\).
+</div>
+<p>Each piece of that statement:</p>
+<ul>
+  <li>\(d\) is the dimension of each system (\(d=2\) for a qubit). \(U\) is a \(d^2\times d^2\) unitary matrix, so \(4\times4\) for two qubits.</li>
+  <li>\(|\psi\rangle\) is the unknown input, a unit vector in \(\mathbb{C}^d\). \(|0\rangle\) is the blank. Any other fixed blank would lead to the same conclusion.</li>
+  <li>"For every" is the whole point. The theorem does not say a particular state cannot be copied. It says one machine cannot copy <em>all</em> of them.</li>
+  <li>Why \(d\ge2\): when \(d=1\) there is only one state up to phase, and copying it is trivial. With \(d\ge2\) you have at least two orthogonal states \(|0\rangle,|1\rangle\) and their superpositions, and that is what breaks things.</li>
+</ul>
+
+<h3>Derivation: from the theorem's labels to yours</h3>
+<p>The theorem writes the original in the <em>left</em> tensor slot: \(|\psi\rangle\otimes|0\rangle\). In the Qiskit copier you will build, the original goes on qubit 0, because the existing <code>bell</code> circuit uses qubit 0 as the CNOT control. Qubit 0 is \(Y\), the <em>right</em> slot. So in your \(|x\,y\rangle\) labels:</p>
+<div class="tablewrap"><table>
+  <tr><th>role</th><th>Qiskit qubit</th><th>wire</th><th>slot in \(|x\,y\rangle\)</th></tr>
+  <tr><td class="t-accent">original \(|\psi\rangle\)</td><td>0</td><td>\(Y\), top</td><td>right (\(y\))</td></tr>
+  <tr><td class="t-accent2">blank \(|0\rangle\)</td><td>1</td><td>\(X\), bottom</td><td>left (\(x\))</td></tr>
+</table></div>
+<p>The input is therefore \(|0\rangle\otimes|\psi\rangle=|0\,\psi\rangle\), not \(|\psi\,0\rangle\). The desired output \(|\psi\rangle\otimes|\psi\rangle\) is the same in either order, so only the input label changes.</p>
+
+<h3>Verification</h3>
+<p>Check the bookkeeping on \(|+\rangle\). The lecture notes use the left-slot convention and write \(|+\rangle\otimes|0\rangle=(|00\rangle+|10\rangle)/\sqrt2\); in your labels the same physical input is \((|00\rangle+|01\rangle)/\sqrt2\). Both describe the same thing; only the bookkeeping differs. Colab Step 1 confirms that Qiskit's label <code>'01'</code> is blank \(|0\rangle\) on qubit 1 tensored with original \(|1\rangle\) on qubit 0.</p>
+
+<h3>What it means</h3>
+<p>Cloning is not "copy this one state". It is a promise about every state at once, kept by one device. That single equation, required for all inputs, is what the next steps will break.</p>
+
+<div class="box takeaway"><strong>Digest.</strong> Cloning is a single equation that must hold for all inputs at once: \(U|0\,\psi\rangle=|\psi\,\psi\rangle\) in your labels.</div>
+
+<div class="box checkpoint" data-step="1">
+  <p><strong>Checkpoint 1.</strong> Take \(|\psi\rangle=|1\rangle\). In your \(|x\,y\rangle\) labels, what is the <em>input</em> label the cloner receives, and what is the <em>output</em> label it must return? (Two symbols each, such as <code>10</code>.)</p>
+  <div class="cp-form jsonly">
+    <div class="cp-row">
+      <label>input <input class="cp-input short" type="text" autocomplete="off" spellcheck="false" data-kind="label" data-answer="01" data-name="input label" placeholder="x y"></label>
+      <label>output <input class="cp-input short" type="text" autocomplete="off" spellcheck="false" data-kind="label" data-answer="11" data-name="output label" placeholder="x y"></label>
+    </div>
+    <div class="cp-row">
+      <button type="button" class="btn primary cp-check">Check</button>
+      <button type="button" class="btn cp-tried">I've tried it</button>
+    </div>
+    <p class="cp-feedback" aria-live="polite"></p>
+  </div>
+  <details>
+    <summary>Answer and working</summary>
+    <p>Input \(|0\,1\rangle\), typed <code>01</code>. Output \(|1\,1\rangle\), typed <code>11</code>.</p>
+    <ol class="steps">
+      <li>The blank \(|0\rangle\) is qubit 1, the <em>left</em> symbol \(x\); the original \(|1\rangle\) is qubit 0, the <em>right</em> symbol \(y\). So the input is \(|x\,y\rangle=|0\,1\rangle\).</li>
+      <li>Writing <code>10</code> would be the notes' left-slot labelling, \(|\psi\rangle\otimes|0\rangle\). Same physics, other bookkeeping; in this sitting use <code>01</code>.</li>
+      <li>The output must be \(|1\rangle\otimes|1\rangle=|11\rangle\). Both slots hold 1, so the order cannot matter here.</li>
+    </ol>
+  </details>
+</div>
+
+<div class="stepnav jsonly"><div class="navrow">
+  <button type="button" class="btn nav-back">← Back</button>
+  <span class="navstatus"></span>
+  <button type="button" class="btn primary nav-next">Next →</button>
+</div></div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 1</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ============================================================</span>
+<span class="c1"># SITTING 6: linearity forbids cloning (the no-cloning theorem)</span>
+<span class="c1"># ============================================================</span>
+<span class="c1"># Copier convention used all through this sitting:</span>
+<span class="c1">#   original = qubit 0 = Y = top wire    = RIGHT symbol in |x y&gt;</span>
+<span class="c1">#   blank    = qubit 1 = X = bottom wire = LEFT symbol in |x y&gt;, starts as |0&gt;</span>
+<span class="c1"># So &quot;original ψ, blank 0&quot; is the label &#39;0ψ&#39;, and a perfect copy is &#39;ψψ&#39;.</span>
+<span class="c1"># Statevector.from_label(&#39;0+&#39;) puts |0&gt; on qubit 1 and |+&gt; on qubit 0,</span>
+<span class="c1"># so the label you type is exactly the |x y&gt; label.</span>
+<span class="c1"># The Step titles below match the steps on the sitting 6 page one-to-one.</span>
+
+<span class="c1"># ------------------------------------------------------------</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 1: What cloning would mean&quot;</span><span class="p">)</span>
+<span class="c1"># Checkpoint 1: for ψ = |1&gt;, the input is |0 1&gt; and the wanted output is |1 1&gt;.</span>
+<span class="n">clone_in1</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;01&#39;</span><span class="p">)</span>                               <span class="c1"># |x y&gt; = |0 1&gt;</span>
+<span class="n">clone_blank_tensor_orig</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;0&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;1&#39;</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;label &#39;01&#39; = blank |0&gt; (qubit 1, left) ⊗ original |1&gt; (qubit 0, right)?&quot;</span><span class="p">,</span>
+      <span class="n">clone_in1</span><span class="o">.</span><span class="n">equiv</span><span class="p">(</span><span class="n">clone_blank_tensor_orig</span><span class="p">))</span>                         <span class="c1"># True</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;label &#39;10&#39; would put the original in the LEFT slot instead:  same state?&quot;</span><span class="p">,</span>
+      <span class="n">clone_in1</span><span class="o">.</span><span class="n">equiv</span><span class="p">(</span><span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;10&#39;</span><span class="p">)))</span>                    <span class="c1"># False</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;wanted output for ψ = |1&gt;: |1&gt;|1&gt; =&quot;</span><span class="p">,</span>
+      <span class="p">{</span><span class="nb">str</span><span class="p">(</span><span class="n">k</span><span class="p">):</span> <span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;11&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">probabilities_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
+
+<span class="c1"># ------------------------------------------------------------</span>
+<span class="n">clone_cx</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">clone_cx</span><span class="o">.</span><span class="n">cx</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>       <span class="c1"># control = original (qubit 0), target = blank (qubit 1)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 1: What cloning would mean
+============================================================
+label &#x27;01&#x27; = blank |0&gt; (qubit 1, left) ⊗ original |1&gt; (qubit 0, right)? True
+label &#x27;10&#x27; would put the original in the LEFT slot instead:  same state? False
+wanted output for ψ = |1&gt;: |1&gt;|1&gt; = {&#x27;11&#x27;: 1.0}
+</pre><pre class="out">&lt;qiskit.circuit.instructionset.InstructionSet at 0x114d5caf0&gt;</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<!-- STEP 2 -->
+<!-- ============================================================ -->
+<section class="step" id="step2" data-step="2" aria-labelledby="s2h">
+<div class="stepbar"><span class="stepcount">Step 2 of 6</span><span class="dots"></span></div>
+<h2 id="s2h" tabindex="-1">Step 2: CNOT copies \(|0\rangle\) and \(|1\rangle\)</h2>
+
+<h3>Intuition</h3>
+<p>If you only had to copy the two classical values 0 and 1, you would read the original and set the blank to match. A CNOT does exactly that: the original is the control, the blank is the target, and the target flips to 1 only when the original is 1.</p>
+
+<h3>The specific case: the CNOT copier</h3>
+<figure>
+<svg viewBox="0 0 760 285" role="img" aria-label="CNOT copier circuit with the state at two time slices for inputs 0 and 1; the output for 1 is left as a question mark">
+  <line x1="250" y1="34" x2="250" y2="160" stroke="var(--muted)" stroke-dasharray="5 5"/>
+  <line x1="530" y1="34" x2="530" y2="160" stroke="var(--muted)" stroke-dasharray="5 5"/>
+  <text x="250" y="24" text-anchor="middle" font-size="13" class="muted">t₀ (before CNOT)</text>
+  <text x="530" y="24" text-anchor="middle" font-size="13" class="muted">t₁ (after CNOT)</text>
+  <text x="10" y="66" font-size="13" style="fill:var(--accent)">qubit 0 = Y: original</text>
+  <text x="10" y="82" font-size="11" class="muted">right symbol of |x y⟩</text>
+  <text x="10" y="126" font-size="13" style="fill:var(--accent2)">qubit 1 = X: blank</text>
+  <text x="10" y="142" font-size="11" class="muted">left symbol of |x y⟩</text>
+  <text x="172" y="75" font-size="16" style="fill:var(--accent)">|ψ⟩</text>
+  <text x="172" y="135" font-size="16" style="fill:var(--accent2)">|0⟩</text>
+  <line x1="200" y1="70" x2="690" y2="70" stroke="var(--accent)" stroke-width="2"/>
+  <line x1="200" y1="130" x2="690" y2="130" stroke="var(--accent2)" stroke-width="2"/>
+  <line x1="390" y1="70" x2="390" y2="143" stroke="var(--ink)" stroke-width="2"/>
+  <circle cx="390" cy="70" r="7" fill="var(--accent)"/>
+  <circle cx="390" cy="130" r="13" fill="var(--card)" stroke="var(--accent2)" stroke-width="2.5"/>
+  <line x1="377" y1="130" x2="403" y2="130" stroke="var(--accent2)" stroke-width="2.5"/>
+  <line x1="390" y1="117" x2="390" y2="143" stroke="var(--accent2)" stroke-width="2.5"/>
+  <text x="390" y="46" text-anchor="middle" font-size="12" class="muted">CNOT: control Y, target X</text>
+  <line x1="10" y1="165" x2="750" y2="165" stroke="var(--rule)"/>
+  <text x="10" y="205" font-size="15">ψ = |0⟩</text>
+  <text x="250" y="205" text-anchor="middle" font-size="15">|00⟩</text>
+  <text x="530" y="205" text-anchor="middle" font-size="15">|00⟩</text>
+  <text x="600" y="205" font-size="15" style="fill:var(--good)">= |0⟩|0⟩ ✓</text>
+  <text x="10" y="260" font-size="15">ψ = |1⟩</text>
+  <text x="250" y="260" text-anchor="middle" font-size="15">|01⟩</text>
+  <text x="530" y="260" text-anchor="middle" font-size="18" style="fill:var(--accent2)">?</text>
+  <text x="600" y="260" font-size="13" class="muted">checkpoint 2</text>
+</svg>
+<figcaption>Figure 1a. The CNOT copier. Teal is the original (qubit 0, right slot), orange is the blank (qubit 1, left slot). Below each dashed time slice, in the same column, is the two-qubit state at that moment, written as \(|x\,y\rangle\). The first row is traced below; the second row is yours.</figcaption>
+</figure>
+
+<h3>Definition</h3>
+<p>The CNOT rule, with \(x\) the blank (target) and \(y\) the original (control):</p>
+<div class="mjx-wrap">\[ |x\,y\rangle\;\mapsto\;|x\oplus y,\;y\rangle , \]</div>
+<p>where \(\oplus\) is addition mod 2: \(0\oplus0=0,\;0\oplus1=1,\;1\oplus0=1,\;1\oplus1=0\). The original \(y\) is never changed; the blank \(x\) is flipped exactly when \(y=1\). As a matrix in the order \(|00\rangle,|01\rangle,|10\rangle,|11\rangle\), this rule swaps the entries for \(|01\rangle\) and \(|11\rangle\) and leaves the other two alone:</p>
+<div class="mjx-wrap">\[ \mathrm{CNOT}=\begin{pmatrix}1&0&0&0\\0&0&0&1\\0&0&1&0\\0&1&0&0\end{pmatrix}. \]</div>
+<p>Every column has a single 1, so it is a permutation matrix. You will meet this fact again in step 6.</p>
+
+<h3>Derivation: the trace for \(|0\rangle\)</h3>
+<ol class="steps">
+  <li>Original \(|0\rangle\), blank \(|0\rangle\): input \(|x\,y\rangle=|0\,0\rangle\).</li>
+  <li>Here \(y=0\), so \(x\) stays \(0\oplus0=0\), and \(y\) stays 0.</li>
+  <li>Output \(|00\rangle=|0\rangle\otimes|0\rangle\). <span class="t-good">A copy.</span></li>
+</ol>
+
+<h3>Verification</h3>
+<p>Read the same thing off the matrix: the input \(|00\rangle\) is the first basis vector, and the first column of CNOT is \((1,0,0,0)\), which is \(|00\rangle\) again. Colab Step 2 runs the copier and prints <code>Two copies |00>? True</code>.</p>
+
+<h3>What it means</h3>
+<p>The CNOT reads the original's value and writes it into the blank, without changing the original. That is how a classical copy (a "fan-out" of a bit) is done on a quantum computer.</p>
+
+<div class="box takeaway"><strong>Digest.</strong> A CNOT with the original as control and a blank \(|0\rangle\) as target writes the original's value into the blank. For \(|0\rangle\) nothing flips, and the output \(|00\rangle\) is an exact copy.</div>
+
+<div class="box checkpoint" data-step="2">
+  <p><strong>Checkpoint 2.</strong> Predict the copier's output when the original is \(|1\rangle\) (input \(|0\,1\rangle\)). Type the two-symbol label \(x\,y\).</p>
+  <div class="cp-form jsonly">
+    <div class="cp-row">
+      <label>output <input class="cp-input short" type="text" autocomplete="off" spellcheck="false" data-kind="label" data-answer="11" data-name="output label" placeholder="x y"></label>
+      <button type="button" class="btn primary cp-check">Check</button>
+      <button type="button" class="btn cp-tried">I've tried it</button>
+    </div>
+    <p class="cp-feedback" aria-live="polite"></p>
+  </div>
+  <details>
+    <summary>Answer and working</summary>
+    <p>Output \(|11\rangle\), typed <code>11</code>.</p>
+    <ol class="steps">
+      <li>Original \(|1\rangle\): input \(|0\,1\rangle\). Here \(y=1\), so \(x\) becomes \(0\oplus1=1\).</li>
+      <li>Output \(|11\rangle=|1\rangle\otimes|1\rangle\). <span class="t-good">A copy.</span> On the matrix: input \(|01\rangle\) is the second basis vector, and the second column of CNOT is \((0,0,0,1)\), which is \(|11\rangle\).</li>
+    </ol>
+    <p>So CNOT is a perfect cloner <em>for the pair</em> \(\{|0\rangle,|1\rangle\}\). The theorem is not contradicted: it only forbids cloning every state with one machine.</p>
+    <div class="box takeaway"><strong>Takeaway.</strong> A CNOT with the original as control and a blank \(|0\rangle\) as target copies \(|0\rangle\) and \(|1\rangle\) exactly.</div>
+  </details>
+</div>
+
+<div class="stepnav jsonly"><div class="navrow">
+  <button type="button" class="btn nav-back">← Back</button>
+  <span class="navstatus"></span>
+  <button type="button" class="btn primary nav-next">Next →</button>
+</div></div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 2</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 2: CNOT copies |0&gt; and |1&gt;&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">clone_cx</span><span class="o">.</span><span class="n">draw</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;CNOT as a matrix (order 00, 01, 10, 11): a permutation matrix&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">Operator</span><span class="p">(</span><span class="n">clone_cx</span><span class="p">)</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">real</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">))</span>
+
+<span class="k">for</span> <span class="n">clone_prep</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">&#39;0&#39;</span><span class="p">,</span> <span class="s1">&#39;1&#39;</span><span class="p">]:</span>
+    <span class="n">clone_before</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;0&#39;</span> <span class="o">+</span> <span class="n">clone_prep</span><span class="p">)</span>    <span class="c1"># |0 ψ&gt;</span>
+    <span class="n">clone_after</span> <span class="o">=</span> <span class="n">clone_before</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">clone_cx</span><span class="p">)</span>
+    <span class="n">clone_want</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="n">clone_prep</span> <span class="o">+</span> <span class="n">clone_prep</span><span class="p">)</span>   <span class="c1"># |ψ ψ&gt;</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">original |&quot;</span> <span class="o">+</span> <span class="n">clone_prep</span> <span class="o">+</span> <span class="s2">&quot;&gt;, blank |0&gt;.  Before the CNOT:&quot;</span><span class="p">)</span>
+    <span class="n">display</span><span class="p">(</span><span class="n">clone_before</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="s1">&#39;latex&#39;</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;After the CNOT:&quot;</span><span class="p">)</span>
+    <span class="n">display</span><span class="p">(</span><span class="n">clone_after</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="s1">&#39;latex&#39;</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Two copies |&quot;</span> <span class="o">+</span> <span class="n">clone_prep</span> <span class="o">+</span> <span class="n">clone_prep</span> <span class="o">+</span> <span class="s2">&quot;&gt;?&quot;</span><span class="p">,</span> <span class="n">clone_after</span><span class="o">.</span><span class="n">equiv</span><span class="p">(</span><span class="n">clone_want</span><span class="p">))</span>
+<span class="c1"># expect: |0&gt; -&gt; |00&gt; (copy), |1&gt; -&gt; |11&gt; (copy)   [checkpoint 2: |11&gt;]</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 2: CNOT copies |0&gt; and |1&gt;
+============================================================
+          
+q_0: ──■──
+     ┌─┴─┐
+q_1: ┤ X ├
+     └───┘
+CNOT as a matrix (order 00, 01, 10, 11): a permutation matrix
+[[1 0 0 0]
+ [0 0 0 1]
+ [0 0 1 0]
+ [0 1 0 0]]
+
+original |0&gt;, blank |0&gt;.  Before the CNOT:
+</pre><div class="out out-math">\[|00\rangle\]</div><pre class="out">After the CNOT:
+</pre><div class="out out-math">\[|00\rangle\]</div><pre class="out">Two copies |00&gt;? True
+
+original |1&gt;, blank |0&gt;.  Before the CNOT:
+</pre><div class="out out-math">\[|01\rangle\]</div><pre class="out">After the CNOT:
+</pre><div class="out out-math">\[|11\rangle\]</div><pre class="out">Two copies |11&gt;? True
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<!-- STEP 3 -->
+<!-- ============================================================ -->
+<section class="step" id="step3" data-step="3" aria-labelledby="s3h">
+<div class="stepbar"><span class="stepcount">Step 3 of 6</span><span class="dots"></span></div>
+<h2 id="s3h" tabindex="-1">Step 3: Linearity forces what happens to \(|+\rangle\)</h2>
+<p class="recap">Where step 2 left you: the CNOT copier sends \(|0\,0\rangle\mapsto|00\rangle\) and \(|0\,1\rangle\mapsto|11\rangle\).</p>
+
+<h3>Intuition</h3>
+<p>Here is the key move. Suppose <em>any</em> unitary \(U\), not only CNOT, copies \(|0\rangle\) and \(|1\rangle\). Then you have no freedom left over what \(U\) does to \(|+\rangle\). The input \(|0\,+\rangle\) is a sum of the two inputs you already know, and a linear map must send a sum to the sum of the outputs.</p>
+
+<h3>The specific case: splitting \(|0\rangle\otimes|+\rangle\)</h3>
+<figure>
+<svg viewBox="0 0 760 220" role="img" aria-label="Linearity: the input splits into two basis terms and U acts on each; the sum is left as a question mark">
+  <defs>
+    <marker id="arr3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+    </marker>
+    <marker id="arrU3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+  <text x="80" y="22" text-anchor="middle" font-size="12" class="muted">input</text>
+  <text x="290" y="22" text-anchor="middle" font-size="12" class="muted">split into basis terms</text>
+  <text x="480" y="22" text-anchor="middle" font-size="12" class="muted">U on each term</text>
+  <text x="660" y="22" text-anchor="middle" font-size="12" class="muted">add back</text>
+  <text x="80" y="115" text-anchor="middle" font-size="15">|0⟩ ⊗ |+⟩</text>
+  <line x1="140" y1="100" x2="225" y2="62" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr3a)"/>
+  <line x1="140" y1="122" x2="225" y2="160" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr3a)"/>
+  <text x="290" y="60" text-anchor="middle" font-size="15">(1/√2) |00⟩</text>
+  <text x="290" y="170" text-anchor="middle" font-size="15">(1/√2) |01⟩</text>
+  <line x1="345" y1="55" x2="420" y2="55" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrU3a)"/>
+  <line x1="345" y1="165" x2="420" y2="165" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrU3a)"/>
+  <text x="382" y="47" text-anchor="middle" font-size="14" style="fill:var(--accent)">U</text>
+  <text x="382" y="157" text-anchor="middle" font-size="14" style="fill:var(--accent)">U</text>
+  <text x="480" y="60" text-anchor="middle" font-size="15">(1/√2) U|00⟩</text>
+  <text x="480" y="170" text-anchor="middle" font-size="15">(1/√2) U|01⟩</text>
+  <text x="480" y="82" text-anchor="middle" font-size="11" class="muted">copy rule for |0⟩</text>
+  <text x="480" y="192" text-anchor="middle" font-size="11" class="muted">copy rule for |1⟩</text>
+  <line x1="545" y1="62" x2="610" y2="100" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr3a)"/>
+  <line x1="545" y1="160" x2="610" y2="122" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr3a)"/>
+  <text x="672" y="118" text-anchor="middle" font-size="22" style="fill:var(--accent2)">?</text>
+  <text x="672" y="142" text-anchor="middle" font-size="11" class="muted">checkpoint 3</text>
+</svg>
+<figcaption>Figure 2a. Linearity as a picture, stopped one stage early. The input splits into the two basis terms and \(U\) acts on each term separately (teal arrows). Adding the results back is the checkpoint.</figcaption>
+</figure>
+
+<h3>Definition</h3>
+<p>Assume only these two facts about \(U\) (the copy rules from step 2):</p>
+<div class="mjx-wrap">\[ U|0\,0\rangle=|00\rangle, \qquad U|0\,1\rangle=|11\rangle . \]</div>
+<p>Here \(|+\rangle=\tfrac{1}{\sqrt2}(|0\rangle+|1\rangle)\) is the equal superposition, and linearity is the rule \(U(\alpha|a\rangle+\beta|b\rangle)=\alpha\,U|a\rangle+\beta\,U|b\rangle\) from "Before we start".</p>
+
+<h3>Derivation, line by line</h3>
+<ol class="steps">
+  <li><strong>Write the input in the basis.</strong> \(|+\rangle\) goes in the right slot, \(|0\rangle\) in the left slot:
+  <div class="mjx-wrap">\[ |0\rangle\otimes|+\rangle=|0\rangle\otimes\tfrac{1}{\sqrt2}\big(|0\rangle+|1\rangle\big)=\tfrac{1}{\sqrt2}|0\,0\rangle+\tfrac{1}{\sqrt2}|0\,1\rangle . \]</div>
+  The tensor product distributes over the sum, the same way multiplication distributes over addition.</li>
+  <li><strong>Apply \(U\) and use linearity.</strong>
+  <div class="mjx-wrap">\[ U\big(|0\,+\rangle\big)=\tfrac{1}{\sqrt2}\,U|0\,0\rangle+\tfrac{1}{\sqrt2}\,U|0\,1\rangle . \]</div></li>
+  <li><strong>Substitute the two known outputs.</strong> This line is checkpoint 3.</li>
+</ol>
+
+<h3>Verification</h3>
+<p>Before you substitute, check that the answer must be a unit vector. \(U\) is unitary, and the input \(|0\,+\rangle\) has length 1, so the output has length 1 too. In line 2 the two pieces \(U|00\rangle\) and \(U|01\rangle\) are orthonormal (unitaries keep inner products, and \(\langle00|01\rangle=0\)), so the squared length is \(\big(\tfrac{1}{\sqrt2}\big)^2+\big(\tfrac{1}{\sqrt2}\big)^2=1\). Your four amplitudes should therefore have squares that add to 1.</p>
+
+<h3>What it means</h3>
+<p>Nothing about \(U\) beyond the two copy rules was used. So whatever you get in line 3 is what <em>every</em> machine that copies \(|0\rangle\) and \(|1\rangle\) does to \(|+\rangle\), the CNOT included. The builder has no choice left.</p>
+
+<div class="box takeaway"><strong>Digest.</strong> Linearity means a machine's action on a superposition is fixed by its action on the basis states. Once \(U\) copies \(|0\rangle\) and \(|1\rangle\), \(U|0\,+\rangle\) is determined, with no freedom left.</div>
+
+<div class="box checkpoint" data-step="3">
+  <p><strong>Checkpoint 3.</strong> Finish line 3: predict the four amplitudes of \(U|0\,+\rangle\) in the order \([00, 01, 10, 11]\). Decimals or forms like <code>1/√2</code> or <code>1/sqrt(2)</code> are fine, separated by commas.</p>
+  <div class="cp-form jsonly">
+    <div class="cp-row">
+      <label>amplitudes <input class="cp-input" type="text" autocomplete="off" spellcheck="false" data-kind="numbers" data-answer="0.70710678,0,0,0.70710678" data-tol="0.005" data-name="amplitudes" placeholder="a, b, c, d"></label>
+    </div>
+    <div class="cp-row">
+      <button type="button" class="btn primary cp-check">Check</button>
+      <button type="button" class="btn cp-tried">I've tried it</button>
+    </div>
+    <p class="cp-feedback" aria-live="polite"></p>
+  </div>
+  <details>
+    <summary>Answer and working</summary>
+    <p>\([0.7071,\;0,\;0,\;0.7071]\), that is \([\tfrac{1}{\sqrt2},0,0,\tfrac{1}{\sqrt2}]\).</p>
+    <div class="mjx-wrap">\[ U\big(|0\,+\rangle\big)=\tfrac{1}{\sqrt2}|00\rangle+\tfrac{1}{\sqrt2}|11\rangle=|\Phi^+\rangle . \]</div>
+    <p>This state has a name: \(|\Phi^+\rangle\) ("Phi-plus"), one of the four Bell states. The \(|11\rangle\) amplitude is entry \(2\cdot1+1=3\), the last one. A common slip is to put the second \(\tfrac{1}{\sqrt2}\) on \(|01\rangle\), the <em>input</em> label, instead of on \(|11\rangle\), the <em>output</em> label. Squares: \(\tfrac12+\tfrac12=1\), as the verification predicted.</p>
+<figure>
+<svg viewBox="0 0 760 220" role="img" aria-label="Linearity: the input splits into two basis terms, U acts on each, and the results add to Phi plus">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+    </marker>
+    <marker id="arrU" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+  <text x="80" y="22" text-anchor="middle" font-size="12" class="muted">input</text>
+  <text x="290" y="22" text-anchor="middle" font-size="12" class="muted">split into basis terms</text>
+  <text x="480" y="22" text-anchor="middle" font-size="12" class="muted">U on each term</text>
+  <text x="660" y="22" text-anchor="middle" font-size="12" class="muted">add back</text>
+  <text x="80" y="115" text-anchor="middle" font-size="15">|0⟩ ⊗ |+⟩</text>
+  <line x1="140" y1="100" x2="225" y2="62" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="140" y1="122" x2="225" y2="160" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="290" y="60" text-anchor="middle" font-size="15">(1/√2) |00⟩</text>
+  <text x="290" y="170" text-anchor="middle" font-size="15">(1/√2) |01⟩</text>
+  <line x1="345" y1="55" x2="420" y2="55" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrU)"/>
+  <line x1="345" y1="165" x2="420" y2="165" stroke="var(--accent)" stroke-width="2" marker-end="url(#arrU)"/>
+  <text x="382" y="47" text-anchor="middle" font-size="14" style="fill:var(--accent)">U</text>
+  <text x="382" y="157" text-anchor="middle" font-size="14" style="fill:var(--accent)">U</text>
+  <text x="480" y="60" text-anchor="middle" font-size="15">(1/√2) |00⟩</text>
+  <text x="480" y="170" text-anchor="middle" font-size="15">(1/√2) |11⟩</text>
+  <text x="480" y="82" text-anchor="middle" font-size="11" class="muted">copy of |0⟩</text>
+  <text x="480" y="192" text-anchor="middle" font-size="11" class="muted">copy of |1⟩</text>
+  <line x1="535" y1="62" x2="600" y2="100" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr)"/>
+  <line x1="535" y1="160" x2="600" y2="122" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="672" y="108" text-anchor="middle" font-size="15">(|00⟩ + |11⟩)/√2</text>
+  <text x="672" y="132" text-anchor="middle" font-size="15" style="fill:var(--accent)">= Φ⁺</text>
+</svg>
+<figcaption>Figure 2. Linearity as a picture. The input splits into the two basis terms, \(U\) acts on each term separately (teal arrows), and the outputs are added back with the same coefficients. Nothing about \(U\) beyond the two copy rules was used.</figcaption>
+</figure>
+    <p>For the CNOT copier, Figure 1 puts the three inputs side by side. Its third row is what you just derived.</p>
+<figure>
+<svg viewBox="0 0 760 340" role="img" aria-label="CNOT copier circuit with the state at two time slices for inputs 0, 1 and plus">
+  <!-- slices -->
+  <line x1="250" y1="34" x2="250" y2="160" stroke="var(--muted)" stroke-dasharray="5 5"/>
+  <line x1="530" y1="34" x2="530" y2="160" stroke="var(--muted)" stroke-dasharray="5 5"/>
+  <text x="250" y="24" text-anchor="middle" font-size="13" class="muted">t₀ (before CNOT)</text>
+  <text x="530" y="24" text-anchor="middle" font-size="13" class="muted">t₁ (after CNOT)</text>
+  <!-- wire labels -->
+  <text x="10" y="66" font-size="13" style="fill:var(--accent)">qubit 0 = Y: original</text>
+  <text x="10" y="82" font-size="11" class="muted">right symbol of |x y⟩</text>
+  <text x="10" y="126" font-size="13" style="fill:var(--accent2)">qubit 1 = X: blank</text>
+  <text x="10" y="142" font-size="11" class="muted">left symbol of |x y⟩</text>
+  <!-- inputs -->
+  <text x="172" y="75" font-size="16" style="fill:var(--accent)">|ψ⟩</text>
+  <text x="172" y="135" font-size="16" style="fill:var(--accent2)">|0⟩</text>
+  <!-- wires -->
+  <line x1="200" y1="70" x2="690" y2="70" stroke="var(--accent)" stroke-width="2"/>
+  <line x1="200" y1="130" x2="690" y2="130" stroke="var(--accent2)" stroke-width="2"/>
+  <!-- CNOT -->
+  <line x1="390" y1="70" x2="390" y2="143" stroke="var(--ink)" stroke-width="2"/>
+  <circle cx="390" cy="70" r="7" fill="var(--accent)"/>
+  <circle cx="390" cy="130" r="13" fill="var(--card)" stroke="var(--accent2)" stroke-width="2.5"/>
+  <line x1="377" y1="130" x2="403" y2="130" stroke="var(--accent2)" stroke-width="2.5"/>
+  <line x1="390" y1="117" x2="390" y2="143" stroke="var(--accent2)" stroke-width="2.5"/>
+  <text x="390" y="46" text-anchor="middle" font-size="12" class="muted">CNOT: control Y, target X</text>
+  <!-- separator -->
+  <line x1="10" y1="165" x2="750" y2="165" stroke="var(--rule)"/>
+  <!-- rows -->
+  <text x="10" y="205" font-size="15">ψ = |0⟩</text>
+  <text x="250" y="205" text-anchor="middle" font-size="15">|00⟩</text>
+  <text x="530" y="205" text-anchor="middle" font-size="15">|00⟩</text>
+  <text x="600" y="205" font-size="15" style="fill:var(--good)">= |0⟩|0⟩ ✓</text>
+
+  <text x="10" y="260" font-size="15">ψ = |1⟩</text>
+  <text x="250" y="260" text-anchor="middle" font-size="15">|01⟩</text>
+  <text x="530" y="260" text-anchor="middle" font-size="15">|11⟩</text>
+  <text x="600" y="260" font-size="15" style="fill:var(--good)">= |1⟩|1⟩ ✓</text>
+
+  <text x="10" y="315" font-size="15">ψ = |+⟩</text>
+  <text x="250" y="315" text-anchor="middle" font-size="15">(|00⟩ + |01⟩)/√2</text>
+  <text x="530" y="315" text-anchor="middle" font-size="15">(|00⟩ + |11⟩)/√2</text>
+  <text x="600" y="315" font-size="15" style="fill:var(--bad)">= Φ⁺ ≠ |+⟩|+⟩ ✗</text>
+</svg>
+<figcaption>Figure 1. The CNOT copier. Teal is the original (qubit 0, right slot), orange is the blank (qubit 1, left slot). Below each dashed time slice, in the same column, is the two-qubit state at that moment, written as \(|x\,y\rangle\). The first two rows are true copies; the third is not.</figcaption>
+</figure>
+    <p><strong>Check with the code.</strong> Colab Step 3 computes \(U|0+\rangle\) and \((U|00\rangle+U|01\rangle)/\sqrt2\) separately and prints the same amplitude vector for both: <code>[0.7071 0. 0. 0.7071]</code>.</p>
+    <div class="box takeaway"><strong>Takeaway.</strong> Any unitary that copies \(|0\rangle\) and \(|1\rangle\) must send \(|0\,+\rangle\) to the Bell state \(|\Phi^+\rangle\). This is forced, not chosen.</div>
+  </details>
+</div>
+
+<div class="stepnav jsonly"><div class="navrow">
+  <button type="button" class="btn nav-back">← Back</button>
+  <span class="navstatus"></span>
+  <button type="button" class="btn primary nav-next">Next →</button>
+</div></div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 3</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ------------------------------------------------------------</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 3: Linearity forces what happens to |+&gt;&quot;</span><span class="p">)</span>
+<span class="n">clone_out0</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;00&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">clone_cx</span><span class="p">)</span>    <span class="c1"># = |00&gt;</span>
+<span class="n">clone_out1</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;01&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">clone_cx</span><span class="p">)</span>    <span class="c1"># = |11&gt;</span>
+<span class="n">clone_outp</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;0+&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">clone_cx</span><span class="p">)</span>
+<span class="n">clone_sum</span> <span class="o">=</span> <span class="p">(</span><span class="n">clone_out0</span><span class="o">.</span><span class="n">data</span> <span class="o">+</span> <span class="n">clone_out1</span><span class="o">.</span><span class="n">data</span><span class="p">)</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>  <span class="c1"># (U|00&gt; + U|01&gt;)/√2</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;U|0+&gt;             =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">clone_outp</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(U|00&gt; + U|01&gt;)/√2 =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">clone_sum</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (same: U is linear)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">original |+&gt;, blank |0&gt;.  Before the CNOT:&quot;</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;0+&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="s1">&#39;latex&#39;</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;After the CNOT (this is Φ+):&quot;</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">clone_outp</span><span class="o">.</span><span class="n">draw</span><span class="p">(</span><span class="s1">&#39;latex&#39;</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Two copies |++&gt;?&quot;</span><span class="p">,</span> <span class="n">clone_outp</span><span class="o">.</span><span class="n">equiv</span><span class="p">(</span><span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;++&#39;</span><span class="p">)))</span>
+<span class="c1"># checkpoint 3: [0.7071, 0, 0, 0.7071]; |+&gt; -&gt; Φ+ (NOT a copy)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 3: Linearity forces what happens to |+&gt;
+============================================================
+U|0+&gt;             = [0.7071 0.     0.     0.7071]
+(U|00&gt; + U|01&gt;)/√2 = [0.7071 0.     0.     0.7071]   (same: U is linear)
+
+original |+&gt;, blank |0&gt;.  Before the CNOT:
+</pre><div class="out out-math">\[\frac{\sqrt{2}}{2} |00\rangle+\frac{\sqrt{2}}{2} |01\rangle\]</div><pre class="out">After the CNOT (this is Φ+):
+</pre><div class="out out-math">\[\frac{\sqrt{2}}{2} |00\rangle+\frac{\sqrt{2}}{2} |11\rangle\]</div><pre class="out">Two copies |++&gt;? False
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<!-- STEP 4 -->
+<!-- ============================================================ -->
+<section class="step" id="step4" data-step="4" aria-labelledby="s4h">
+<div class="stepbar"><span class="stepcount">Step 4 of 6</span><span class="dots"></span></div>
+<h2 id="s4h" tabindex="-1">Step 4: \(|\Phi^+\rangle\) is not \(|+\rangle|+\rangle\)</h2>
+<p class="recap">Where step 3 left you: any \(U\) that copies \(|0\rangle\) and \(|1\rangle\) sends \(|0\,+\rangle\) to \(|\Phi^+\rangle=\tfrac{1}{\sqrt2}(|00\rangle+|11\rangle)\), amplitudes \([0.7071, 0, 0, 0.7071]\).</p>
+
+<h3>Intuition</h3>
+<p>A real copy of \(|+\rangle\) would be \(|+\rangle\otimes|+\rangle\). Is \(|\Phi^+\rangle\) perhaps that same state written differently, or the same up to a global phase? Compare the two side by side, then put one number on the difference.</p>
+
+<h3>The specific case: the two amplitude vectors</h3>
+<figure>
+<svg viewBox="0 0 760 290" role="img" aria-label="Amplitude bars: Phi plus has 0.7071 on 00 and 11; plus plus has 0.5 on all four">
+  <text x="200" y="26" text-anchor="middle" font-size="15" style="fill:var(--accent)">Φ⁺ (what U must output)</text>
+  <text x="565" y="26" text-anchor="middle" font-size="15" style="fill:var(--accent2)">|+⟩|+⟩ (the clone you wanted)</text>
+  <!-- baselines -->
+  <line x1="40" y1="240" x2="360" y2="240" stroke="var(--muted)"/>
+  <line x1="405" y1="240" x2="725" y2="240" stroke="var(--muted)"/>
+  <!-- 0.5 reference -->
+  <line x1="40" y1="150" x2="360" y2="150" stroke="var(--rule)" stroke-dasharray="4 4"/>
+  <line x1="405" y1="150" x2="725" y2="150" stroke="var(--rule)" stroke-dasharray="4 4"/>
+  <text x="36" y="154" text-anchor="end" font-size="11" class="muted">0.5</text>
+  <!-- Phi+ bars: scale 180 px per unit -->
+  <rect x="60" y="112.7" width="40" height="127.3" fill="var(--accent)"/>
+  <rect x="130" y="238" width="40" height="2" fill="var(--accent)"/>
+  <rect x="200" y="238" width="40" height="2" fill="var(--accent)"/>
+  <rect x="270" y="112.7" width="40" height="127.3" fill="var(--accent)"/>
+  <text x="80" y="104" text-anchor="middle" font-size="13">0.7071</text>
+  <text x="150" y="230" text-anchor="middle" font-size="13">0</text>
+  <text x="220" y="230" text-anchor="middle" font-size="13">0</text>
+  <text x="290" y="104" text-anchor="middle" font-size="13">0.7071</text>
+  <!-- ++ bars -->
+  <rect x="425" y="150" width="40" height="90" fill="var(--accent2)"/>
+  <rect x="495" y="150" width="40" height="90" fill="var(--accent2)"/>
+  <rect x="565" y="150" width="40" height="90" fill="var(--accent2)"/>
+  <rect x="635" y="150" width="40" height="90" fill="var(--accent2)"/>
+  <text x="445" y="142" text-anchor="middle" font-size="13">0.5</text>
+  <text x="515" y="142" text-anchor="middle" font-size="13">0.5</text>
+  <text x="585" y="142" text-anchor="middle" font-size="13">0.5</text>
+  <text x="655" y="142" text-anchor="middle" font-size="13">0.5</text>
+  <!-- labels -->
+  <text x="80" y="262" text-anchor="middle" font-size="13">|00⟩</text>
+  <text x="150" y="262" text-anchor="middle" font-size="13">|01⟩</text>
+  <text x="220" y="262" text-anchor="middle" font-size="13">|10⟩</text>
+  <text x="290" y="262" text-anchor="middle" font-size="13">|11⟩</text>
+  <text x="445" y="262" text-anchor="middle" font-size="13">|00⟩</text>
+  <text x="515" y="262" text-anchor="middle" font-size="13">|01⟩</text>
+  <text x="585" y="262" text-anchor="middle" font-size="13">|10⟩</text>
+  <text x="655" y="262" text-anchor="middle" font-size="13">|11⟩</text>
+  <text x="380" y="284" text-anchor="middle" font-size="13" class="muted">overlap ⟨++|Φ⁺⟩: multiply matching bars and add (checkpoint 4)</text>
+</svg>
+<figcaption>Figure 3. Amplitudes in the order \(|00\rangle,|01\rangle,|10\rangle,|11\rangle\). \(|\Phi^+\rangle\) puts nothing on \(|01\rangle\) and \(|10\rangle\); a true pair of \(|+\rangle\) copies puts \(\tfrac12\) on each. The dashed line marks 0.5.</figcaption>
+</figure>
+
+<h3>Definition: what a real copy would be</h3>
+<p>Expand the clone you wanted. Each factor is \(\tfrac{1}{\sqrt2}(|0\rangle+|1\rangle)\), so multiply out the four cross terms:</p>
+<div class="mjx-wrap">\[ |+\rangle\otimes|+\rangle=\tfrac{1}{\sqrt2}\cdot\tfrac{1}{\sqrt2}\big(|00\rangle+|01\rangle+|10\rangle+|11\rangle\big)=\tfrac12\big(|00\rangle+|01\rangle+|10\rangle+|11\rangle\big). \]</div>
+<p>Normalisation check: \(4\times\big(\tfrac12\big)^2=1\). For \(|\Phi^+\rangle\): \(2\times\big(\tfrac{1}{\sqrt2}\big)^2=1\). Both are unit vectors.</p>
+<p>Two words you need. The <strong>inner product</strong> of two vectors is \(\langle a|b\rangle=\sum_i\overline{a_i}\,b_i\): conjugate the first vector's entries, multiply matching entries, add. Two unit vectors describe the <strong>same physical state</strong> exactly when \(|b\rangle=e^{i\theta}|a\rangle\) for some phase \(\theta\), and for unit vectors that happens exactly when \(|\langle a|b\rangle|=1\) (the equality case of Cauchy–Schwarz from the inner-product sitting). A state is <strong>entangled</strong> when it cannot be written as \(|a\rangle\otimes|b\rangle\) for any single-qubit states.</p>
+
+<h3>Derivation: the output is entangled</h3>
+<p>The lecture calls \(|\Phi^+\rangle\) entangled. Short derivation. A product state has amplitudes \((a_0b_0,\;a_0b_1,\;a_1b_0,\;a_1b_1)\) on \(|00\rangle,|01\rangle,|10\rangle,|11\rangle\) (left factor \(a\), right factor \(b\)). Matching \(|\Phi^+\rangle=(\tfrac{1}{\sqrt2},0,0,\tfrac{1}{\sqrt2})\):</p>
+<ul>
+  <li>\(a_0b_0=\tfrac{1}{\sqrt2}\neq0\), so \(a_0\neq0\) and \(b_0\neq0\).</li>
+  <li>\(a_0b_1=0\) with \(a_0\neq0\) forces \(b_1=0\).</li>
+  <li>Then \(a_1b_1=0\), but it must equal \(\tfrac{1}{\sqrt2}\). Contradiction.</li>
+</ul>
+<p>So the "copier" did not produce two separate qubits each in some state; it tied them together. A pair of copies is always a product state, so an entangled output can never be a pair of copies.</p>
+
+<h3>Verification: how a lab would see the difference</h3>
+<p>Apply \(H\) to both qubits, then measure in the standard basis.</p>
+<ul>
+  <li>Two real copies: \(H|+\rangle=|0\rangle\), so \((H\otimes H)|+\rangle|+\rangle=|00\rangle\). You get \(00\) with probability 1.</li>
+  <li>The copier's output: \((H\otimes H)|00\rangle=\tfrac12(|00\rangle+|01\rangle+|10\rangle+|11\rangle)\) and \((H\otimes H)|11\rangle=\tfrac12(|00\rangle-|01\rangle-|10\rangle+|11\rangle)\). Add them and divide by \(\sqrt2\): the \(|01\rangle\) and \(|10\rangle\) terms cancel and the others double, giving \(\tfrac{1}{\sqrt2}(|00\rangle+|11\rangle)=|\Phi^+\rangle\) again. You get \(00\) or \(11\), probability \(\tfrac12\) each.</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 760 230" role="img" aria-label="Measurement probabilities after H on both qubits: plus plus gives 00 with probability 1; Phi plus gives 00 and 11 with 0.5 each">
+  <text x="200" y="24" text-anchor="middle" font-size="14" style="fill:var(--accent)">Φ⁺ → H⊗H → measure</text>
+  <text x="565" y="24" text-anchor="middle" font-size="14" style="fill:var(--accent2)">|+⟩|+⟩ → H⊗H → measure</text>
+  <line x1="40" y1="185" x2="360" y2="185" stroke="var(--muted)"/>
+  <line x1="405" y1="185" x2="725" y2="185" stroke="var(--muted)"/>
+  <!-- scale 140 px per unit probability -->
+  <rect x="60" y="115" width="40" height="70" fill="var(--accent)"/>
+  <rect x="130" y="183" width="40" height="2" fill="var(--accent)"/>
+  <rect x="200" y="183" width="40" height="2" fill="var(--accent)"/>
+  <rect x="270" y="115" width="40" height="70" fill="var(--accent)"/>
+  <text x="80" y="107" text-anchor="middle" font-size="13">0.5</text>
+  <text x="150" y="175" text-anchor="middle" font-size="13">0</text>
+  <text x="220" y="175" text-anchor="middle" font-size="13">0</text>
+  <text x="290" y="107" text-anchor="middle" font-size="13">0.5</text>
+  <rect x="425" y="45" width="40" height="140" fill="var(--accent2)"/>
+  <rect x="495" y="183" width="40" height="2" fill="var(--accent2)"/>
+  <rect x="565" y="183" width="40" height="2" fill="var(--accent2)"/>
+  <rect x="635" y="183" width="40" height="2" fill="var(--accent2)"/>
+  <text x="445" y="40" text-anchor="middle" font-size="13">1</text>
+  <text x="515" y="175" text-anchor="middle" font-size="13">0</text>
+  <text x="585" y="175" text-anchor="middle" font-size="13">0</text>
+  <text x="655" y="175" text-anchor="middle" font-size="13">0</text>
+  <text x="80" y="205" text-anchor="middle" font-size="13">00</text>
+  <text x="150" y="205" text-anchor="middle" font-size="13">01</text>
+  <text x="220" y="205" text-anchor="middle" font-size="13">10</text>
+  <text x="290" y="205" text-anchor="middle" font-size="13">11</text>
+  <text x="445" y="205" text-anchor="middle" font-size="13">00</text>
+  <text x="515" y="205" text-anchor="middle" font-size="13">01</text>
+  <text x="585" y="205" text-anchor="middle" font-size="13">10</text>
+  <text x="655" y="205" text-anchor="middle" font-size="13">11</text>
+</svg>
+<figcaption>Figure 4. Outcome probabilities after \(H\otimes H\). Colab Step 4 prints <code>{'00': 0.5, '11': 0.5}</code> for \(|\Phi^+\rangle\) and <code>{'00': 1.0}</code> for \(|+\rangle|+\rangle\). An outcome \(11\) is impossible for real copies, so seeing it even once tells you the copier failed.</figcaption>
+</figure>
+
+<h3>What it means</h3>
+<div class="box theorem">
+<strong>Proof complete (proof 1).</strong> If \(U\) cloned every state, it would clone \(|0\rangle\) and \(|1\rangle\). Then linearity forces \(U|0\,+\rangle=|\Phi^+\rangle\). But cloning \(|+\rangle\) requires \(U|0\,+\rangle=|+\rangle|+\rangle\), and these differ: \(|\Phi^+\rangle\) is entangled, \(|+\rangle|+\rangle\) is a product state, and \(H\otimes H\) tells them apart. Contradiction, so no such \(U\) exists. (Checkpoint 4 puts a number on how much they differ.)
+</div>
+
+<div class="box takeaway"><strong>Digest.</strong> Linearity forced an entangled output, and a pair of copies is never entangled. So the copier fails on \(|+\rangle\), and so does every \(U\) that copies \(|0\rangle\) and \(|1\rangle\).</div>
+
+<div class="box checkpoint" data-step="4">
+  <p><strong>Checkpoint 4.</strong> Put one number on the difference: predict the inner product \(\langle{+}{+}|\Phi^+\rangle\). (Hint: use Figure 3. Equal states would give 1.)</p>
+  <div class="cp-form jsonly">
+    <div class="cp-row">
+      <label>⟨++|Φ⁺⟩ = <input class="cp-input" type="text" autocomplete="off" spellcheck="false" data-kind="numbers" data-answer="0.70710678" data-tol="0.005" data-name="overlap" placeholder="a number"></label>
+    </div>
+    <div class="cp-row">
+      <button type="button" class="btn primary cp-check">Check</button>
+      <button type="button" class="btn cp-tried">I've tried it</button>
+    </div>
+    <p class="cp-feedback" aria-live="polite"></p>
+  </div>
+  <details>
+    <summary>Answer and working</summary>
+    <p>\(\langle{+}{+}|\Phi^+\rangle=\tfrac{1}{\sqrt2}\approx0.7071\).</p>
+    <p>Both vectors have real amplitudes, so the bra's complex conjugates change nothing. Multiply matching entries and add:</p>
+    <div class="mjx-wrap">\[ \langle{+}{+}|\Phi^+\rangle=\tfrac12\cdot\tfrac{1}{\sqrt2}+\tfrac12\cdot0+\tfrac12\cdot0+\tfrac12\cdot\tfrac{1}{\sqrt2}=\tfrac{1}{\sqrt2}\approx0.7071 . \]</div>
+    <p>That is the overlap line under Figure 3: \(\tfrac12\cdot\tfrac{1}{\sqrt2}+0+0+\tfrac12\cdot\tfrac{1}{\sqrt2}=1/\sqrt2\approx0.7071\).</p>
+    <p>Why this settles it: for two unit vectors, \(|\langle a|b\rangle|=1\) exactly when \(|b\rangle=e^{i\theta}|a\rangle\) for some phase (the equality case of Cauchy–Schwarz from the inner-product sitting). Here \(|\langle{+}{+}|\Phi^+\rangle|=0.7071<1\), so \(|\Phi^+\rangle\) is not \(|+\rangle|+\rangle\) and not even \(|+\rangle|+\rangle\) times a global phase. They are different physical states. Colab Step 4 prints <code>&lt;++|Φ+&gt;   = 0.7071</code> and <code>|&lt;++|Φ+&gt;| = 0.7071  &lt; 1</code>.</p>
+    <div class="box takeaway"><strong>Takeaway.</strong> \(|\Phi^+\rangle\) and \(|+\rangle|+\rangle\) have overlap \(1/\sqrt2\approx0.7071\), so they are different states, and a simple \(H\otimes H\) measurement tells them apart half the time.</div>
+  </details>
+</div>
+
+<div class="stepnav jsonly"><div class="navrow">
+  <button type="button" class="btn nav-back">← Back</button>
+  <span class="navstatus"></span>
+  <button type="button" class="btn primary nav-next">Next →</button>
+</div></div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 4</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ------------------------------------------------------------</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 4: Φ+ is not |+&gt;|+&gt;&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;-- amplitudes on |00&gt;,|01&gt;,|10&gt;,|11&gt; --&quot;</span><span class="p">)</span>
+<span class="n">clone_plus</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;+&#39;</span><span class="p">)</span>
+<span class="n">clone_pp</span> <span class="o">=</span> <span class="n">clone_plus</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">clone_plus</span><span class="p">)</span>          <span class="c1"># |+&gt; ⊗ |+&gt;</span>
+<span class="n">clone_phi</span> <span class="o">=</span> <span class="n">clone_outp</span>                            <span class="c1"># Φ+ from the copier</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;|+&gt;|+&gt; =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">clone_pp</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Φ+     =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">clone_phi</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="c1"># |+&gt;|+&gt; is symmetric, so Qiskit&#39;s ordering cannot change it; np.kron agrees:</span>
+<span class="n">clone_kp</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;np.kron(|+&gt;,|+&gt;) the same?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">clone_kp</span><span class="p">,</span> <span class="n">clone_kp</span><span class="p">),</span> <span class="n">clone_pp</span><span class="o">.</span><span class="n">data</span><span class="p">))</span>
+<span class="n">clone_ov</span> <span class="o">=</span> <span class="n">clone_pp</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">clone_phi</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;&lt;++|Φ+&gt;   =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">clone_ov</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (= 1/√2; equal states would give 1)&quot;</span><span class="p">)</span>   <span class="c1"># checkpoint 4</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;|&lt;++|Φ+&gt;| =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">clone_ov</span><span class="p">),</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot; &lt; 1, so not equal even up to a global phase&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;equiv?&quot;</span><span class="p">,</span> <span class="n">clone_phi</span><span class="o">.</span><span class="n">equiv</span><span class="p">(</span><span class="n">clone_pp</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">-- how a lab would see it: H on both qubits, then measure --&quot;</span><span class="p">)</span>
+<span class="n">clone_hh</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">clone_hh</span><span class="o">.</span><span class="n">h</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">clone_probs</span><span class="p">(</span><span class="n">state</span><span class="p">):</span>
+    <span class="c1"># outcome probabilities, rounded, dropping outcomes that never happen</span>
+    <span class="k">return</span> <span class="p">{</span><span class="nb">str</span><span class="p">(</span><span class="n">k</span><span class="p">):</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="mi">4</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">state</span><span class="o">.</span><span class="n">probabilities_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="o">&gt;</span> <span class="mf">1e-9</span><span class="p">}</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;|+&gt;|+&gt; then H⊗H :&quot;</span><span class="p">,</span> <span class="n">clone_probs</span><span class="p">(</span><span class="n">clone_pp</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">clone_hh</span><span class="p">)))</span>    <span class="c1"># {&#39;00&#39;: 1.0}</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Φ+    then H⊗H :&quot;</span><span class="p">,</span> <span class="n">clone_probs</span><span class="p">(</span><span class="n">clone_phi</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">clone_hh</span><span class="p">)))</span>    <span class="c1"># {&#39;00&#39;: 0.5, &#39;11&#39;: 0.5}</span>
+<span class="c1"># two true copies of |+&gt; always give 00; the copier&#39;s output gives 00 or 11, half the time each</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 4: Φ+ is not |+&gt;|+&gt;
+============================================================
+-- amplitudes on |00&gt;,|01&gt;,|10&gt;,|11&gt; --
+|+&gt;|+&gt; = [0.5 0.5 0.5 0.5]
+Φ+     = [0.7071 0.     0.     0.7071]
+np.kron(|+&gt;,|+&gt;) the same? True
+&lt;++|Φ+&gt;   = 0.7071   (= 1/√2; equal states would give 1)
+|&lt;++|Φ+&gt;| = 0.7071  &lt; 1, so not equal even up to a global phase
+equiv? False
+
+-- how a lab would see it: H on both qubits, then measure --
+|+&gt;|+&gt; then H⊗H : {&#x27;00&#x27;: 1.0}
+Φ+    then H⊗H : {&#x27;00&#x27;: 0.5, &#x27;11&#x27;: 0.5}
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<!-- STEP 5 -->
+<!-- ============================================================ -->
+<section class="step" id="step5" data-step="5" aria-labelledby="s5h">
+<div class="stepbar"><span class="stepcount">Step 5 of 6</span><span class="dots"></span></div>
+<h2 id="s5h" tabindex="-1">Step 5: A second proof: \(c=c^2\) forces \(c\in\{0,1\}\)</h2>
+<p class="recap">Where step 4 left you: \(\langle{+}{+}|\Phi^+\rangle=1/\sqrt2\approx0.7071<1\), so the copier's output for \(|+\rangle\) is not a copy.</p>
+
+<h3>Intuition</h3>
+<p>Proof 1 needed three states: \(|0\rangle\), \(|1\rangle\), and their superposition. There is a shorter argument that uses only two. A unitary is a rigid motion: it keeps the inner product of any two vectors. Cloning would <em>square</em> the inner product. A number equal to its own square is 0 or 1, so a cloner can only handle pairs of states that are orthogonal or identical.</p>
+
+<h3>The specific case: \(|0\rangle\) and \(|+\rangle\) as an angle</h3>
+<figure>
+<svg viewBox="0 0 760 275" role="img" aria-label="Two pairs of unit vectors: the inputs 00 and 0+ meet at 45 degrees; the would-be clones 00 and ++ would meet at 60 degrees">
+  <defs>
+    <marker id="arr5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+    </marker>
+  </defs>
+  <!-- left panel: inputs, angle 45 -->
+  <line x1="60" y1="210" x2="260" y2="210" stroke="var(--accent)" stroke-width="2.5"/>
+  <line x1="60" y1="210" x2="201.4" y2="68.6" stroke="var(--accent)" stroke-width="2.5"/>
+  <path d="M110,210 A50,50 0 0,0 95.36,174.64" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+  <text x="118" y="196" font-size="14">45°</text>
+  <text x="266" y="215" font-size="14" style="fill:var(--accent)">|00⟩</text>
+  <text x="208" y="66" font-size="14" style="fill:var(--accent)">|0+⟩</text>
+  <text x="160" y="244" text-anchor="middle" font-size="13">inputs: c = cos 45° = 0.7071</text>
+  <!-- middle arrow -->
+  <line x1="300" y1="125" x2="410" y2="125" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr5)"/>
+  <text x="355" y="113" text-anchor="middle" font-size="12" class="muted">a cloner U</text>
+  <text x="355" y="145" text-anchor="middle" font-size="12" class="muted">must keep the angle</text>
+  <!-- right panel: would-be clones, angle 60 -->
+  <line x1="440" y1="210" x2="640" y2="210" stroke="var(--accent2)" stroke-width="2.5"/>
+  <line x1="440" y1="210" x2="540" y2="36.8" stroke="var(--accent2)" stroke-width="2.5"/>
+  <path d="M490,210 A50,50 0 0,0 465,166.7" fill="none" stroke="var(--ink)" stroke-width="1.5"/>
+  <text x="494" y="192" font-size="14">60°</text>
+  <text x="646" y="215" font-size="14" style="fill:var(--accent2)">|00⟩</text>
+  <text x="548" y="40" font-size="14" style="fill:var(--accent2)">|++⟩</text>
+  <text x="560" y="244" text-anchor="middle" font-size="13">would-be clones: c² = 0.5 = cos 60°</text>
+  <text x="380" y="268" text-anchor="middle" font-size="12" class="muted">45° ≠ 60°: no rigid motion turns the left pair into the right pair</text>
+</svg>
+<figcaption>Figure 5a. For real unit vectors the inner product is the cosine of the angle between them. The inputs \(|00\rangle\) and \(|0\,+\rangle\) meet at \(45^\circ\) (teal). Two true clones \(|00\rangle\) and \(|{+}{+}\rangle\) would meet at \(60^\circ\) (orange). A unitary keeps angles, so it cannot get from one to the other.</figcaption>
+</figure>
+
+<h3>Definition</h3>
+<p>Suppose one unitary \(U\) clones two states \(|\psi\rangle\) and \(|\phi\rangle\). Write \(c=\langle\psi|\phi\rangle\), their overlap: a complex number with \(|c|\le1\). (In your labels the inputs are \(|0\,\psi\rangle\) and \(|0\,\phi\rangle\); the order does not affect any step below.) You will use two facts from "Before we start": the product rule \(\langle a\,b|c\,d\rangle=\langle a|c\rangle\langle b|d\rangle\), and \(\langle Ua|Ub\rangle=\langle a|b\rangle\).</p>
+
+<h3>Derivation</h3>
+<ol class="steps">
+  <li><strong>Inner product of the inputs.</strong> By the product rule,
+  <div class="mjx-wrap">\[ \langle 0\,\psi|0\,\phi\rangle=\langle0|0\rangle\,\langle\psi|\phi\rangle=1\cdot c=c . \]</div>
+  The blank contributes a factor 1 because it is the same unit vector in both inputs.</li>
+  <li><strong>Inner product of the outputs.</strong> If \(U\) clones both, the outputs are \(|\psi\,\psi\rangle\) and \(|\phi\,\phi\rangle\), so
+  <div class="mjx-wrap">\[ \langle\psi\,\psi|\phi\,\phi\rangle=\langle\psi|\phi\rangle\,\langle\psi|\phi\rangle=c^2 . \]</div></li>
+  <li><strong>\(U\) keeps inner products.</strong> The output inner product equals the input inner product:
+  <div class="mjx-wrap">\[ c^2=\langle U(0\,\psi)\,|\,U(0\,\phi)\rangle=\langle 0\,\psi|0\,\phi\rangle=c . \]</div></li>
+  <li><strong>Solve.</strong> \(c^2=c\) means \(c(c-1)=0\), so \(c=0\) or \(c=1\).</li>
+  <li><strong>Interpret.</strong> \(c=0\): the states are orthogonal. \(c=1\): for unit vectors, \(\|\,|\psi\rangle-|\phi\rangle\|^2=2-2\,\mathrm{Re}\,c=0\), so \(|\psi\rangle=|\phi\rangle\), the same state.</li>
+</ol>
+
+<h3>Verification: concrete numbers for \(|0\rangle\) and \(|+\rangle\)</h3>
+<p>\(c=\langle0|+\rangle=\tfrac{1}{\sqrt2}\approx0.7071\). A cloner would need the outputs to have overlap \(c^2=\tfrac12=0.5\). Look at what the CNOT really does (Colab Step 5):</p>
+<div class="tablewrap"><table>
+  <tr><th>pair of vectors</th><th>inner product</th><th>comment</th></tr>
+  <tr><td>inputs \(|00\rangle,\;|0\,+\rangle\)</td><td>0.7071</td><td>\(=c\)</td></tr>
+  <tr><td>CNOT outputs \(|00\rangle,\;|\Phi^+\rangle\)</td><td>0.7071</td><td class="t-good">kept, because CNOT is unitary</td></tr>
+  <tr><td>wished-for clones \(|00\rangle,\;|{+}{+}\rangle\)</td><td>0.5</td><td class="t-bad">\(=c^2\); a unitary cannot turn 0.7071 into this</td></tr>
+</table></div>
+<p>Check the last row by hand: \(\langle00|{+}{+}\rangle\) is the \(|00\rangle\) amplitude of \(|{+}{+}\rangle\), which is \(\tfrac12\). The CNOT copied \(|0\rangle\) perfectly, so it had to spoil \(|+\rangle\): it cannot move the overlap from 0.7071 to 0.5.</p>
+
+<h3>What it means</h3>
+<div class="box warn"><strong>Aside: what about global phases?</strong> The theorem asks for \(|\psi\rangle\otimes|\psi\rangle\) exactly. If you relax it to "\(|\psi\rangle\otimes|\psi\rangle\) up to a global phase", the same argument gives \(|c|=|c|^2\) (phases have modulus 1 and drop out of the modulus), so \(|c|\in\{0,1\}\): orthogonal, or the same state up to phase. The conclusion does not change.</div>
+
+<div class="box takeaway"><strong>Digest.</strong> A unitary keeps \(\langle\psi|\phi\rangle\); cloning would send it to \(\langle\psi|\phi\rangle^2\). So one machine can clone two states only if they are orthogonal or identical. Proof 2 is stronger than proof 1: it rules out cloning <em>any</em> two distinct non-orthogonal states, such as \(|0\rangle\) and <span style="white-space:nowrap">\(|+\rangle\).</span></div>
+
+<div class="box checkpoint" data-step="5">
+  <p><strong>Checkpoint 5.</strong> Two states have overlap \(c=0.5\). What output overlap would cloning both of them require? Type that number, and before you open the answer, decide whether a unitary could deliver it.</p>
+  <div class="cp-form jsonly">
+    <div class="cp-row">
+      <label>required output overlap <input class="cp-input" type="text" autocomplete="off" spellcheck="false" data-kind="numbers" data-answer="0.25" data-tol="0.005" data-name="required overlap" placeholder="a number"></label>
+    </div>
+    <div class="cp-row">
+      <button type="button" class="btn primary cp-check">Check</button>
+      <button type="button" class="btn cp-tried">I've tried it</button>
+    </div>
+    <p class="cp-feedback" aria-live="polite"></p>
+  </div>
+  <details>
+    <summary>Answer and working</summary>
+    <p>Cloning would require \(c^2=0.5^2=0.25\). A unitary cannot deliver it.</p>
+    <ol class="steps">
+      <li>Inputs: \(\langle0\,\psi|0\,\phi\rangle=c=0.5\).</li>
+      <li>Clones: \(\langle\psi\,\psi|\phi\,\phi\rangle=c^2=0.25\).</li>
+      <li>Any unitary keeps the input overlap, so its outputs have overlap \(0.5\), not \(0.25\). Since \(0.5\neq0.25\), no single unitary clones both states. This is the line from 0.5 down to 0.25 in Figure 5.</li>
+    </ol>
+<figure>
+<svg viewBox="0 0 760 240" role="img" aria-label="Number line: each overlap c maps to c squared; only 0 and 1 stay put">
+  <text x="20" y="66" font-size="15">c</text>
+  <text x="20" y="176" font-size="15">c²</text>
+  <line x1="80" y1="60" x2="680" y2="60" stroke="var(--muted)" stroke-width="1.5"/>
+  <line x1="80" y1="170" x2="680" y2="170" stroke="var(--muted)" stroke-width="1.5"/>
+  <!-- x = 80 + 600 c -->
+  <line x1="80" y1="60" x2="80" y2="170" stroke="var(--good)" stroke-width="2.5"/>
+  <line x1="230" y1="60" x2="117.5" y2="170" stroke="var(--bad)" stroke-width="1.5"/>
+  <line x1="380" y1="60" x2="230" y2="170" stroke="var(--bad)" stroke-width="1.5"/>
+  <line x1="504.3" y1="60" x2="380" y2="170" stroke="var(--bad)" stroke-width="3"/>
+  <line x1="680" y1="60" x2="680" y2="170" stroke="var(--good)" stroke-width="2.5"/>
+  <circle cx="80" cy="60" r="5" fill="var(--good)"/>
+  <circle cx="230" cy="60" r="4" fill="var(--bad)"/>
+  <circle cx="380" cy="60" r="4" fill="var(--bad)"/>
+  <circle cx="504.3" cy="60" r="5" fill="var(--bad)"/>
+  <circle cx="680" cy="60" r="5" fill="var(--good)"/>
+  <circle cx="80" cy="170" r="5" fill="var(--good)"/>
+  <circle cx="117.5" cy="170" r="4" fill="var(--bad)"/>
+  <circle cx="230" cy="170" r="4" fill="var(--bad)"/>
+  <circle cx="380" cy="170" r="5" fill="var(--bad)"/>
+  <circle cx="680" cy="170" r="5" fill="var(--good)"/>
+  <text x="80" y="44" text-anchor="middle" font-size="13">0</text>
+  <text x="230" y="44" text-anchor="middle" font-size="13">0.25</text>
+  <text x="380" y="44" text-anchor="middle" font-size="13">0.5</text>
+  <text x="504.3" y="44" text-anchor="middle" font-size="13">0.7071</text>
+  <text x="680" y="44" text-anchor="middle" font-size="13">1</text>
+  <text x="80" y="194" text-anchor="middle" font-size="13">0</text>
+  <text x="120" y="194" text-anchor="start" font-size="13">0.0625</text>
+  <text x="230" y="194" text-anchor="middle" font-size="13">0.25</text>
+  <text x="380" y="194" text-anchor="middle" font-size="13">0.5</text>
+  <text x="680" y="194" text-anchor="middle" font-size="13">1</text>
+  <text x="452" y="122" font-size="12" class="muted">|0⟩, |+⟩</text>
+  <text x="80" y="226" font-size="12" style="fill:var(--good)">green: c = c² (orthogonal or identical)</text>
+  <text x="420" y="226" font-size="12" style="fill:var(--bad)">red: c ≠ c² (cannot both be cloned)</text>
+</svg>
+<figcaption>Figure 5. Each overlap \(c\) on the top line is joined to \(c^2\) on the bottom line. A unitary must keep every line vertical (output overlap = input overlap). Only \(c=0\) and \(c=1\) give vertical lines. The thick red line is the \(|0\rangle,|+\rangle\) pair: 0.7071 would have to become 0.5.</figcaption>
+</figure>
+    <p>Colab Step 5 prints the same table: <code>c = 0.5000   c² = 0.2500   equal? False</code>.</p>
+  </details>
+</div>
+
+<div class="stepnav jsonly"><div class="navrow">
+  <button type="button" class="btn nav-back">← Back</button>
+  <span class="navstatus"></span>
+  <button type="button" class="btn primary nav-next">Next →</button>
+</div></div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 5</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ------------------------------------------------------------</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 5: A second proof: c = c² forces c in {0, 1}&quot;</span><span class="p">)</span>
+<span class="n">clone_zero</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;0&#39;</span><span class="p">)</span>
+<span class="n">clone_c</span> <span class="o">=</span> <span class="n">clone_zero</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">clone_plus</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;c = &lt;0|+&gt;                    =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">clone_c</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="c1"># inputs (blank |0&gt; on qubit 1): &lt;0 0|0 +&gt; = &lt;0|0&gt;&lt;0|+&gt; = c</span>
+<span class="n">clone_in_ov</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;00&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;0+&#39;</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;inputs   &lt;00|0+&gt;             =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">clone_in_ov</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (= c)&quot;</span><span class="p">)</span>
+<span class="n">clone_out_ov</span> <span class="o">=</span> <span class="n">clone_out0</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">clone_outp</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;CNOT outputs &lt;00|Φ+&gt;         =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">clone_out_ov</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (kept: CNOT is unitary)&quot;</span><span class="p">)</span>
+<span class="n">clone_wish_ov</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;00&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">clone_pp</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;would-be clones &lt;00|++&gt;      =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">clone_wish_ov</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (= c² = 0.5)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;angles: inputs&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arccos</span><span class="p">(</span><span class="n">clone_in_ov</span><span class="o">.</span><span class="n">real</span><span class="p">)),</span> <span class="mi">1</span><span class="p">),</span> <span class="s2">&quot;deg,&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;would-be clones&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arccos</span><span class="p">(</span><span class="n">clone_wish_ov</span><span class="o">.</span><span class="n">real</span><span class="p">)),</span> <span class="mi">1</span><span class="p">),</span> <span class="s2">&quot;deg&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n</span><span class="s2">A cloner needs c = c².  Try some overlaps:&quot;</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">clone_cv</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="mi">1</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;   c = </span><span class="si">{</span><span class="n">clone_cv</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">   c² = </span><span class="si">{</span><span class="n">clone_cv</span><span class="o">**</span><span class="mi">2</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">   equal? </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">clone_cv</span><span class="p">,</span><span class="w"> </span><span class="n">clone_cv</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="c1"># only c = 0 (orthogonal) and c = 1 (the same state) survive   [checkpoint 5: c = 0.5 needs 0.25]</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 5: A second proof: c = c² forces c in {0, 1}
+============================================================
+c = &lt;0|+&gt;                    = 0.7071
+inputs   &lt;00|0+&gt;             = 0.7071   (= c)
+CNOT outputs &lt;00|Φ+&gt;         = 0.7071   (kept: CNOT is unitary)
+would-be clones &lt;00|++&gt;      = 0.5   (= c² = 0.5)
+angles: inputs 45.0 deg, would-be clones 60.0 deg
+
+A cloner needs c = c².  Try some overlaps:
+   c = 0.0000   c² = 0.0000   equal? True
+   c = 0.2500   c² = 0.0625   equal? False
+   c = 0.5000   c² = 0.2500   equal? False
+   c = 0.7071   c² = 0.5000   equal? False
+   c = 1.0000   c² = 1.0000   equal? True
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<!-- STEP 6 -->
+<!-- ============================================================ -->
+<section class="step" id="step6" data-step="6" aria-labelledby="s6h">
+<div class="stepbar"><span class="stepcount">Step 6 of 6</span><span class="dots"></span></div>
+<h2 id="s6h" tabindex="-1">Step 6: Watrous's three nuances</h2>
+<p class="recap">Where step 5 left you: one machine can clone two states only if their overlap is 0 or 1.</p>
+
+<h3>Intuition</h3>
+<p>Three refinements of the theorem. How close can you get if you give up on perfect copies? What <em>can</em> be copied? And is this really a quantum effect at all? The third answer is the surprise: a classical random bit cannot be cloned either, for the same reason, linearity.</p>
+
+<h3>The specific case: copying a fair random bit</h3>
+<figure>
+<svg viewBox="0 0 760 265" role="img" aria-label="A fair random bit with a blank 0: probability one half on 00 and 01; after the copy rule the four probabilities are question marks">
+  <defs>
+    <marker id="arr6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/>
+    </marker>
+  </defs>
+  <text x="170" y="24" text-anchor="middle" font-size="14" style="fill:var(--accent)">before copying: p_in</text>
+  <text x="575" y="24" text-anchor="middle" font-size="14" style="fill:var(--accent2)">after copying: p_out</text>
+  <line x1="20" y1="200" x2="320" y2="200" stroke="var(--muted)"/>
+  <line x1="430" y1="200" x2="730" y2="200" stroke="var(--muted)"/>
+  <!-- scale 300 px per unit probability -->
+  <rect x="40" y="50" width="40" height="150" fill="var(--accent)"/>
+  <rect x="110" y="50" width="40" height="150" fill="var(--accent)"/>
+  <rect x="180" y="198" width="40" height="2" fill="var(--accent)"/>
+  <rect x="250" y="198" width="40" height="2" fill="var(--accent)"/>
+  <text x="60" y="42" text-anchor="middle" font-size="13">1/2</text>
+  <text x="130" y="42" text-anchor="middle" font-size="13">1/2</text>
+  <text x="200" y="190" text-anchor="middle" font-size="13">0</text>
+  <text x="270" y="190" text-anchor="middle" font-size="13">0</text>
+  <text x="470" y="150" text-anchor="middle" font-size="22" style="fill:var(--accent2)">?</text>
+  <text x="540" y="150" text-anchor="middle" font-size="22" style="fill:var(--accent2)">?</text>
+  <text x="610" y="150" text-anchor="middle" font-size="22" style="fill:var(--accent2)">?</text>
+  <text x="680" y="150" text-anchor="middle" font-size="22" style="fill:var(--accent2)">?</text>
+  <line x1="335" y1="125" x2="418" y2="125" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr6)"/>
+  <text x="375" y="113" text-anchor="middle" font-size="12" class="muted">x ← x ⊕ y</text>
+  <text x="60" y="220" text-anchor="middle" font-size="13">00</text>
+  <text x="130" y="220" text-anchor="middle" font-size="13">01</text>
+  <text x="200" y="220" text-anchor="middle" font-size="13">10</text>
+  <text x="270" y="220" text-anchor="middle" font-size="13">11</text>
+  <text x="470" y="220" text-anchor="middle" font-size="13">00</text>
+  <text x="540" y="220" text-anchor="middle" font-size="13">01</text>
+  <text x="610" y="220" text-anchor="middle" font-size="13">10</text>
+  <text x="680" y="220" text-anchor="middle" font-size="13">11</text>
+  <text x="380" y="252" text-anchor="middle" font-size="12" class="muted">labels x y: x = copy (starts at 0), y = original (fair coin)</text>
+</svg>
+<figcaption>Figure 6a. A fair random bit \(y\) and a blank \(x=0\). The original is 0 or 1 with probability \(\tfrac12\) each, so the input puts \(\tfrac12\) on \(00\) and \(\tfrac12\) on \(01\). The copy rule is the CNOT rule from step 2. The output distribution is checkpoint 6.</figcaption>
+</figure>
+
+<h3>Definition</h3>
+<p>Recall that a probabilistic state of a bit is a probability vector, and a deterministic operation acts on it by a matrix. Use the same \(|x\,y\rangle\) bookkeeping, now for probabilities: entries for \(00, 01, 10, 11\), with \(x\) the copy (starts at 0) and \(y\) the original. Write \(e_{00}\) for the vector that puts probability 1 on \(00\), and so on. A <strong>fidelity</strong> (used in nuance 1) measures how close an output is to the wanted state: 1 means identical.</p>
+
+<h3>Derivation: the three nuances</h3>
+<p><strong>Nuance 1: approximate cloning is bounded too.</strong> You might hope to get copies that are merely <em>close</em> to \(|\psi\rangle\). That is possible, but there are quantitative limits on how close. This is stated here, not derived. As one known example, Bužek and Hillery (1996) gave a universal qubit cloner whose two copies each have fidelity \(5/6\) with \(|\psi\rangle\), for every input, and \(5/6\) turns out to be the best any symmetric universal qubit cloner can do. Perfect copies would have fidelity 1.</p>
+<p><strong>Nuance 2: an orthonormal basis <em>can</em> be cloned.</strong> You already saw this: CNOT copies \(|0\rangle\) and \(|1\rangle\). It fits proof 2, since \(\langle0|1\rangle=0\) is one of the two allowed values. More generally, for any orthonormal basis \(\{|e_k\rangle\}\) there is a unitary with \(U|e_k\rangle|0\rangle=|e_k\rangle|e_k\rangle\) for every \(k\). What fails is cloning the superpositions <em>between</em> those basis states, as the third row of Figure 1 (step 3) shows. In plain terms: copying classical information (one of a known set of perfectly distinguishable values) is fine; copying unknown quantum information is not.</p>
+<p><strong>Nuance 3: a random bit cannot be cloned either.</strong> This is the surprising one: no-cloning is not only quantum.</p>
+<ol class="steps">
+  <li><strong>Input.</strong> The original is 0 or 1 with probability \(\tfrac12\) each, and the blank is 0 for sure:
+  <div class="mjx-wrap">\[ p_{\text{in}}=\big(\tfrac12,\;\tfrac12,\;0,\;0\big)=\tfrac12\,e_{00}+\tfrac12\,e_{01}. \]</div></li>
+  <li><strong>The copy operation.</strong> "Set \(x\) to \(x\oplus y\)" is the CNOT rule, and as a matrix on probability vectors it is the same \(4\times4\) permutation matrix: \(e_{00}\mapsto e_{00}\), \(e_{01}\mapsto e_{11}\). It copies each definite value perfectly.</li>
+  <li><strong>What two copies would be.</strong> Two independent random bits, each \((\tfrac12,\tfrac12)\), have joint probabilities \(p_x p_y=\tfrac14\) for every pair:
+  <div class="mjx-wrap">\[ \big(\tfrac12,\tfrac12\big)\otimes\big(\tfrac12,\tfrac12\big)=\big(\tfrac14,\;\tfrac14,\;\tfrac14,\;\tfrac14\big). \]</div></li>
+  <li><strong>Linearity: what the copy operation really gives.</strong> This line is checkpoint 6.</li>
+</ol>
+
+<h3>Verification</h3>
+<p>Check the two pieces you will combine. \(p_{\text{in}}\) sums to \(\tfrac12+\tfrac12=1\). On the definite inputs the copy works: \(e_{00}\) (original 0) goes to \(e_{00}\), both bits 0; \(e_{01}\) (original 1) goes to \(e_{11}\), both bits 1. A permutation matrix only moves probability between entries, so \(p_{\text{out}}\) will also sum to 1.</p>
+
+<h3>What it means</h3>
+<p>True cloning would be the map \(p\mapsto p\otimes p\), whose entries \(p_xp_y\) are <em>quadratic</em> in \(p\). Any probabilistic operation is a <em>linear</em> map on probability vectors. A linear map cannot equal a quadratic one on all inputs; it can agree only on the deterministic vectors \(e_0,e_1\), the classical counterpart of the orthonormal basis in nuance 2.</p>
+
+<div class="box takeaway"><strong>Digest.</strong> Approximate cloning is limited; basis states can be copied; and even a classical random bit cannot be cloned, because every allowed operation (stochastic or unitary) is linear while cloning is not.</div>
+
+<div class="box checkpoint" data-step="6">
+  <p><strong>Checkpoint 6.</strong> Predict the joint distribution after copying the fair random bit: \(p_{\text{out}}=(p_{00},p_{01},p_{10},p_{11})\). Is it the \(\big(\tfrac14,\tfrac14,\tfrac14,\tfrac14\big)\) of two independent copies?</p>
+  <div class="cp-form jsonly">
+    <div class="cp-row">
+      <label>p_out <input class="cp-input" type="text" autocomplete="off" spellcheck="false" data-kind="numbers" data-answer="0.5,0,0,0.5" data-tol="0.005" data-name="distribution" placeholder="p00, p01, p10, p11"></label>
+    </div>
+    <div class="cp-row">
+      <button type="button" class="btn primary cp-check">Check</button>
+      <button type="button" class="btn cp-tried">I've tried it</button>
+    </div>
+    <p class="cp-feedback" aria-live="polite"></p>
+  </div>
+  <details>
+    <summary>Answer and working</summary>
+    <p>\(p_{\text{out}}=\big(\tfrac12,\;0,\;0,\;\tfrac12\big)\), not \(\tfrac14\) each.</p>
+    <p><strong>Linearity.</strong> The matrix acts on each term:</p>
+    <div class="mjx-wrap">\[ p_{\text{out}}=\tfrac12\,e_{00}+\tfrac12\,e_{11}=\big(\tfrac12,\;0,\;0,\;\tfrac12\big). \]</div>
+<figure>
+<svg viewBox="0 0 760 270" role="img" aria-label="Classical bars: after copying, 0.5 on 00 and 11; two independent copies, 0.25 on each">
+  <text x="200" y="24" text-anchor="middle" font-size="14" style="fill:var(--accent)">after copying (correlated)</text>
+  <text x="565" y="24" text-anchor="middle" font-size="14" style="fill:var(--accent2)">two independent copies</text>
+  <line x1="40" y1="220" x2="360" y2="220" stroke="var(--muted)"/>
+  <line x1="405" y1="220" x2="725" y2="220" stroke="var(--muted)"/>
+  <!-- scale 300 px per unit probability -->
+  <rect x="60" y="70" width="40" height="150" fill="var(--accent)"/>
+  <rect x="130" y="218" width="40" height="2" fill="var(--accent)"/>
+  <rect x="200" y="218" width="40" height="2" fill="var(--accent)"/>
+  <rect x="270" y="70" width="40" height="150" fill="var(--accent)"/>
+  <text x="80" y="62" text-anchor="middle" font-size="13">1/2</text>
+  <text x="150" y="210" text-anchor="middle" font-size="13">0</text>
+  <text x="220" y="210" text-anchor="middle" font-size="13">0</text>
+  <text x="290" y="62" text-anchor="middle" font-size="13">1/2</text>
+  <rect x="425" y="145" width="40" height="75" fill="var(--accent2)"/>
+  <rect x="495" y="145" width="40" height="75" fill="var(--accent2)"/>
+  <rect x="565" y="145" width="40" height="75" fill="var(--accent2)"/>
+  <rect x="635" y="145" width="40" height="75" fill="var(--accent2)"/>
+  <text x="445" y="137" text-anchor="middle" font-size="13">1/4</text>
+  <text x="515" y="137" text-anchor="middle" font-size="13">1/4</text>
+  <text x="585" y="137" text-anchor="middle" font-size="13">1/4</text>
+  <text x="655" y="137" text-anchor="middle" font-size="13">1/4</text>
+  <text x="80" y="240" text-anchor="middle" font-size="13">00</text>
+  <text x="150" y="240" text-anchor="middle" font-size="13">01</text>
+  <text x="220" y="240" text-anchor="middle" font-size="13">10</text>
+  <text x="290" y="240" text-anchor="middle" font-size="13">11</text>
+  <text x="445" y="240" text-anchor="middle" font-size="13">00</text>
+  <text x="515" y="240" text-anchor="middle" font-size="13">01</text>
+  <text x="585" y="240" text-anchor="middle" font-size="13">10</text>
+  <text x="655" y="240" text-anchor="middle" font-size="13">11</text>
+  <text x="380" y="262" text-anchor="middle" font-size="12" class="muted">labels x y: x = copy, y = original</text>
+</svg>
+<figcaption>Figure 6. Copying a fair random bit. Left: what the copy operation really produces, \((\tfrac12,0,0,\tfrac12)\); the two bits always agree. Right: two independent samples, \(\tfrac14\) each. Colab Step 6 prints both.</figcaption>
+</figure>
+    <p>Each bit on its own looks right: in \(p_{\text{out}}\), the copy is 0 with probability \(\tfrac12+0=\tfrac12\) (entries \(00,01\)) and the original is 0 with probability \(\tfrac12+0=\tfrac12\) (entries \(00,10\)). What is wrong is the <em>joint</em> distribution: you got two perfectly correlated bits, one random bit written twice, not two independent random bits.</p>
+    <p>Notice the parallel. Quantum: copy \(|0\rangle,|1\rangle\) and feed in a superposition, you get the correlated \(|\Phi^+\rangle\). Classical: copy 0 and 1 and feed in a mixture, you get the correlated \((\tfrac12,0,0,\tfrac12)\). Both outputs are "one thing written twice", not two independent copies.</p>
+  </details>
+</div>
+
+<div class="stepnav jsonly"><div class="navrow">
+  <button type="button" class="btn nav-back">← Back</button>
+  <span class="navstatus"></span>
+  <button type="button" class="btn primary nav-next">Wrap-up →</button>
+</div></div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 6</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ------------------------------------------------------------</span>
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 6: Watrous&#39;s three nuances&quot;</span><span class="p">)</span>
+<span class="c1"># Nuances 1 (approximate cloning is bounded) and 2 (an orthonormal basis can be</span>
+<span class="c1"># cloned: Step 2 above) are on the page. The code checks nuance 3:</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;-- nuance 3: classical no-cloning, copying a fair random bit --&quot;</span><span class="p">)</span>
+<span class="c1"># The CNOT matrix is a permutation matrix, so it also acts on probability vectors.</span>
+<span class="c1"># Same ordering as kets: entries for 00, 01, 10, 11  (x = copy, y = original).</span>
+<span class="n">clone_CX</span> <span class="o">=</span> <span class="n">Operator</span><span class="p">(</span><span class="n">clone_cx</span><span class="p">)</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">real</span>
+<span class="n">clone_bit</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">])</span>                    <span class="c1"># original: 0 or 1, half each</span>
+<span class="n">clone_pin</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">clone_bit</span><span class="p">)</span>              <span class="c1"># blank x = 0  -&gt;  [0.5, 0.5, 0, 0]</span>
+<span class="n">clone_pout</span> <span class="o">=</span> <span class="n">clone_CX</span> <span class="o">@</span> <span class="n">clone_pin</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;before copying  :&quot;</span><span class="p">,</span> <span class="n">clone_pin</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;after copying   :&quot;</span><span class="p">,</span> <span class="n">clone_pout</span><span class="p">,</span> <span class="s2">&quot;  (only 00 and 11: the copies always agree)&quot;</span><span class="p">)</span>   <span class="c1"># checkpoint 6</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;two independent :&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">kron</span><span class="p">(</span><span class="n">clone_bit</span><span class="p">,</span> <span class="n">clone_bit</span><span class="p">),</span> <span class="s2">&quot;  (what &#39;two copies&#39; would mean)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;copy alone      : P(x=0) =&quot;</span><span class="p">,</span> <span class="n">clone_pout</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">clone_pout</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="s2">&quot;  original alone: P(y=0) =&quot;</span><span class="p">,</span> <span class="n">clone_pout</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">clone_pout</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;linear? CX(½e00 + ½e01) = ½CX e00 + ½CX e01 :&quot;</span><span class="p">,</span>
+      <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">clone_pout</span><span class="p">,</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">clone_CX</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">clone_CX</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 6: Watrous&#x27;s three nuances
+============================================================
+-- nuance 3: classical no-cloning, copying a fair random bit --
+before copying  : [0.5 0.5 0.  0. ]
+after copying   : [0.5 0.  0.  0.5]   (only 00 and 11: the copies always agree)
+two independent : [0.25 0.25 0.25 0.25]   (what &#x27;two copies&#x27; would mean)
+copy alone      : P(x=0) = 0.5   original alone: P(y=0) = 0.5
+linear? CX(½e00 + ½e01) = ½CX e00 + ½CX e01 : True
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<!-- WRAP-UP -->
+<!-- ============================================================ -->
+<section class="step" id="wrap" data-step="7" aria-labelledby="s7h">
+<div class="stepbar"><span class="stepcount">Wrap-up</span><span class="dots"></span></div>
+<h2 id="s7h" tabindex="-1">Digest of the whole sitting</h2>
+<ol class="steps">
+  <li>Cloning means one unitary with \(U|0\,\psi\rangle=|\psi\,\psi\rangle\) for every \(|\psi\rangle\).</li>
+  <li>CNOT does this for \(|0\rangle\) and \(|1\rangle\).</li>
+  <li>Linearity then forces \(U|0\,+\rangle=|\Phi^+\rangle\), an entangled state, while a copy would be \(|+\rangle|+\rangle\); the overlap is \(1/\sqrt2\approx0.7071\), not 1.</li>
+  <li>Unitaries keep inner products, cloning squares them, so only \(c=0\) or \(c=1\) pairs can be cloned together. For \(|0\rangle,|+\rangle\): 0.7071 versus 0.5.</li>
+  <li>The same linearity blocks cloning a classical random bit.</li>
+</ol>
+<p><strong>What the theorem does not say.</strong> It does not stop you making many copies of a state you <em>know</em> (you can prepare \(|+\rangle\) as often as you like from its description). It does not stop copying a known orthonormal basis. It forbids one fixed device that copies an <em>unknown</em> state drawn from a set that contains non-orthogonal members.</p>
+
+<h2>Check questions</h2>
+<p>Work them by hand first. In the Colab cell, type your answers into <code>my_6a</code>, <code>my_6b</code>, <code>my_6c</code> and run; set <code>SHOW_ANSWERS_6 = True</code> to print the key.</p>
+<div class="box">
+<p><span class="q">(a)</span> Feed \(|-\rangle=\tfrac{1}{\sqrt2}(|0\rangle-|1\rangle)\) into the CNOT copier (original on qubit 0, blank \(|0\rangle\) on qubit 1). Write the output's four amplitudes in \(|x\,y\rangle\) order \([00, 01, 10, 11]\).</p>
+<p><span class="q">(b)</span> Compute \(\langle{-}{-}|\text{output}\rangle\), the overlap of the true clone \(|-\rangle|-\rangle\) with your answer to (a).</p>
+<p><span class="q">(c)</span> Let \(|\phi\rangle=\cos\theta\,|0\rangle+\sin\theta\,|1\rangle\) with \(0^\circ\le\theta\le90^\circ\). For which \(\theta\) could a single unitary clone both \(|0\rangle\) and \(|\phi\rangle\)?</p>
+</div>
+
+<details>
+<summary>Answer key with full working</summary>
+
+<p><span class="q">(a)</span> Output \(|\Phi^-\rangle=\tfrac{1}{\sqrt2}(|00\rangle-|11\rangle)\), amplitudes \([0.7071,\;0,\;0,\;-0.7071]\).</p>
+<ol class="steps">
+  <li>Input: \(|0\rangle\otimes|-\rangle=\tfrac{1}{\sqrt2}|0\,0\rangle-\tfrac{1}{\sqrt2}|0\,1\rangle\).</li>
+  <li>CNOT on each term: \(|00\rangle\mapsto|00\rangle\) (\(y=0\), no flip); \(|01\rangle\mapsto|11\rangle\) (\(y=1\), \(x\) flips).</li>
+  <li>Linearity: \(\tfrac{1}{\sqrt2}|00\rangle-\tfrac{1}{\sqrt2}|11\rangle\). In order \([00,01,10,11]\): \([\tfrac{1}{\sqrt2},0,0,-\tfrac{1}{\sqrt2}]\). Normalisation: \(\tfrac12+\tfrac12=1\).</li>
+</ol>
+
+<p><span class="q">(b)</span> \(\langle{-}{-}|\Phi^-\rangle=0\).</p>
+<ol class="steps">
+  <li>Expand the clone: \(|-\rangle\otimes|-\rangle=\tfrac12(|0\rangle-|1\rangle)(|0\rangle-|1\rangle)=\tfrac12(|00\rangle-|01\rangle-|10\rangle+|11\rangle)\). Amplitudes \([\tfrac12,-\tfrac12,-\tfrac12,\tfrac12]\).</li>
+  <li>All amplitudes are real, so conjugation changes nothing. Multiply matching entries and add:
+  \(\tfrac12\cdot\tfrac{1}{\sqrt2}+(-\tfrac12)\cdot0+(-\tfrac12)\cdot0+\tfrac12\cdot(-\tfrac{1}{\sqrt2})=\tfrac{1}{2\sqrt2}-\tfrac{1}{2\sqrt2}=0.\)</li>
+  <li>Meaning: the copier's output is <em>orthogonal</em> to the clone it was supposed to make. For \(|+\rangle\) the overlap was 0.7071; for \(|-\rangle\) it is 0. The relative minus sign in \(|-\rangle\) ends up on \(|11\rangle\) in \(|\Phi^-\rangle\) but on \(|01\rangle,|10\rangle\) in \(|{-}{-}\rangle\), and the two surviving products cancel.</li>
+</ol>
+
+<p><span class="q">(c)</span> \(\theta=0^\circ\) and \(\theta=90^\circ\) only.</p>
+<ol class="steps">
+  <li>Overlap: \(c=\langle0|\phi\rangle=\cos\theta\) (the \(|0\rangle\) amplitude of \(|\phi\rangle\), real).</li>
+  <li>Proof 2 requires \(c=c^2\), so \(\cos\theta=0\) or \(\cos\theta=1\).</li>
+  <li>In \(0^\circ\le\theta\le90^\circ\): \(\cos\theta=1\) at \(\theta=0^\circ\) (then \(|\phi\rangle=|0\rangle\), the same state), and \(\cos\theta=0\) at \(\theta=90^\circ\) (then \(|\phi\rangle=|1\rangle\), orthogonal; CNOT clones this pair).</li>
+  <li>Any angle in between fails. For example:
+  <div class="tablewrap"><table>
+    <tr><th>\(\theta\)</th><th>\(c=\cos\theta\)</th><th>\(c^2\)</th><th>\(c=c^2\)?</th></tr>
+    <tr><td>0°</td><td>1.0000</td><td>1.0000</td><td class="t-good">yes</td></tr>
+    <tr><td>30°</td><td>0.8660</td><td>0.7500</td><td class="t-bad">no</td></tr>
+    <tr><td>60°</td><td>0.5000</td><td>0.2500</td><td class="t-bad">no</td></tr>
+    <tr><td>90°</td><td>0.0000</td><td>0.0000</td><td class="t-good">yes</td></tr>
+  </table></div></li>
+</ol>
+<p>Why the range stops at \(90^\circ\): at \(\theta=180^\circ\), \(|\phi\rangle=-|0\rangle\), the same physical state as \(|0\rangle\) but \(c=-1\neq c^2\). That is the global-phase aside again: with "up to phase" you would use \(|c|=|c|^2\), and \(|{-1}|=1\) is allowed.</p>
+</details>
+
+<h2>Next sitting</h2>
+<p>The section after this one in the notes, "Perfect state discrimination requires orthogonality", uses the same tool as proof 2: a unitary keeps \(\langle\psi|\phi\rangle\), and a circuit that tells \(|\psi\rangle\) from \(|\phi\rangle\) with certainty forces that inner product to be 0. So \(|0\rangle\) and \(|+\rangle\), with overlap 0.7071, cannot be told apart perfectly either.</p>
+
+<div class="stepnav jsonly"><div class="navrow">
+  <button type="button" class="btn nav-back">← Back</button>
+  <span class="navstatus"></span>
+  <button type="button" class="btn nav-reset">Start over</button>
+</div></div>
+
+<details class="codeblock" open><summary><span class="code-tag">Python</span> Check questions in code (fill in your answers, then run)</summary><p class="code-note">Replace each <code>None</code> with your answer (write i as <code>1j</code>) and run. Set the <code>SHOW_ANSWERS…</code> switch to <code>True</code> to print the key.</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ============================================================</span>
+<span class="c1"># SITTING 6 CHECK QUESTIONS: work them out by hand first.</span>
+<span class="c1">#   (a) Feed |−&gt; into the CNOT copier (original |−&gt; on qubit 0, blank |0&gt;).</span>
+<span class="c1">#       Give the output amplitudes as a list in |x y&gt; order [00, 01, 10, 11].</span>
+<span class="c1">#       (√2 = np.sqrt(2))</span>
+<span class="c1">#   (b) What is &lt;−−|output&gt;, the overlap of the true clone |−&gt;|−&gt; with your (a)?</span>
+<span class="c1">#   (c) Let |φ&gt; = cos θ |0&gt; + sin θ |1&gt;, with θ in degrees, 0 ≤ θ ≤ 90.</span>
+<span class="c1">#       For which θ could ONE unitary clone both |0&gt; and |φ&gt;?  Give a list.</span>
+<span class="c1"># ============================================================</span>
+<span class="n">my_6a</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_6b</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_6c</span> <span class="o">=</span> <span class="kc">None</span>
+
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Checking your sitting 6 answers&quot;</span><span class="p">)</span>
+<span class="n">clone_ans_a</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;0-&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">clone_cx</span><span class="p">)</span>
+<span class="n">clone_ans_b</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;--&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">clone_ans_a</span><span class="p">)</span>
+<span class="n">clone_ans_c</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">90</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">my_6a</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a) : not answered&quot;</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a) :&quot;</span><span class="p">,</span> <span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">my_6a</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">),</span> <span class="n">clone_ans_a</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(b) :&quot;</span><span class="p">,</span> <span class="s2">&quot;not answered&quot;</span> <span class="k">if</span> <span class="n">my_6b</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">my_6b</span><span class="p">,</span> <span class="n">clone_ans_b</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">))</span>
+<span class="k">if</span> <span class="n">my_6c</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(c) : not answered&quot;</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">clone_ok_c</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">my_6c</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">my_6c</span><span class="p">),</span> <span class="n">clone_ans_c</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(c) :&quot;</span><span class="p">,</span> <span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">clone_ok_c</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">)</span>
+
+<span class="n">SHOW_ANSWERS_6</span> <span class="o">=</span> <span class="kc">False</span>
+
+<span class="k">if</span> <span class="n">SHOW_ANSWERS_6</span><span class="p">:</span>
+    <span class="n">show</span><span class="p">(</span><span class="s2">&quot;Sitting 6 answer key&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a) Φ- = (|00&gt; − |11&gt;)/√2  -&gt;&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">clone_ans_a</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    working: |0 −&gt; = (|00&gt; − |01&gt;)/√2.  CNOT: |00&gt; -&gt; |00&gt;, |01&gt; -&gt; |11&gt;.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;             By linearity: (|00&gt; − |11&gt;)/√2.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(b) &lt;−−|Φ-&gt; =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">clone_ans_b</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    working: |−−&gt; = ½(|00&gt; − |01&gt; − |10&gt; + |11&gt;).&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;             &lt;−−|Φ-&gt; = ½·(1/√2)·[(1)(1) + (1)(−1)] = 0.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;             The copier&#39;s output is orthogonal to the clone it was meant to make.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(c) [0, 90].  c = &lt;0|φ&gt; = cos θ, and a cloner needs c = c², so cos θ = 0 or 1.&quot;</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">clone_th</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">60</span><span class="p">,</span> <span class="mi">90</span><span class="p">]:</span>
+        <span class="n">clone_cth</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">clone_th</span><span class="p">))</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;    θ = </span><span class="si">{</span><span class="n">clone_th</span><span class="si">:</span><span class="s2">2d</span><span class="si">}</span><span class="s2">°: c = </span><span class="si">{</span><span class="n">clone_cth</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">, c² = </span><span class="si">{</span><span class="n">clone_cth</span><span class="o">**</span><span class="mi">2</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    θ = 0 gives |φ&gt; = |0&gt; (the same state); θ = 90 gives |φ&gt; = |1&gt; (orthogonal),&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    and CNOT clones that pair.&quot;</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Checking your sitting 6 answers
+============================================================
+(a) : not answered
+(b) : not answered
+(c) : not answered
+</pre></details></details>
+</section>
+
+</div><!-- /stepper -->
+
+<p style="color:var(--muted);font-size:0.9rem;font-family:system-ui,sans-serif">Source: Watrous, <em>Understanding Quantum Information and Computation</em>, Lesson 03, section "Linearity forbids cloning arbitrary quantum states". Code: the sitting 6 block of the Lesson 3 Colab cell (Steps 1 to 6, same titles as on this page).</p>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'lesson3-sitting6-unlocked';
+  var NSTEPS = 6;
+  try {
+    var panes = Array.prototype.slice.call(document.querySelectorAll('#stepper > .step'));
+    if (!panes.length) return;
+    var total = panes.length;              // 6 steps + wrap-up
+    var unlocked = 1;                       // highest pane number the learner may open
+    var current = 1;
+    try {
+      var saved = parseInt(window.localStorage.getItem(KEY), 10);
+      if (saved >= 1 && saved <= total) unlocked = saved;
+    } catch (e) { /* storage unavailable: start fresh */ }
+
+    function save() {
+      try { window.localStorage.setItem(KEY, String(unlocked)); } catch (e) { /* ignore */ }
+    }
+
+    /* ---------- answer parsing ---------- */
+    var R2 = '(1.4142135623730951)';
+    function evalNum(s) {
+      s = String(s).trim().toLowerCase()
+        .replace(/[−–]/g, '-')
+        .replace(/\s+/g, '')
+        .replace(/½/g, '(0.5)').replace(/¼/g, '(0.25)')
+        .replace(/√\(?2\)?/g, R2)
+        .replace(/sqrt\(?2\)?/g, R2);
+      if (!s || !/^[0-9.+\-*\/()]+$/.test(s)) return NaN;
+      try {
+        var v = Function('"use strict"; return (' + s + ');')();
+        return (typeof v === 'number' && isFinite(v)) ? v : NaN;
+      } catch (e) { return NaN; }
+    }
+    function parseList(s, n) {
+      s = String(s).replace(/[\[\]{}]/g, ' ').trim();
+      var parts = s.split(/[,;]+/).map(function (t) { return t.trim(); }).filter(Boolean);
+      if (parts.length === 1 && n > 1) parts = s.split(/\s+/).filter(Boolean);
+      return parts.map(evalNum);
+    }
+    function judge(input) {
+      var raw = input.value;
+      if (!raw || !raw.trim()) return null;
+      var kind = input.getAttribute('data-kind');
+      var ans = input.getAttribute('data-answer');
+      if (kind === 'label') {
+        var digits = raw.replace(/[^01]/g, '');
+        return digits === ans;
+      }
+      var want = ans.split(',').map(Number);
+      var tol = parseFloat(input.getAttribute('data-tol') || '0.005');
+      var got = parseList(raw, want.length);
+      if (got.length !== want.length) return false;
+      for (var i = 0; i < want.length; i++) {
+        if (isNaN(got[i]) || Math.abs(got[i] - want[i]) > tol) return false;
+      }
+      return true;
+    }
+
+    /* ---------- navigation ---------- */
+    function label(k) { return k <= NSTEPS ? 'step ' + k : 'the wrap-up'; }
+
+    function render() {
+      panes.forEach(function (pane, idx) {
+        var k = idx + 1;
+        pane.classList.toggle('current', k === current);
+        var dots = pane.querySelector('.dots');
+        if (dots) {
+          var btns = dots.querySelectorAll('.dot');
+          for (var j = 0; j < btns.length; j++) {
+            var d = j + 1;
+            btns[j].disabled = d > unlocked;
+            btns[j].classList.toggle('here', d === k);
+            btns[j].classList.toggle('done', d < unlocked && d !== k);
+            btns[j].setAttribute('aria-current', d === k ? 'step' : 'false');
+          }
+        }
+        var next = pane.querySelector('.nav-next');
+        var back = pane.querySelector('.nav-back');
+        var status = pane.querySelector('.navstatus');
+        if (back) back.style.visibility = k > 1 ? 'visible' : 'hidden';
+        if (next) next.disabled = unlocked <= k;
+        if (status) {
+          if (k > NSTEPS) status.textContent = 'All six steps done.';
+          else if (unlocked > k) status.textContent = (k < NSTEPS ? 'Step ' + (k + 1) : 'The wrap-up') + ' is unlocked.';
+          else status.textContent = 'Commit to checkpoint ' + k + ' to unlock ' + label(k + 1) + '.';
+        }
+      });
+    }
+
+    function go(k, focus) {
+      if (k < 1 || k > total || k > unlocked) return;
+      current = k;
+      render();
+      if (focus) {
+        var pane = panes[k - 1];
+        var bar = pane.querySelector('.stepbar') || pane;
+        bar.scrollIntoView({ block: 'start' });
+        var h = pane.querySelector('h2');
+        if (h) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
+      }
+    }
+
+    function commit(k) {
+      if (unlocked < k + 1) { unlocked = Math.min(total, k + 1); save(); }
+      render();
+    }
+
+    panes.forEach(function (pane, idx) {
+      var k = idx + 1;
+      // dots
+      var dots = pane.querySelector('.dots');
+      if (dots) {
+        dots.setAttribute('role', 'group');
+        dots.setAttribute('aria-label', 'Steps');
+        for (var d = 1; d <= NSTEPS; d++) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'dot';
+          b.setAttribute('aria-label', 'Go to step ' + d);
+          b.title = 'Step ' + d;
+          (function (target) { b.addEventListener('click', function () { go(target, true); }); })(d);
+          dots.appendChild(b);
+        }
+      }
+      var back = pane.querySelector('.nav-back');
+      if (back) back.addEventListener('click', function () { go(k - 1, true); });
+      var next = pane.querySelector('.nav-next');
+      if (next) next.addEventListener('click', function () { go(k + 1, true); });
+      var reset = pane.querySelector('.nav-reset');
+      if (reset) reset.addEventListener('click', function () {
+        unlocked = 1; save();
+        Array.prototype.forEach.call(document.querySelectorAll('.cp-input'), function (i) { i.value = ''; });
+        Array.prototype.forEach.call(document.querySelectorAll('.cp-feedback'), function (f) { f.textContent = ''; f.className = 'cp-feedback'; });
+        Array.prototype.forEach.call(document.querySelectorAll('.checkpoint details'), function (dt) { dt.open = false; });
+        go(1, true);
+      });
+
+      // checkpoint
+      var cp = pane.querySelector('.checkpoint');
+      if (!cp) return;
+      var inputs = Array.prototype.slice.call(cp.querySelectorAll('.cp-input'));
+      var fb = cp.querySelector('.cp-feedback');
+      var unlockMsg = function () {
+        return k < NSTEPS ? ' Step ' + (k + 1) + ' is unlocked: press Next.' : ' The wrap-up is unlocked.';
+      };
+      var check = cp.querySelector('.cp-check');
+      if (check) check.addEventListener('click', function () {
+        var results = inputs.map(judge);
+        if (results.some(function (r) { return r === null; })) {
+          fb.className = 'cp-feedback note';
+          fb.textContent = 'Type an answer in ' + (inputs.length > 1 ? 'each box' : 'the box') + ' first, or press "I’ve tried it".';
+          return;
+        }
+        var allOk = results.every(Boolean);
+        if (allOk) {
+          fb.className = 'cp-feedback ok';
+          fb.textContent = 'Correct.' + unlockMsg();
+        } else {
+          fb.className = 'cp-feedback no';
+          var detail = inputs.length > 1
+            ? ' (' + inputs.map(function (inp, i) { return inp.getAttribute('data-name') + ': ' + (results[i] ? 'correct' : 'not yet'); }).join('; ') + ')'
+            : '';
+          fb.textContent = 'Not yet' + detail + '. Try again, or open the working below.' + unlockMsg();
+        }
+        commit(k);
+      });
+      inputs.forEach(function (inp) {
+        inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && check) { ev.preventDefault(); check.click(); } });
+      });
+      var tried = cp.querySelector('.cp-tried');
+      if (tried) tried.addEventListener('click', function () {
+        fb.className = 'cp-feedback note';
+        fb.textContent = 'Good. Compare with the answer below.' + unlockMsg();
+        commit(k);
+      });
+    });
+
+    document.documentElement.classList.add('js');
+    render();
+  } catch (err) {
+    document.documentElement.classList.remove('js');
+  }
+})();
+</script>
+
+<script id="code-copy">
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.copy-code'); if (!b) return;
+  var t = b.parentNode.querySelector('pre.hl').innerText;
+  var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1200); };
+  try { navigator.clipboard.writeText(t).then(done, done); } catch (err) { done(); }
+});
+</script>
+</body>
+</html>

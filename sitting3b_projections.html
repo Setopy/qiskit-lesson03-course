@@ -1,0 +1,1265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projection Matrices</title>
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] } };
+</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js"></script>
+<style>
+  :root {
+    --bg: #fbfaf7; --panel: #f1efe9; --ink: #1c1d21; --muted: #5d6068; --rule: #d9d5cc;
+    --keep: #0f766e; --keep-soft: #d5efeb;      /* teal: outcome 0 / kept part / Π0 */
+    --other: #b45309; --other-soft: #f8e5cf;    /* amber: outcome 1 / Π1 */
+    --gate: #2557c7; --gate-soft: #e3eafb;      /* blue: gates and given state */
+    --faint: #b8b4aa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16171a; --panel: #212328; --ink: #e8e6e1; --muted: #a2a5ad; --rule: #383a41;
+      --keep: #4fd1c0; --keep-soft: #173a37; --other: #f3a65a; --other-soft: #3e2a17;
+      --gate: #8eaefc; --gate-soft: #1f2a45; --faint: #5b5e66;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16171a; --panel: #212328; --ink: #e8e6e1; --muted: #a2a5ad; --rule: #383a41;
+    --keep: #4fd1c0; --keep-soft: #173a37; --other: #f3a65a; --other-soft: #3e2a17;
+    --gate: #8eaefc; --gate-soft: #1f2a45; --faint: #5b5e66;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 17px/1.65 Georgia, "Iowan Old Style", "Times New Roman", serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font: 600 1.9rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0 0 6px; }
+  h2 { font: 600 1.35rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 44px 0 10px;
+       padding-top: 14px; border-top: 1px solid var(--rule); }
+  h3 { font: 600 1.08rem/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 26px 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  p, li { overflow-wrap: anywhere; }
+  code { font: 0.9em ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--panel);
+         padding: 1px 4px; border-radius: 4px; }
+  .box { background: var(--panel); border-left: 4px solid var(--gate); padding: 10px 14px; margin: 16px 0;
+         border-radius: 0 6px 6px 0; }
+  .box.keep { border-left-color: var(--keep); }
+  .box.other { border-left-color: var(--other); }
+  .takeaway { font-style: italic; }
+  .math-scroll { overflow-x: auto; overflow-y: hidden; }
+  figure { margin: 20px 0; }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { color: var(--muted); font-size: 0.92rem; margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { border-bottom: 1px solid var(--rule); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .tbl { overflow-x: auto; }
+  details { background: var(--panel); border-radius: 6px; padding: 10px 14px; margin-top: 14px; }
+  summary { cursor: pointer; font: 600 1rem system-ui, -apple-system, sans-serif; }
+  ol.steps li, ul li { margin: 4px 0; }
+  /* SVG classes: colours come from the tokens above */
+  .s-ink { fill: var(--ink); } .s-muted { fill: var(--muted); }
+  .s-keep { fill: var(--keep); } .s-other { fill: var(--other); } .s-gate { fill: var(--gate); }
+  .f-bg { fill: var(--bg); } .f-panel { fill: var(--panel); }
+  .f-keep-soft { fill: var(--keep-soft); } .f-other-soft { fill: var(--other-soft); } .f-gate-soft { fill: var(--gate-soft); }
+  .l-ink { stroke: var(--ink); fill: none; } .l-faint { stroke: var(--faint); fill: none; }
+  .l-keep { stroke: var(--keep); fill: none; } .l-other { stroke: var(--other); fill: none; }
+  .l-gate { stroke: var(--gate); fill: none; } .l-muted { stroke: var(--muted); fill: none; }
+  .t { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .ts { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+  /* ---------- paced steps ---------- */
+  section.step { margin-top: 44px; padding-top: 10px; border-top: 2px solid var(--rule); }
+  section.step > h2 { border-top: 0; margin-top: 4px; padding-top: 0; }
+  .part { font: 600 0.78rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.06em;
+          text-transform: uppercase; color: var(--muted); margin: 28px 0 4px; }
+  .progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+              font: 600 0.9rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+  .dots { display: none; flex-wrap: wrap; gap: 2px; }
+  .dot { width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer;
+         display: inline-flex; align-items: center; justify-content: center; }
+  .dot::before { content: ""; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box;
+                 border: 2px solid var(--faint); background: transparent; }
+  .dot.final::before { border-radius: 3px; }
+  .dot.is-open::before { border-color: var(--keep); background: var(--keep-soft); }
+  .dot.is-here::before { border-color: var(--keep); background: var(--keep); }
+  .dot:disabled { cursor: default; }
+  .dot:focus-visible { outline: 2px solid var(--gate); outline-offset: 1px; border-radius: 4px; }
+  .checkpoint { background: var(--panel); border: 1px solid var(--rule); border-left: 4px solid var(--other);
+                border-radius: 0 8px 8px 0; padding: 4px 16px 14px; margin: 30px 0 10px; }
+  .checkpoint > h3 { margin-top: 14px; }
+  .checkpoint details { background: var(--bg); }
+  .cp-controls { display: none; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px;
+                 font: 0.95rem system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .cp-controls label { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .cp-input { width: 9.5em; font: 1rem ui-monospace, "SF Mono", Menlo, Consolas, monospace; padding: 5px 8px;
+              background: var(--bg); color: var(--ink); border: 1px solid var(--faint); border-radius: 6px; }
+  .btn { font: 600 0.92rem system-ui, -apple-system, "Segoe UI", sans-serif; padding: 6px 12px; border-radius: 6px;
+         border: 1px solid var(--gate); background: var(--gate-soft); color: var(--ink); cursor: pointer; }
+  .btn.quiet { background: transparent; border-color: var(--faint); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn:focus-visible, .cp-input:focus-visible { outline: 2px solid var(--gate); outline-offset: 1px; }
+  .cp-feedback { min-height: 1.2em; margin: 6px 0 0; font: 0.95rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .cp-feedback.ok { color: var(--keep); } .cp-feedback.no { color: var(--other); }
+  .stepnav { display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+             margin: 22px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); }
+  .nav-status { flex: 1 1 200px; color: var(--muted); font: 0.9rem/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .paced-only { display: none; }
+  .paced .paced-only { display: block; }
+  .paced .dots { display: inline-flex; }
+  .paced .cp-controls, .paced .stepnav { display: flex; }
+  .paced section.step { display: none; border-top: 0; margin-top: 28px; }
+  .paced section.step.is-current { display: block; }
+  .colab { color: var(--muted); font: 0.9rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 2px 0 0; }
+</style>
+<style>mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}mjx-container:not([display="true"]){display:inline-block;vertical-align:middle}mjx-assistive-mml{max-width:100%!important}</style>
+
+<style id="code-blocks">
+details.codeblock { margin: 18px 0 8px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+details.codeblock > summary { cursor: pointer; padding: 10px 14px; font: 600 0.92rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-tag { display: inline-block; font-size: 0.72rem; letter-spacing: .02em; padding: 2px 7px; border-radius: 6px; margin-right: 6px;
+  background: var(--gate-soft); color: var(--gate); }
+.code-note { margin: 0 14px 8px; font-size: 0.85rem; color: var(--muted); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-wrap { position: relative; margin: 0 10px 10px; }
+pre.hl { margin: 0; padding: 12px 14px; border-radius: 8px; overflow-x: auto; max-width: 100%;
+  font: 0.82rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #ffffff; border: 1px solid var(--rule); }
+pre.hl code { font: inherit; background: none; border: 0; padding: 0; }
+.copy-code { position: absolute; top: 6px; right: 6px; font: 0.75rem -apple-system, sans-serif; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; }
+details.code-out { margin: 0 10px 12px; }
+details.code-out > summary { cursor: pointer; font: 0.85rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--muted); padding: 4px 2px; }
+pre.out { margin: 6px 0; padding: 10px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto;
+  font: 0.8rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; border-radius: 0; }
+div.out-math { margin: 6px 0; padding: 4px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.hl .hll { background-color: #ffffcc }
+.hl { background: #f8f8f8; }
+.hl .c { color: #3D7B7B; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #008000; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #9C6500 } /* Comment.Preproc */
+.hl .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.hl .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #E40000 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #008400 } /* Generic.Inserted */
+.hl .go { color: #717171 } /* Generic.Output */
+.hl .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #008000 } /* Keyword.Pseudo */
+.hl .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #B00040 } /* Keyword.Type */
+.hl .m { color: #666 } /* Literal.Number */
+.hl .s { color: #BA2121 } /* Literal.String */
+.hl .na { color: #687822 } /* Name.Attribute */
+.hl .nb { color: #008000 } /* Name.Builtin */
+.hl .nc { color: #00F; font-weight: bold } /* Name.Class */
+.hl .no { color: #800 } /* Name.Constant */
+.hl .nd { color: #A2F } /* Name.Decorator */
+.hl .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.hl .nf { color: #00F } /* Name.Function */
+.hl .nl { color: #767600 } /* Name.Label */
+.hl .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #19177C } /* Name.Variable */
+.hl .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #666 } /* Literal.Number.Bin */
+.hl .mf { color: #666 } /* Literal.Number.Float */
+.hl .mh { color: #666 } /* Literal.Number.Hex */
+.hl .mi { color: #666 } /* Literal.Number.Integer */
+.hl .mo { color: #666 } /* Literal.Number.Oct */
+.hl .sa { color: #BA2121 } /* Literal.String.Affix */
+.hl .sb { color: #BA2121 } /* Literal.String.Backtick */
+.hl .sc { color: #BA2121 } /* Literal.String.Char */
+.hl .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.hl .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #BA2121 } /* Literal.String.Double */
+.hl .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.hl .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.hl .sx { color: #008000 } /* Literal.String.Other */
+.hl .sr { color: #A45A77 } /* Literal.String.Regex */
+.hl .s1 { color: #BA2121 } /* Literal.String.Single */
+.hl .ss { color: #19177C } /* Literal.String.Symbol */
+.hl .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #00F } /* Name.Function.Magic */
+.hl .vc { color: #19177C } /* Name.Variable.Class */
+.hl .vg { color: #19177C } /* Name.Variable.Global */
+.hl .vi { color: #19177C } /* Name.Variable.Instance */
+.hl .vm { color: #19177C } /* Name.Variable.Magic */
+.hl .il { color: #666 } /* Literal.Number.Integer.Long */
+.hl { background: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root:not([data-theme="light"]) .hl .hll { background-color: #49483e }
+:root:not([data-theme="light"]) .hl { background: #272822; color: #F8F8F2 }
+:root:not([data-theme="light"]) .hl .c { color: #959077 } /* Comment */
+:root:not([data-theme="light"]) .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root:not([data-theme="light"]) .hl .esc { color: #F8F8F2 } /* Escape */
+:root:not([data-theme="light"]) .hl .g { color: #F8F8F2 } /* Generic */
+:root:not([data-theme="light"]) .hl .k { color: #66D9EF } /* Keyword */
+:root:not([data-theme="light"]) .hl .l { color: #AE81FF } /* Literal */
+:root:not([data-theme="light"]) .hl .n { color: #F8F8F2 } /* Name */
+:root:not([data-theme="light"]) .hl .o { color: #FF4689 } /* Operator */
+:root:not([data-theme="light"]) .hl .x { color: #F8F8F2 } /* Other */
+:root:not([data-theme="light"]) .hl .p { color: #F8F8F2 } /* Punctuation */
+:root:not([data-theme="light"]) .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root:not([data-theme="light"]) .hl .cm { color: #959077 } /* Comment.Multiline */
+:root:not([data-theme="light"]) .hl .cp { color: #959077 } /* Comment.Preproc */
+:root:not([data-theme="light"]) .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root:not([data-theme="light"]) .hl .c1 { color: #959077 } /* Comment.Single */
+:root:not([data-theme="light"]) .hl .cs { color: #959077 } /* Comment.Special */
+:root:not([data-theme="light"]) .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root:not([data-theme="light"]) .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root:not([data-theme="light"]) .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme="light"]) .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root:not([data-theme="light"]) .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root:not([data-theme="light"]) .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root:not([data-theme="light"]) .hl .go { color: #66D9EF } /* Generic.Output */
+:root:not([data-theme="light"]) .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root:not([data-theme="light"]) .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme="light"]) .hl .gu { color: #959077 } /* Generic.Subheading */
+:root:not([data-theme="light"]) .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root:not([data-theme="light"]) .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root:not([data-theme="light"]) .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root:not([data-theme="light"]) .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root:not([data-theme="light"]) .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root:not([data-theme="light"]) .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root:not([data-theme="light"]) .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root:not([data-theme="light"]) .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root:not([data-theme="light"]) .hl .m { color: #AE81FF } /* Literal.Number */
+:root:not([data-theme="light"]) .hl .s { color: #E6DB74 } /* Literal.String */
+:root:not([data-theme="light"]) .hl .na { color: #A6E22E } /* Name.Attribute */
+:root:not([data-theme="light"]) .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root:not([data-theme="light"]) .hl .nc { color: #A6E22E } /* Name.Class */
+:root:not([data-theme="light"]) .hl .no { color: #66D9EF } /* Name.Constant */
+:root:not([data-theme="light"]) .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root:not([data-theme="light"]) .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root:not([data-theme="light"]) .hl .ne { color: #A6E22E } /* Name.Exception */
+:root:not([data-theme="light"]) .hl .nf { color: #A6E22E } /* Name.Function */
+:root:not([data-theme="light"]) .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root:not([data-theme="light"]) .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root:not([data-theme="light"]) .hl .nx { color: #A6E22E } /* Name.Other */
+:root:not([data-theme="light"]) .hl .py { color: #F8F8F2 } /* Name.Property */
+:root:not([data-theme="light"]) .hl .nt { color: #FF4689 } /* Name.Tag */
+:root:not([data-theme="light"]) .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root:not([data-theme="light"]) .hl .ow { color: #FF4689 } /* Operator.Word */
+:root:not([data-theme="light"]) .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root:not([data-theme="light"]) .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root:not([data-theme="light"]) .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root:not([data-theme="light"]) .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root:not([data-theme="light"]) .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root:not([data-theme="light"]) .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root:not([data-theme="light"]) .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root:not([data-theme="light"]) .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root:not([data-theme="light"]) .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root:not([data-theme="light"]) .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root:not([data-theme="light"]) .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root:not([data-theme="light"]) .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root:not([data-theme="light"]) .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root:not([data-theme="light"]) .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root:not([data-theme="light"]) .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root:not([data-theme="light"]) .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root:not([data-theme="light"]) .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root:not([data-theme="light"]) .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root:not([data-theme="light"]) .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root:not([data-theme="light"]) .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root:not([data-theme="light"]) .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root:not([data-theme="light"]) .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root:not([data-theme="light"]) .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root:not([data-theme="light"]) .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root:not([data-theme="light"]) .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root:not([data-theme="light"]) .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root:not([data-theme="light"]) .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+}
+:root[data-theme="dark"] pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root[data-theme="dark"] .hl .hll { background-color: #49483e }
+:root[data-theme="dark"] .hl { background: #272822; color: #F8F8F2 }
+:root[data-theme="dark"] .hl .c { color: #959077 } /* Comment */
+:root[data-theme="dark"] .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root[data-theme="dark"] .hl .esc { color: #F8F8F2 } /* Escape */
+:root[data-theme="dark"] .hl .g { color: #F8F8F2 } /* Generic */
+:root[data-theme="dark"] .hl .k { color: #66D9EF } /* Keyword */
+:root[data-theme="dark"] .hl .l { color: #AE81FF } /* Literal */
+:root[data-theme="dark"] .hl .n { color: #F8F8F2 } /* Name */
+:root[data-theme="dark"] .hl .o { color: #FF4689 } /* Operator */
+:root[data-theme="dark"] .hl .x { color: #F8F8F2 } /* Other */
+:root[data-theme="dark"] .hl .p { color: #F8F8F2 } /* Punctuation */
+:root[data-theme="dark"] .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root[data-theme="dark"] .hl .cm { color: #959077 } /* Comment.Multiline */
+:root[data-theme="dark"] .hl .cp { color: #959077 } /* Comment.Preproc */
+:root[data-theme="dark"] .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root[data-theme="dark"] .hl .c1 { color: #959077 } /* Comment.Single */
+:root[data-theme="dark"] .hl .cs { color: #959077 } /* Comment.Special */
+:root[data-theme="dark"] .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root[data-theme="dark"] .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root[data-theme="dark"] .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme="dark"] .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root[data-theme="dark"] .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root[data-theme="dark"] .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root[data-theme="dark"] .hl .go { color: #66D9EF } /* Generic.Output */
+:root[data-theme="dark"] .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root[data-theme="dark"] .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root[data-theme="dark"] .hl .gu { color: #959077 } /* Generic.Subheading */
+:root[data-theme="dark"] .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root[data-theme="dark"] .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root[data-theme="dark"] .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root[data-theme="dark"] .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root[data-theme="dark"] .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root[data-theme="dark"] .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root[data-theme="dark"] .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root[data-theme="dark"] .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root[data-theme="dark"] .hl .m { color: #AE81FF } /* Literal.Number */
+:root[data-theme="dark"] .hl .s { color: #E6DB74 } /* Literal.String */
+:root[data-theme="dark"] .hl .na { color: #A6E22E } /* Name.Attribute */
+:root[data-theme="dark"] .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root[data-theme="dark"] .hl .nc { color: #A6E22E } /* Name.Class */
+:root[data-theme="dark"] .hl .no { color: #66D9EF } /* Name.Constant */
+:root[data-theme="dark"] .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root[data-theme="dark"] .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root[data-theme="dark"] .hl .ne { color: #A6E22E } /* Name.Exception */
+:root[data-theme="dark"] .hl .nf { color: #A6E22E } /* Name.Function */
+:root[data-theme="dark"] .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root[data-theme="dark"] .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root[data-theme="dark"] .hl .nx { color: #A6E22E } /* Name.Other */
+:root[data-theme="dark"] .hl .py { color: #F8F8F2 } /* Name.Property */
+:root[data-theme="dark"] .hl .nt { color: #FF4689 } /* Name.Tag */
+:root[data-theme="dark"] .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root[data-theme="dark"] .hl .ow { color: #FF4689 } /* Operator.Word */
+:root[data-theme="dark"] .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root[data-theme="dark"] .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root[data-theme="dark"] .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root[data-theme="dark"] .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root[data-theme="dark"] .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root[data-theme="dark"] .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root[data-theme="dark"] .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root[data-theme="dark"] .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root[data-theme="dark"] .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root[data-theme="dark"] .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root[data-theme="dark"] .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root[data-theme="dark"] .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root[data-theme="dark"] .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root[data-theme="dark"] .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root[data-theme="dark"] .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root[data-theme="dark"] .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root[data-theme="dark"] .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root[data-theme="dark"] .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root[data-theme="dark"] .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root[data-theme="dark"] .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root[data-theme="dark"] .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root[data-theme="dark"] .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root[data-theme="dark"] .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root[data-theme="dark"] .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root[data-theme="dark"] .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root[data-theme="dark"] .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root[data-theme="dark"] .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+</style>
+</head>
+<body>
+<main>
+
+<h1>Sitting 3b: Projections</h1>
+<p class="sub">Lesson 03 (Watrous), section “Projection Matrices”, up to “Projective Measurements”. The source section has no figures; every figure here is new and checked against the Colab output.</p>
+
+<div class="box">
+  <strong>Where we stopped.</strong> Sitting 3a ended with orthonormal sets and Gram–Schmidt. Its key move was the <em>shadow</em>: the part of \(|\phi\rangle\) along a unit vector \(|\psi\rangle\) is \(\langle\psi|\phi\rangle\,|\psi\rangle\) (shadow length × direction), and what is left over, \(|\phi\rangle - \langle\psi|\phi\rangle|\psi\rangle\), is perpendicular to \(|\psi\rangle\). This sitting turns “take the shadow” into a <em>matrix</em>.
+</div>
+
+<h3>Where we are going</h3>
+<p>One question runs through the sitting: <em>which matrices “take the shadow on a subspace”, and how do we build them from kets?</em> We take it in four steps, one idea each:</p>
+<ol class="steps">
+  <li><strong>The outer product is a matrix.</strong> \(|\psi\rangle\langle\psi|\) is a column times a row; its entries are \(\psi_j\overline{\psi_k}\), and acting on a vector it gives shadow × direction.</li>
+  <li><strong>What makes a projection.</strong> \(\Pi = \Pi^\dagger\) and \(\Pi^2 = \Pi\): keep the part in a subspace, delete the perpendicular part, and a second application changes nothing.</li>
+  <li><strong>Why \(|\psi\rangle\langle\psi|\) is a projection, and where unit length matters.</strong> Hermitian for any vector; idempotent only when \(\langle\psi|\psi\rangle = 1\).</li>
+  <li><strong>Sums over orthonormal sets.</strong> \(\sum_k|\psi_k\rangle\langle\psi_k|\) is a projection; a full basis gives \(I\); and the two Bell-subspace projections that Sitting 4 will measure with.</li>
+</ol>
+
+<h3>What we need from earlier sittings</h3>
+<ul>
+  <li>A ket \(|\psi\rangle\) is a column of complex numbers \(\psi_0, \psi_1, \dots\); its bra \(\langle\psi|\) is the row of conjugates \(\overline{\psi_0}, \overline{\psi_1}, \dots\) (the conjugate transpose, written \(\dagger\)).</li>
+  <li>The inner product \(\langle\psi|\phi\rangle = \sum_j \overline{\psi_j}\,\phi_j\) is a single number; \(\langle\psi|\psi\rangle = \|\,|\psi\rangle\|^2\).</li>
+  <li>Dagger of a product reverses the order: \((AB)^\dagger = B^\dagger A^\dagger\), and \((A^\dagger)^\dagger = A\).</li>
+  <li>An orthonormal set: \(\langle\psi_j|\psi_k\rangle = \delta_{jk}\) (1 if \(j=k\), 0 otherwise). Examples: \(\{|0\rangle,|1\rangle\}\) and \(\{|+\rangle,|-\rangle\}\), with \(|\pm\rangle = (|0\rangle \pm |1\rangle)/\sqrt2\).</li>
+</ul>
+
+<div class="box keep paced-only">
+  <strong>How this page works.</strong> You see one step at a time. Each step ends with a checkpoint: predict the answer, then type it and press <em>Check</em> (or work it on paper and press <em>I've tried it</em>). That opens the next step. The working stays folded until you open it. You can go back to any earlier step with <em>Back</em> or the dots.
+</div>
+
+<!-- ======================================================= -->
+<section class="step" id="step-1" aria-labelledby="h-step-1">
+<div class="progress"><span class="plabel">Step 1 of 4</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-1" tabindex="-1">Step 1: The outer product is a matrix</h2>
+<p class="colab">Colab: banner <code>Concept 1: outer products are matrices</code>.</p>
+
+<p class="part">Intuition</p>
+<p>A bra times a ket, \(\langle\psi|\phi\rangle\), is a row times a column: one number. Put them the other way round, ket first, and you get a column times a row: a whole <strong>grid</strong> of numbers, a square matrix. Each entry is one number from the column times one number from the (conjugated) row.</p>
+
+<p class="part">The concrete case</p>
+<p>Two examples: \(|0\rangle\langle 0|\), fully worked in the first figure, and \(|+\rangle\langle+|\), whose grid is left for you in the second.</p>
+<figure>
+<svg viewBox="0 0 360 230" role="img" aria-label="Column (1, 0) times row (1, 0) gives the grid 1, 0, 0, 0: the matrix of ket 0 bra 0">
+  <text x="16" y="22" class="ts s-ink" font-size="15" font-weight="600">|0⟩⟨0| = column × row</text>
+  <!-- row (bra) on top -->
+  <text x="270" y="50" class="t s-gate" font-size="13">⟨0| (row,</text>
+  <text x="270" y="66" class="t s-gate" font-size="13">conjugated)</text>
+  <rect x="120" y="40" width="70" height="32" class="f-gate-soft"/><rect x="190" y="40" width="70" height="32" class="f-gate-soft"/>
+  <rect x="120" y="40" width="140" height="32" class="l-gate" stroke-width="1.2"/>
+  <text x="155" y="61" class="t s-ink" font-size="15" text-anchor="middle">1</text>
+  <text x="225" y="61" class="t s-ink" font-size="15" text-anchor="middle">0</text>
+  <!-- column (ket) on left -->
+  <rect x="60" y="84" width="48" height="50" class="f-other-soft"/><rect x="60" y="134" width="48" height="50" class="f-other-soft"/>
+  <rect x="60" y="84" width="48" height="100" class="l-other" stroke-width="1.2"/>
+  <text x="84" y="114" class="t s-ink" font-size="15" text-anchor="middle">1</text>
+  <text x="84" y="164" class="t s-ink" font-size="15" text-anchor="middle">0</text>
+  <text x="14" y="128" class="t s-other" font-size="13">|0⟩</text>
+  <!-- grid -->
+  <rect x="120" y="84" width="70" height="50" class="l-muted" stroke-width="1"/><rect x="190" y="84" width="70" height="50" class="l-muted" stroke-width="1"/>
+  <rect x="120" y="134" width="70" height="50" class="l-muted" stroke-width="1"/><rect x="190" y="134" width="70" height="50" class="l-muted" stroke-width="1"/>
+  <text x="155" y="114" class="t s-keep" font-size="15" text-anchor="middle" font-weight="600">1·1=1</text>
+  <text x="225" y="114" class="t s-ink" font-size="15" text-anchor="middle">1·0=0</text>
+  <text x="155" y="164" class="t s-ink" font-size="15" text-anchor="middle">0·1=0</text>
+  <text x="225" y="164" class="t s-ink" font-size="15" text-anchor="middle">0·0=0</text>
+  <text x="16" y="212" class="ts s-muted" font-size="13">entry (row j, column k) = (column entry j) × (row entry k)</text>
+</svg>
+<figcaption>Amber: the ket, written as a column. Blue: the bra, written as a row (conjugated). Each grid cell multiplies the amber number on its row by the blue number on its column. Result: \(|0\rangle\langle0| = \begin{pmatrix}1&0\\0&0\end{pmatrix}\).</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 360 230" role="img" aria-label="Column (1 over root 2, 1 over root 2) times row (1 over root 2, 1 over root 2) gives a grid whose entries are left as question marks">
+  <text x="16" y="22" class="ts s-ink" font-size="15" font-weight="600">|+⟩⟨+| = column × row</text>
+  <text x="270" y="60" class="t s-gate" font-size="13">⟨+|</text>
+  <rect x="120" y="40" width="70" height="32" class="f-gate-soft"/><rect x="190" y="40" width="70" height="32" class="f-gate-soft"/>
+  <rect x="120" y="40" width="140" height="32" class="l-gate" stroke-width="1.2"/>
+  <text x="155" y="61" class="t s-ink" font-size="15" text-anchor="middle">1/√2</text>
+  <text x="225" y="61" class="t s-ink" font-size="15" text-anchor="middle">1/√2</text>
+  <rect x="50" y="84" width="58" height="50" class="f-other-soft"/><rect x="50" y="134" width="58" height="50" class="f-other-soft"/>
+  <rect x="50" y="84" width="58" height="100" class="l-other" stroke-width="1.2"/>
+  <text x="79" y="114" class="t s-ink" font-size="15" text-anchor="middle">1/√2</text>
+  <text x="79" y="164" class="t s-ink" font-size="15" text-anchor="middle">1/√2</text>
+  <text x="10" y="128" class="t s-other" font-size="13">|+⟩</text>
+  <rect x="120" y="84" width="70" height="50" class="l-muted" stroke-width="1"/><rect x="190" y="84" width="70" height="50" class="l-muted" stroke-width="1"/>
+  <rect x="120" y="134" width="70" height="50" class="l-muted" stroke-width="1"/><rect x="190" y="134" width="70" height="50" class="l-muted" stroke-width="1"/>
+  <text x="155" y="114" class="t s-ink" font-size="16" text-anchor="middle">?</text>
+  <text x="225" y="114" class="t s-other" font-size="16" text-anchor="middle" font-weight="600">?</text>
+  <text x="155" y="164" class="t s-ink" font-size="16" text-anchor="middle">?</text>
+  <text x="225" y="164" class="t s-ink" font-size="16" text-anchor="middle">?</text>
+  <text x="16" y="212" class="ts s-muted" font-size="13">the amber ? (top right) is the checkpoint</text>
+</svg>
+<figcaption>Same recipe for \(|+\rangle\langle+|\). The four entries are yours to fill in at the checkpoint; the completed grid is in its answer.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>For a ket \(|\psi\rangle\) with entries \(\psi_0, \dots, \psi_{n-1}\), the <strong>outer product</strong> \(|\psi\rangle\langle\psi|\) is the \(n\times n\) matrix (column \(n\times1\) times row \(1\times n\)) with</p>
+<div class="math-scroll">\[ \big(|\psi\rangle\langle\psi|\big)_{jk} = \psi_j\,\overline{\psi_k} . \]</div>
+<p>Here \(j\) labels the row (it picks an entry of the ket, the column vector), \(k\) labels the column (it picks an entry of the bra, the row vector), and the bar is complex conjugation, because the bra carries conjugated entries. More generally \(|\psi\rangle\langle\phi|\) has entries \(\psi_j\overline{\phi_k}\); this sitting mostly needs the case \(\phi = \psi\).</p>
+
+<p class="part">Derivation</p>
+<h3>Acting on a vector: regroup the brackets</h3>
+<p>Apply \(|\psi\rangle\langle\psi|\) to a vector \(|\phi\rangle\). Matrix products are associative, so the brackets can move:</p>
+<ol>
+  <li>\(\big(|\psi\rangle\langle\psi|\big)\,|\phi\rangle = |\psi\rangle\,\big(\langle\psi|\phi\rangle\big)\). Same three objects in the same order; only the grouping changed.</li>
+  <li>\(\langle\psi|\phi\rangle\) is a row times a column: a single number. A number can be written on either side of a ket.</li>
+  <li>So \(\big(|\psi\rangle\langle\psi|\big)|\phi\rangle = \langle\psi|\phi\rangle\,|\psi\rangle\): <strong>shadow length × direction</strong>, the Gram–Schmidt shadow of Sitting 3a, now produced by one matrix.</li>
+</ol>
+<p>Worked on the first figure: \(\big(|0\rangle\langle0|\big)|+\rangle = \langle0|+\rangle\,|0\rangle = \tfrac{1}{\sqrt2}|0\rangle = (0.7071,\ 0)\). By matrix multiplication, \(\begin{pmatrix}1&0\\0&0\end{pmatrix}\begin{pmatrix}1/\sqrt2\\1/\sqrt2\end{pmatrix} = \begin{pmatrix}1/\sqrt2\\0\end{pmatrix}\). Same vector.</p>
+
+<p class="part">Verification</p>
+<ul>
+  <li>Dimensions: \((2\times1)(1\times2) = 2\times2\). A square matrix, as promised.</li>
+  <li>Entry rule on \(|0\rangle\langle0|\): \(\psi = (1, 0)\), so the only non-zero product is \(\psi_0\overline{\psi_0} = 1\), in the top-left. Colab prints <code>[[1 0] [0 0]]</code>.</li>
+  <li>Why the conjugate matters (complex case): for \(|\psi\rangle = (|0\rangle + i|1\rangle)/\sqrt2\), the top-right entry is \(\psi_0\overline{\psi_1} = \tfrac{1}{\sqrt2}\cdot\tfrac{-i}{\sqrt2} = -\tfrac{i}{2}\) and the bottom-left is \(\psi_1\overline{\psi_0} = +\tfrac{i}{2}\): the grid is \(\tfrac12\begin{pmatrix}1&-i\\ i&1\end{pmatrix}\). Swapping row and column conjugates the entry. Step 3 shows this is no accident.</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>\(|\psi\rangle\langle\psi|\) is a machine: feed it any vector, it measures how much of that vector lies along \(|\psi\rangle\) (the inner product) and returns that much of \(|\psi\rangle\). Everything else about the input is thrown away. That is the behaviour we will call a projection in Step 2.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: \(|\psi\rangle\langle\psi|\) is the matrix with entries \(\psi_j\overline{\psi_k}\), and it sends \(|\phi\rangle\) to its shadow \(\langle\psi|\phi\rangle|\psi\rangle\).</p>
+
+<div class="checkpoint" data-answer="0.5" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>Fill in the second figure. Predict the <strong>top-right entry</strong> of \(|+\rangle\langle+|\) (row 0, column 1), then write the whole \(2\times2\) matrix on paper.</p>
+  <div class="cp-controls">
+    <label>top-right entry = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 1/4"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>Top-right entry \(= \tfrac12\); the whole matrix is \(|+\rangle\langle+| = \tfrac12\begin{pmatrix}1&1\\1&1\end{pmatrix}\).</strong></p>
+    <figure>
+<svg viewBox="0 0 360 230" role="img" aria-label="Column (1 over root 2, 1 over root 2) times row (1 over root 2, 1 over root 2) gives the grid one half in every cell">
+  <text x="16" y="22" class="ts s-ink" font-size="15" font-weight="600">|+⟩⟨+| = column × row</text>
+  <text x="270" y="60" class="t s-gate" font-size="13">⟨+|</text>
+  <rect x="120" y="40" width="70" height="32" class="f-gate-soft"/><rect x="190" y="40" width="70" height="32" class="f-gate-soft"/>
+  <rect x="120" y="40" width="140" height="32" class="l-gate" stroke-width="1.2"/>
+  <text x="155" y="61" class="t s-ink" font-size="15" text-anchor="middle">1/√2</text>
+  <text x="225" y="61" class="t s-ink" font-size="15" text-anchor="middle">1/√2</text>
+  <rect x="50" y="84" width="58" height="50" class="f-other-soft"/><rect x="50" y="134" width="58" height="50" class="f-other-soft"/>
+  <rect x="50" y="84" width="58" height="100" class="l-other" stroke-width="1.2"/>
+  <text x="79" y="114" class="t s-ink" font-size="15" text-anchor="middle">1/√2</text>
+  <text x="79" y="164" class="t s-ink" font-size="15" text-anchor="middle">1/√2</text>
+  <text x="10" y="128" class="t s-other" font-size="13">|+⟩</text>
+  <rect x="120" y="84" width="70" height="50" class="l-muted" stroke-width="1"/><rect x="190" y="84" width="70" height="50" class="l-muted" stroke-width="1"/>
+  <rect x="120" y="134" width="70" height="50" class="l-muted" stroke-width="1"/><rect x="190" y="134" width="70" height="50" class="l-muted" stroke-width="1"/>
+  <text x="155" y="114" class="t s-ink" font-size="15" text-anchor="middle">1/2</text>
+  <text x="225" y="114" class="t s-other" font-size="15" text-anchor="middle" font-weight="600">1/2</text>
+  <text x="155" y="164" class="t s-ink" font-size="15" text-anchor="middle">1/2</text>
+  <text x="225" y="164" class="t s-ink" font-size="15" text-anchor="middle">1/2</text>
+  <text x="16" y="212" class="ts s-muted" font-size="13">every cell: (1/√2)(1/√2) = 1/2</text>
+</svg>
+<figcaption>Completed grid. All entries are real, so conjugating the row changes nothing.</figcaption>
+</figure>
+    <p>Top-right is row \(j=0\), column \(k=1\): \(\psi_0\overline{\psi_1} = \tfrac{1}{\sqrt2}\cdot\tfrac{1}{\sqrt2} = \tfrac12\). Every other cell is the same product, so</p>
+    <div class="math-scroll">\[ |+\rangle\langle+| = \begin{pmatrix}1/2 & 1/2\\ 1/2 & 1/2\end{pmatrix} = \tfrac12\begin{pmatrix}1&1\\1&1\end{pmatrix}. \]</div>
+    <p>Colab (Concept 1) prints <code>|+&gt;&lt;+| = [[0.5 0.5] [0.5 0.5]]</code>. Contrast with \(|0\rangle\langle0|\): there the whole weight sat in one corner; here it is spread evenly because \(|+\rangle\) has equal entries.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 1</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ============================================================</span>
+<span class="c1"># SITTING 3b: projections</span>
+<span class="c1"># ============================================================</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">proj</span><span class="p">(</span><span class="n">v</span><span class="p">):</span>
+    <span class="c1"># the outer product |v&gt;&lt;v|</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">outer</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">v</span><span class="o">.</span><span class="n">conj</span><span class="p">())</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">is_projection</span><span class="p">(</span><span class="n">P</span><span class="p">):</span>
+    <span class="n">hermitian</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">P</span><span class="p">,</span> <span class="n">P</span><span class="o">.</span><span class="n">conj</span><span class="p">()</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>
+    <span class="n">idempotent</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">P</span> <span class="o">@</span> <span class="n">P</span><span class="p">,</span> <span class="n">P</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">hermitian</span><span class="p">,</span> <span class="n">idempotent</span>
+
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Concept 1: outer products are matrices&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;|0&gt;&lt;0| =</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">proj</span><span class="p">(</span><span class="n">ket0</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;|+&gt;&lt;+| =</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">proj</span><span class="p">(</span><span class="n">ketp</span><span class="p">),</span> <span class="mi">3</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(|+&gt;&lt;+|)|0&gt;  =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">proj</span><span class="p">(</span><span class="n">ketp</span><span class="p">)</span> <span class="o">@</span> <span class="n">ket0</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;&lt;+|0&gt; * |+&gt;  =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">ketp</span><span class="p">,</span> <span class="n">ket0</span><span class="p">)</span> <span class="o">*</span> <span class="n">ketp</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (same: shadow × direction)&quot;</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Concept 1: outer products are matrices
+============================================================
+|0&gt;&lt;0| =
+ [[1 0]
+ [0 0]]
+|+&gt;&lt;+| =
+ [[0.5 0.5]
+ [0.5 0.5]]
+(|+&gt;&lt;+|)|0&gt;  = [0.5 0.5]
+&lt;+|0&gt; * |+&gt;  = [0.5 0.5]   (same: shadow × direction)
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-2" aria-labelledby="h-step-2">
+<div class="progress"><span class="plabel">Step 2 of 4</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-2" tabindex="-1">Step 2: What makes a projection: keep, delete, twice changes nothing</h2>
+<p class="colab">Colab: banner <code>Concept 2: keep, delete, and applying twice changes nothing</code>.</p>
+
+<p class="part">Intuition</p>
+<p>Shine a light straight down onto a floor: every arrow casts a shadow on the floor. The shadow is the part of the arrow that lies <em>in</em> the floor; the vertical part, perpendicular to the floor, is deleted. Now cast the shadow of the shadow: it is already in the floor, so nothing changes. A projection is a matrix that does exactly this: <strong>keep the part in a subspace, delete the perpendicular part, and have nothing left to delete the second time.</strong></p>
+
+<p class="part">The concrete case</p>
+<p>Take the subspace \(\mathrm{span}\{|0\rangle\}\) (the horizontal line), the matrix \(\Pi = |0\rangle\langle0|\) from Step 1, and the vector \(|+\rangle\).</p>
+<figure>
+<svg viewBox="0 0 640 300" role="img" aria-label="Left panel: ket plus at 45 degrees; the amber kept part is 0.7071 ket 0 along the dashed horizontal line; the dashed deleted part 0.7071 ket 1 goes straight up, with a right-angle mark. Right panel: applying Pi again keeps the amber vector unchanged and deletes nothing">
+  <text x="16" y="24" class="ts s-ink" font-size="15" font-weight="600">1 · apply Π = |0⟩⟨0| to |+⟩</text>
+  <!-- subspace line -->
+  <line x1="20" y1="230" x2="300" y2="230" class="l-keep" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="300" y="250" class="t s-keep" font-size="13" text-anchor="end">span{|0⟩}</text>
+  <circle cx="110" cy="230" r="130" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <!-- |+> -->
+  <line x1="110" y1="230" x2="201.9" y2="138.1" class="l-gate" stroke-width="3"/>
+  <circle cx="201.9" cy="138.1" r="4" class="s-gate"/>
+  <text x="208" y="134" class="t s-gate" font-size="15">|+⟩</text>
+  <!-- kept -->
+  <line x1="110" y1="230" x2="201.9" y2="230" class="l-other" stroke-width="5"/>
+  <text x="140" y="268" class="t s-other" font-size="13">keep: Π|+⟩ = 0.7071|0⟩</text>
+  <!-- deleted -->
+  <line x1="201.9" y1="230" x2="201.9" y2="138.1" class="l-muted" stroke-width="2" stroke-dasharray="5 4"/>
+  <path d="M191.9,230 L191.9,220 L201.9,220" class="l-ink" stroke-width="1.2"/>
+  <text x="210" y="190" class="t s-muted" font-size="13">delete:</text>
+  <text x="210" y="207" class="t s-muted" font-size="13">(I−Π)|+⟩</text>
+  <text x="210" y="224" class="t s-muted" font-size="13">= 0.7071|1⟩</text>
+  <line x1="330" y1="10" x2="330" y2="290" class="l-faint" stroke-width="1"/>
+  <text x="346" y="24" class="ts s-ink" font-size="15" font-weight="600">2 · apply Π again</text>
+  <line x1="350" y1="230" x2="630" y2="230" class="l-keep" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <line x1="440" y1="230" x2="531.9" y2="230" class="l-other" stroke-width="5"/>
+  <circle cx="531.9" cy="230" r="4" class="s-other"/>
+  <text x="440" y="210" class="t s-other" font-size="13">Π(Π|+⟩) = 0.7071|0⟩</text>
+  <text x="350" y="120" class="ts s-ink" font-size="14">Already in the subspace:</text>
+  <text x="350" y="140" class="ts s-ink" font-size="14">the perpendicular part is 0,</text>
+  <text x="350" y="160" class="ts s-ink" font-size="14">so nothing is deleted.</text>
+  <text x="440" y="268" class="t s-muted" font-size="13">Π² = Π</text>
+</svg>
+<figcaption>Blue: the input \(|+\rangle\). Amber: the kept part (the shadow on the dashed line \(\mathrm{span}\{|0\rangle\}\)). Grey dashed: the deleted part, perpendicular to the line (right-angle mark). Right: a second application finds nothing to delete.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>A square matrix \(\Pi\) is a <strong>projection</strong> if and only if both hold:</p>
+<div class="math-scroll">\[ \text{(H)}\ \ \Pi^\dagger = \Pi \quad(\text{Hermitian}), \qquad \text{(I)}\ \ \Pi^2 = \Pi \quad(\text{idempotent}). \]</div>
+<p>For any vector \(|v\rangle\), split it as \(|v\rangle = \Pi|v\rangle + (I - \Pi)|v\rangle\) (true for any matrix, since the two pieces add back to \(|v\rangle\)). Call \(\Pi|v\rangle\) the <em>kept</em> part and \((I-\Pi)|v\rangle\) the <em>deleted</em> part. Here \(I\) is the identity matrix of the same size.</p>
+
+<p class="part">Derivation</p>
+<h3>Why (I) means “twice changes nothing”</h3>
+<p>\(\Pi\big(\Pi|v\rangle\big) = \Pi^2|v\rangle = \Pi|v\rangle\). The kept part is kept unchanged. Also \(\Pi\,(I-\Pi)|v\rangle = (\Pi - \Pi^2)|v\rangle = 0\): applying \(\Pi\) to the deleted part gives nothing.</p>
+<h3>Why (H) and (I) together make the deletion perpendicular</h3>
+<ol>
+  <li>Inner product of kept with deleted: the bra of \(\Pi|v\rangle\) is \(\langle v|\Pi^\dagger\), so \(\langle\text{kept}|\text{deleted}\rangle = \langle v|\Pi^\dagger(I-\Pi)|v\rangle\).</li>
+  <li>Use (H), \(\Pi^\dagger = \Pi\): this is \(\langle v|\Pi(I - \Pi)|v\rangle = \langle v|(\Pi - \Pi^2)|v\rangle\).</li>
+  <li>Use (I), \(\Pi^2 = \Pi\): the middle is \(\Pi - \Pi = 0\), so the inner product is 0.</li>
+</ol>
+<p>The deleted part is perpendicular to the kept part, for every \(|v\rangle\): the right angle in the figure is forced by the two conditions, one used in each of steps 2 and 3.</p>
+
+<p class="part">Verification</p>
+<p>On the figure's numbers, with \(\Pi = |0\rangle\langle0| = \begin{pmatrix}1&0\\0&0\end{pmatrix}\):</p>
+<ul>
+  <li>(H): the transpose of a real diagonal matrix is itself. (I): \(\begin{pmatrix}1&0\\0&0\end{pmatrix}^2 = \begin{pmatrix}1&0\\0&0\end{pmatrix}\).</li>
+  <li>Kept: \(\Pi|+\rangle = (0.7071,\ 0)\). Deleted: \((I-\Pi)|+\rangle = (0,\ 0.7071)\). They add back to \(|+\rangle = (0.7071, 0.7071)\).</li>
+  <li>Perpendicular: \(0.7071\cdot0 + 0\cdot0.7071 = 0\). Twice: \(\Pi(0.7071, 0) = (0.7071, 0)\).</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>Both conditions are needed. The matrix \(\begin{pmatrix}1&1\\0&0\end{pmatrix}\) satisfies (I) (square it and see) but not (H): it still lands every vector on the horizontal line and leaves it there, but it gets there by sliding along a slanted direction, so the deleted part is <em>not</em> perpendicular, and the result is not the shadow. Physically, Sitting 4 will use \(\Pi|\psi\rangle\) as “the part of the state inside an outcome's subspace”; only a true projection gives the honest shadow, so lengths of kept parts behave like Pythagoras.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: \(\Pi^\dagger=\Pi\) and \(\Pi^2=\Pi\) say exactly “keep the part in the subspace, delete the perpendicular part, and a repeat does nothing more”.</p>
+
+<div class="checkpoint" data-answer="0.5" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>Now swap the roles: \(\Pi = |+\rangle\langle+|\) (the subspace is the 45° line) and the input is \(|0\rangle\). Predict \(\Pi|0\rangle = (a, b)\) using shadow × direction from Step 1. Type \(a\); on paper also find \(b\) and the deleted part \((I-\Pi)|0\rangle\).</p>
+  <div class="cp-controls">
+    <label>a = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 0.7"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(\Pi|0\rangle = (\tfrac12, \tfrac12) = (|0\rangle+|1\rangle)/2\), so \(a = 0.5\). Deleted: \((I-\Pi)|0\rangle = (\tfrac12, -\tfrac12) = (|0\rangle - |1\rangle)/2\).</strong></p>
+    <figure>
+<svg viewBox="0 0 640 320" role="img" aria-label="Ket 0 on the horizontal axis; the dashed 45 degree line is span of ket plus; the amber kept part ends at (1/2, 1/2) on that line; the dashed deleted part (1/2, minus 1/2) runs from there to the tip of ket 0, with a right-angle mark; applying Pi again leaves the amber vector unchanged">
+  <!-- axes -->
+  <line x1="40" y1="230" x2="400" y2="230" class="l-faint" stroke-width="1"/>
+  <line x1="200" y1="30" x2="200" y2="300" class="l-faint" stroke-width="1"/>
+  <text x="404" y="234" class="t s-muted" font-size="13">|0⟩</text>
+  <text x="206" y="40" class="t s-muted" font-size="13">|1⟩</text>
+  <circle cx="200" cy="230" r="150" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <!-- span{|+>} -->
+  <line x1="94" y1="336" x2="356" y2="74" class="l-keep" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="300" y="70" class="t s-keep" font-size="13">span{|+⟩}</text>
+  <!-- |0> -->
+  <line x1="200" y1="230" x2="350" y2="230" class="l-gate" stroke-width="3"/>
+  <circle cx="350" cy="230" r="4" class="s-gate"/>
+  <text x="352" y="252" class="t s-gate" font-size="15">|0⟩</text>
+  <!-- kept -->
+  <line x1="200" y1="230" x2="275" y2="155" class="l-other" stroke-width="5"/>
+  <circle cx="275" cy="155" r="4" class="s-other"/>
+  <text x="268" y="140" class="t s-other" font-size="13" text-anchor="end">keep: (1/2, 1/2)</text>
+  <!-- deleted -->
+  <line x1="275" y1="155" x2="350" y2="230" class="l-muted" stroke-width="2" stroke-dasharray="5 4"/>
+  <path d="M267.9,162.1 L275,169.2 L282.1,162.1" class="l-ink" stroke-width="1.2"/>
+  <text x="322" y="178" class="t s-muted" font-size="13">delete:</text>
+  <text x="322" y="195" class="t s-muted" font-size="13">(1/2, −1/2)</text>
+  <!-- side notes -->
+  <text x="470" y="110" class="ts s-ink" font-size="14" font-weight="600">numbers</text>
+  <text x="470" y="134" class="t s-ink" font-size="13">⟨+|0⟩ = 1/√2</text>
+  <text x="470" y="154" class="t s-other" font-size="13">kept = (1/√2)|+⟩</text>
+  <text x="470" y="174" class="t s-other" font-size="13">     = (1/2, 1/2)</text>
+  <text x="470" y="198" class="t s-muted" font-size="13">kept·deleted</text>
+  <text x="470" y="216" class="t s-muted" font-size="13">= 1/4 − 1/4 = 0</text>
+  <text x="470" y="240" class="t s-ink" font-size="13">Π(1/2, 1/2)</text>
+  <text x="470" y="258" class="t s-ink" font-size="13">= (1/2, 1/2)</text>
+</svg>
+<figcaption>Blue: the input \(|0\rangle\). Teal dashed: the subspace \(\mathrm{span}\{|+\rangle\}\). Amber: the kept part. Grey dashed: the deleted part, at a right angle to the subspace line.</figcaption>
+</figure>
+    <ol>
+      <li>Shadow length: \(\langle+|0\rangle = \tfrac{1}{\sqrt2}\cdot1 + \tfrac{1}{\sqrt2}\cdot0 = \tfrac{1}{\sqrt2}\).</li>
+      <li>Shadow × direction: \(\Pi|0\rangle = \tfrac{1}{\sqrt2}|+\rangle = \tfrac{1}{\sqrt2}\big(\tfrac{1}{\sqrt2}, \tfrac{1}{\sqrt2}\big) = (\tfrac12, \tfrac12)\). Same as the first column of \(\tfrac12\begin{pmatrix}1&1\\1&1\end{pmatrix}\).</li>
+      <li>Deleted: \(|0\rangle - \Pi|0\rangle = (1,0) - (\tfrac12,\tfrac12) = (\tfrac12, -\tfrac12)\). This is the Gram–Schmidt leftover from Sitting 3a (extend \(\{|+\rangle\}\) with \(|0\rangle\)); normalised, it is \(|-\rangle\).</li>
+      <li>Perpendicular: \(\tfrac12\cdot\tfrac12 + \tfrac12\cdot(-\tfrac12) = 0\). Twice: \(\Pi(\tfrac12,\tfrac12) = \langle+|(\tfrac12,\tfrac12)\rangle|+\rangle = \tfrac{1}{\sqrt2}|+\rangle = (\tfrac12,\tfrac12)\), no change.</li>
+    </ol>
+    <p>Colab (Concept 2) prints <code>keep Π|0&gt; = [0.5 0.5]</code>, <code>delete (I−Π)|0&gt; = [ 0.5 -0.5]</code>, <code>kept ⟂ deleted ? True</code>, <code>Π(Π|0&gt;) = Π|0&gt; ? True</code>, <code>|+&gt;&lt;+| (Hermitian, idempotent): (True, True)</code>.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 2</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Concept 2: keep, delete, and applying twice changes nothing&quot;</span><span class="p">)</span>
+<span class="n">P</span> <span class="o">=</span> <span class="n">proj</span><span class="p">(</span><span class="n">ketp</span><span class="p">)</span>
+<span class="n">kept</span> <span class="o">=</span> <span class="n">P</span> <span class="o">@</span> <span class="n">ket0</span>
+<span class="n">deleted</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span> <span class="o">-</span> <span class="n">P</span><span class="p">)</span> <span class="o">@</span> <span class="n">ket0</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;keep   Π|0&gt;      =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">kept</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;   (= (|0&gt;+|1&gt;)/2)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;delete (I−Π)|0&gt;  =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">deleted</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (= (|0&gt;−|1&gt;)/2)&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;kept ⟂ deleted ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">kept</span><span class="p">,</span> <span class="n">deleted</span><span class="p">),</span> <span class="mi">0</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Π(Π|0&gt;) = Π|0&gt; ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">P</span> <span class="o">@</span> <span class="n">kept</span><span class="p">,</span> <span class="n">kept</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;|+&gt;&lt;+| (Hermitian, idempotent):&quot;</span><span class="p">,</span> <span class="n">is_projection</span><span class="p">(</span><span class="n">P</span><span class="p">))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Concept 2: keep, delete, and applying twice changes nothing
+============================================================
+keep   Π|0&gt;      = [0.5 0.5]    (= (|0&gt;+|1&gt;)/2)
+delete (I−Π)|0&gt;  = [ 0.5 -0.5]   (= (|0&gt;−|1&gt;)/2)
+kept ⟂ deleted ? True
+Π(Π|0&gt;) = Π|0&gt; ? True
+|+&gt;&lt;+| (Hermitian, idempotent): (True, True)
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-3" aria-labelledby="h-step-3">
+<div class="progress"><span class="plabel">Step 3 of 4</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-3" tabindex="-1">Step 3: Why \(|\psi\rangle\langle\psi|\) works, and where unit length matters</h2>
+<p class="colab">Colab: banner <code>Concept 3: unit length is needed for idempotence</code>.</p>
+
+<p class="part">Intuition</p>
+<p>We have used \(|0\rangle\langle0|\) and \(|+\rangle\langle+|\) as projections and checked them by hand. Now prove it for any \(|\psi\rangle\), and watch which ingredient each condition needs. Hermitian comes free, from the shape “ket then its own bra”. Idempotent needs the length: the second application produces a factor \(\langle\psi|\psi\rangle\), and only a unit vector makes that factor 1.</p>
+
+<p class="part">The concrete case</p>
+<p>Build-up, one row per move. The amber box is the piece that decides everything.</p>
+<figure>
+<svg viewBox="0 0 600 300" role="img" aria-label="Three rows. Row 1: dagger of ket psi bra psi equals ket psi bra psi, no length used. Row 2: the square is ket psi, then the amber box bra psi ket psi, then bra psi. Row 3: the amber box is a number, the squared length, so the square equals that number times ket psi bra psi; it equals ket psi bra psi only if the number is 1">
+  <text x="12" y="26" class="ts s-muted" font-size="13" font-weight="600">1 · Hermitian (reverse and dagger each factor)</text>
+  <text x="24" y="58" class="t s-ink" font-size="17">(|ψ⟩⟨ψ|)† = (⟨ψ|)† (|ψ⟩)† = |ψ⟩⟨ψ|</text>
+  <text x="24" y="80" class="ts s-keep" font-size="13">no length used: true for any vector</text>
+  <line x1="12" y1="96" x2="588" y2="96" class="l-faint" stroke-width="1"/>
+  <text x="12" y="120" class="ts s-muted" font-size="13" font-weight="600">2 · square it and regroup</text>
+  <text x="24" y="156" class="t s-ink" font-size="17">(|ψ⟩⟨ψ|)(|ψ⟩⟨ψ|) = |ψ⟩</text>
+  <rect x="268" y="134" width="74" height="32" rx="4" class="f-other-soft"/>
+  <rect x="268" y="134" width="74" height="32" rx="4" class="l-other" stroke-width="1.5"/>
+  <text x="305" y="156" class="t s-ink" font-size="17" text-anchor="middle">⟨ψ|ψ⟩</text>
+  <text x="348" y="156" class="t s-ink" font-size="17">⟨ψ|</text>
+  <line x1="12" y1="184" x2="588" y2="184" class="l-faint" stroke-width="1"/>
+  <text x="12" y="208" class="ts s-muted" font-size="13" font-weight="600">3 · the box is a number: the squared length</text>
+  <text x="24" y="244" class="t s-ink" font-size="17">(|ψ⟩⟨ψ|)² = </text>
+  <rect x="146" y="222" width="74" height="32" rx="4" class="f-other-soft"/>
+  <rect x="146" y="222" width="74" height="32" rx="4" class="l-other" stroke-width="1.5"/>
+  <text x="183" y="244" class="t s-ink" font-size="17" text-anchor="middle">‖ψ‖²</text>
+  <text x="228" y="244" class="t s-ink" font-size="17">|ψ⟩⟨ψ|</text>
+  <text x="24" y="280" class="ts s-other" font-size="14">equals |ψ⟩⟨ψ| exactly when the amber number is 1</text>
+</svg>
+<figcaption>Row 1 needs only the reversal rule for daggers. Rows 2 and 3 regroup the four factors (as in Step 1) and expose the inner product \(\langle\psi|\psi\rangle\) in the middle (amber).</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>For a unit vector \(|\psi\rangle\) (\(\langle\psi|\psi\rangle = 1\)), \(|\psi\rangle\langle\psi|\) is called a <strong>rank-1 projection</strong>: it projects onto the one-dimensional subspace \(\mathrm{span}\{|\psi\rangle\}\), the line through \(|\psi\rangle\). “Rank 1” means its output always lies on that single line. For a general, not necessarily unit, column \(v\), write \(vv^\dagger\) for the same column-times-row product.</p>
+
+<p class="part">Derivation</p>
+<h3>Hermitian, for any vector</h3>
+<ol>
+  <li>Dagger reverses a product: \((AB)^\dagger = B^\dagger A^\dagger\), with \(A = |\psi\rangle\), \(B = \langle\psi|\).</li>
+  <li>\((\langle\psi|)^\dagger = |\psi\rangle\) and \((|\psi\rangle)^\dagger = \langle\psi|\) (dagger twice is no change).</li>
+  <li>So \((|\psi\rangle\langle\psi|)^\dagger = |\psi\rangle\langle\psi|\). The length of \(\psi\) never appeared. In entries: \(\overline{(\psi_k\overline{\psi_j})} = \psi_j\overline{\psi_k}\), which is the conjugate-swap pattern seen in Step 1.</li>
+</ol>
+<h3>Idempotent, only for unit vectors</h3>
+<ol>
+  <li>\((|\psi\rangle\langle\psi|)^2 = |\psi\rangle\langle\psi|\,|\psi\rangle\langle\psi|\).</li>
+  <li>Regroup the middle two: \(|\psi\rangle\big(\langle\psi|\psi\rangle\big)\langle\psi|\). The bracket is a number, so move it to the front: \(\langle\psi|\psi\rangle\,|\psi\rangle\langle\psi|\).</li>
+  <li>If \(\langle\psi|\psi\rangle = 1\), this is \(|\psi\rangle\langle\psi|\). Idempotent. In general \((vv^\dagger)^2 = \langle v|v\rangle\, vv^\dagger\).</li>
+</ol>
+
+<p class="part">Verification</p>
+<p>A counterexample shows the length really matters. Take the <em>unnormalised</em> \(w = |0\rangle + |1\rangle = (1, 1)\), length \(\sqrt2\), so \(\langle w|w\rangle = 2\):</p>
+<div class="math-scroll">\[ ww^\dagger = \begin{pmatrix}1&1\\1&1\end{pmatrix}\ (\text{Hermitian}), \qquad (ww^\dagger)^2 = \begin{pmatrix}2&2\\2&2\end{pmatrix} = 2\,ww^\dagger \neq ww^\dagger . \]</div>
+<p>The factor is exactly \(\langle w|w\rangle = 2\), as row 3 predicts. Dividing by it repairs everything: \(ww^\dagger/\langle w|w\rangle = \tfrac12\begin{pmatrix}1&1\\1&1\end{pmatrix} = |+\rangle\langle+|\), the projection from Step 1.</p>
+
+<p class="part">What it means</p>
+<p>A non-unit \(vv^\dagger\) still points the output along the right line, but it also <em>stretches</em> by \(\langle v|v\rangle\) each time, so a second application changes the vector again; it is not a shadow. Quantum states are unit vectors, so \(|\psi\rangle\langle\psi|\) built from any state is automatically a projection. That is why the rooms of the next sitting can be written straight from states.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: \(|\psi\rangle\langle\psi|\) is Hermitian for any \(\psi\), but \((|\psi\rangle\langle\psi|)^2 = \langle\psi|\psi\rangle\,|\psi\rangle\langle\psi|\), so it is a projection only when \(\psi\) has unit length.</p>
+
+<div class="checkpoint" data-answer="16" data-tol="0.01">
+  <h3>Checkpoint</h3>
+  <p>Let \(v = 2|0\rangle = (2, 0)\). First \(vv^\dagger\), then \((vv^\dagger)^2\). Predict the <strong>top-left entry of \((vv^\dagger)^2\)</strong>, and say on paper whether \(vv^\dagger\) is Hermitian and whether it is idempotent.</p>
+  <div class="cp-controls">
+    <label>top-left of (vv†)² = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="a number"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(vv^\dagger = 4|0\rangle\langle0|\) and \((vv^\dagger)^2 = 16|0\rangle\langle0|\): top-left 16. Hermitian, yes; idempotent, no (\(16 \neq 4\)).</strong></p>
+    <figure>
+<svg viewBox="0 0 600 150" role="img" aria-label="v v dagger equals 4 times ket 0 bra 0; its square is 16 times ket 0 bra 0, which is the squared length 4 times v v dagger, not v v dagger">
+  <text x="16" y="34" class="t s-ink" font-size="16">vv† = (2,0)ᵀ(2,0) = [[4,0],[0,0]] = 4|0⟩⟨0|</text>
+  <text x="16" y="72" class="t s-ink" font-size="16">(vv†)² = [[16,0],[0,0]] = </text>
+  <rect x="268" y="52" width="40" height="28" rx="4" class="f-other-soft"/>
+  <rect x="268" y="52" width="40" height="28" rx="4" class="l-other" stroke-width="1.5"/>
+  <text x="288" y="72" class="t s-ink" font-size="16" text-anchor="middle">4</text>
+  <text x="316" y="72" class="t s-ink" font-size="16">· vv†</text>
+  <text x="16" y="108" class="ts s-other" font-size="14">amber: ⟨v|v⟩ = 2² + 0² = 4, not 1</text>
+  <text x="16" y="132" class="ts s-keep" font-size="14">fix: vv†/⟨v|v⟩ = |0⟩⟨0|, a projection</text>
+</svg>
+<figcaption>The same build-up as row 3, with numbers: the amber factor is the squared length of \(v\).</figcaption>
+</figure>
+    <ol>
+      <li>\(vv^\dagger\): column \((2,0)\) times row \((2,0)\): only the top-left cell is non-zero, \(2\cdot2 = 4\). So \(vv^\dagger = 4|0\rangle\langle0|\). Real and symmetric, hence Hermitian.</li>
+      <li>\((vv^\dagger)^2 = 16\,(|0\rangle\langle0|)^2 = 16|0\rangle\langle0|\), top-left 16. Equivalently \(\langle v|v\rangle\,vv^\dagger = 4\cdot4|0\rangle\langle0|\).</li>
+      <li>\(16|0\rangle\langle0| \neq 4|0\rangle\langle0|\), so not idempotent.</li>
+    </ol>
+    <p>Colab (Concept 3) prints <code>v = 2|0&gt;:  vv† (Hermitian, idempotent): (True, False)</code>.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 3</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Concept 3: unit length is needed for idempotence&quot;</span><span class="p">)</span>
+<span class="n">v</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">ket0</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;v = 2|0&gt;:  vv† (Hermitian, idempotent):&quot;</span><span class="p">,</span> <span class="n">is_projection</span><span class="p">(</span><span class="n">proj</span><span class="p">(</span><span class="n">v</span><span class="p">)))</span>   <span class="c1"># (True, False)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Concept 3: unit length is needed for idempotence
+============================================================
+v = 2|0&gt;:  vv† (Hermitian, idempotent): (True, False)
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-4" aria-labelledby="h-step-4">
+<div class="progress"><span class="plabel">Step 4 of 4</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-4" tabindex="-1">Step 4: Sums over orthonormal sets, completeness, and the Bell subspaces</h2>
+<p class="colab">Colab: banner <code>Concept 4: sums over orthonormal sets</code>.</p>
+
+<p class="part">Intuition</p>
+<p>A rank-1 projection keeps a line. To keep a bigger subspace, a plane say, add the projections onto perpendicular lines that span it: each one keeps its own shadow, and because the lines are perpendicular, no shadow is counted twice. If the lines are not perpendicular, their shadows overlap and the sum over-counts.</p>
+
+<p class="part">The concrete case</p>
+<p>Squaring a sum \(\Pi = \sum_k |\psi_k\rangle\langle\psi_k|\) produces one term for every pair \((j, k)\), and each term carries the number \(\langle\psi_j|\psi_k\rangle\). The grid of those numbers decides the result.</p>
+<figure>
+<svg viewBox="0 0 640 270" role="img" aria-label="Left: for the orthonormal set ket 0, ket 1 the grid of inner products is 1 on the diagonal and 0 off it, so cross terms vanish and Pi squared equals Pi. Right: for the set ket 0, ket 0 every entry is 1, cross terms survive and the square is 4 ket 0 bra 0, not 2 ket 0 bra 0">
+  <text x="16" y="24" class="ts s-ink" font-size="15" font-weight="600">{|0⟩, |1⟩}: orthonormal</text>
+  <text x="40" y="52" class="ts s-muted" font-size="12">⟨ψⱼ|ψₖ⟩</text>
+  <text x="120" y="66" class="t s-muted" font-size="13" text-anchor="middle">k=0</text><text x="190" y="66" class="t s-muted" font-size="13" text-anchor="middle">k=1</text>
+  <text x="58" y="104" class="t s-muted" font-size="13" text-anchor="middle">j=0</text><text x="58" y="164" class="t s-muted" font-size="13" text-anchor="middle">j=1</text>
+  <rect x="85" y="75" width="70" height="55" class="f-keep-soft"/><rect x="155" y="135" width="70" height="55" class="f-keep-soft"/>
+  <rect x="85" y="75" width="70" height="55" class="l-muted"/><rect x="155" y="75" width="70" height="55" class="l-muted"/>
+  <rect x="85" y="135" width="70" height="55" class="l-muted"/><rect x="155" y="135" width="70" height="55" class="l-muted"/>
+  <text x="120" y="108" class="t s-keep" font-size="17" text-anchor="middle" font-weight="600">1</text>
+  <text x="190" y="168" class="t s-keep" font-size="17" text-anchor="middle" font-weight="600">1</text>
+  <text x="190" y="108" class="t s-muted" font-size="17" text-anchor="middle">0</text>
+  <text x="120" y="168" class="t s-muted" font-size="17" text-anchor="middle">0</text>
+  <line x1="170" y1="90" x2="210" y2="118" class="l-muted" stroke-width="1.2"/>
+  <line x1="100" y1="150" x2="140" y2="178" class="l-muted" stroke-width="1.2"/>
+  <text x="16" y="218" class="ts s-keep" font-size="13">diagonal survives (unit length)</text>
+  <text x="16" y="236" class="ts s-muted" font-size="13">cross terms vanish (orthogonal)</text>
+  <text x="16" y="258" class="t s-ink" font-size="13">Π² = |0⟩⟨0| + |1⟩⟨1| = Π</text>
+  <line x1="320" y1="10" x2="320" y2="262" class="l-faint" stroke-width="1"/>
+  <text x="336" y="24" class="ts s-ink" font-size="15" font-weight="600">{|0⟩, |0⟩}: not orthogonal</text>
+  <text x="440" y="66" class="t s-muted" font-size="13" text-anchor="middle">k=0</text><text x="510" y="66" class="t s-muted" font-size="13" text-anchor="middle">k=1</text>
+  <text x="378" y="104" class="t s-muted" font-size="13" text-anchor="middle">j=0</text><text x="378" y="164" class="t s-muted" font-size="13" text-anchor="middle">j=1</text>
+  <rect x="405" y="75" width="70" height="55" class="f-keep-soft"/><rect x="475" y="135" width="70" height="55" class="f-keep-soft"/>
+  <rect x="475" y="75" width="70" height="55" class="f-other-soft"/><rect x="405" y="135" width="70" height="55" class="f-other-soft"/>
+  <rect x="405" y="75" width="70" height="55" class="l-muted"/><rect x="475" y="75" width="70" height="55" class="l-muted"/>
+  <rect x="405" y="135" width="70" height="55" class="l-muted"/><rect x="475" y="135" width="70" height="55" class="l-muted"/>
+  <text x="440" y="108" class="t s-keep" font-size="17" text-anchor="middle" font-weight="600">1</text>
+  <text x="510" y="168" class="t s-keep" font-size="17" text-anchor="middle" font-weight="600">1</text>
+  <text x="510" y="108" class="t s-other" font-size="17" text-anchor="middle" font-weight="600">1</text>
+  <text x="440" y="168" class="t s-other" font-size="17" text-anchor="middle" font-weight="600">1</text>
+  <text x="336" y="218" class="ts s-other" font-size="13">cross terms survive (amber)</text>
+  <text x="336" y="236" class="t s-ink" font-size="13">Π = 2|0⟩⟨0|, Π² = 4|0⟩⟨0|</text>
+  <text x="336" y="258" class="t s-other" font-size="13">4 terms of |0⟩⟨0|, not 2: Π² ≠ Π</text>
+</svg>
+<figcaption>Each grid cell is the number \(\langle\psi_j|\psi_k\rangle\) that multiplies the term \(|\psi_j\rangle\langle\psi_k|\) in \(\Pi^2\). Teal: diagonal terms, which reproduce \(\Pi\). Amber: surviving cross terms, which spoil \(\Pi^2 = \Pi\).</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>For an orthonormal set \(\{|\psi_1\rangle, \dots, |\psi_m\rangle\}\) (so \(\langle\psi_j|\psi_k\rangle = \delta_{jk}\)), define</p>
+<div class="math-scroll">\[ \Pi = \sum_{k=1}^{m} |\psi_k\rangle\langle\psi_k| . \]</div>
+<p>\(m\) is the number of vectors (the dimension of the subspace kept). The notes state the converse too: <em>every</em> projection has this form for some orthonormal set, including \(m = 0\) (the empty sum, which is the zero matrix: it keeps nothing).</p>
+
+<p class="part">Derivation</p>
+<h3>\(\Pi\) is a projection</h3>
+<ol>
+  <li>Hermitian: each term is Hermitian (Step 3), and a sum of Hermitian matrices is Hermitian (dagger of a sum is the sum of daggers).</li>
+  <li>Square it, using a different index in each copy: \(\Pi^2 = \Big(\sum_j|\psi_j\rangle\langle\psi_j|\Big)\Big(\sum_k|\psi_k\rangle\langle\psi_k|\Big) = \sum_{j,k}|\psi_j\rangle\langle\psi_j|\psi_k\rangle\langle\psi_k|\).</li>
+  <li>Orthonormality: \(\langle\psi_j|\psi_k\rangle = \delta_{jk}\). Cross terms (\(j\ne k\)) vanish by orthogonality; diagonal terms (\(j = k\)) carry \(1\) by unit length.</li>
+  <li>What is left: \(\sum_{j,k}\delta_{jk}|\psi_j\rangle\langle\psi_k| = \sum_k |\psi_k\rangle\langle\psi_k| = \Pi\). Idempotent.</li>
+</ol>
+<p>As in Step 3, it is the second condition, idempotence, that uses the orthonormality.</p>
+<h3>Completeness: a full basis gives \(I\)</h3>
+<p>If the set is a whole orthonormal basis (\(m = n\), the dimension), the kept subspace is everything, so nothing is deleted: \(\Pi = I\). Check on \(\{|0\rangle,|1\rangle\}\): \(|0\rangle\langle0| + |1\rangle\langle1| = \begin{pmatrix}1&0\\0&0\end{pmatrix} + \begin{pmatrix}0&0\\0&1\end{pmatrix} = I\).</p>
+
+<h3>Preview: the two Bell-subspace projections</h3>
+<p>Two qubits, basis order \(|00\rangle, |01\rangle, |10\rangle, |11\rangle\). The Bell states \(|\Phi^\pm\rangle = (|00\rangle \pm |11\rangle)/\sqrt2\) and \(|\Psi^\pm\rangle = (|01\rangle \pm |10\rangle)/\sqrt2\) form an orthonormal basis. Split it into a set of three and a set of one:</p>
+<figure>
+<svg viewBox="0 0 600 170" role="img" aria-label="Four Bell states: Phi plus, Phi minus and Psi plus in a teal box labelled Pi 0, rank 3; Psi minus alone in an amber box labelled Pi 1, rank 1; together they sum to the identity">
+  <rect x="16" y="30" width="390" height="70" rx="8" class="f-keep-soft"/>
+  <rect x="16" y="30" width="390" height="70" rx="8" class="l-keep" stroke-width="1.5"/>
+  <text x="80" y="72" class="t s-ink" font-size="17" text-anchor="middle">|Φ⁺⟩</text>
+  <text x="210" y="72" class="t s-ink" font-size="17" text-anchor="middle">|Φ⁻⟩</text>
+  <text x="340" y="72" class="t s-ink" font-size="17" text-anchor="middle">|Ψ⁺⟩</text>
+  <text x="16" y="20" class="ts s-keep" font-size="14" font-weight="600">Π₀: three-dimensional subspace</text>
+  <rect x="430" y="30" width="150" height="70" rx="8" class="f-other-soft"/>
+  <rect x="430" y="30" width="150" height="70" rx="8" class="l-other" stroke-width="1.5"/>
+  <text x="505" y="72" class="t s-ink" font-size="17" text-anchor="middle">|Ψ⁻⟩</text>
+  <text x="430" y="20" class="ts s-other" font-size="14" font-weight="600">Π₁: one line</text>
+  <text x="16" y="132" class="t s-ink" font-size="15">Π₀ + Π₁ = sum over all four = I</text>
+  <text x="16" y="156" class="t s-muted" font-size="14">so Π₀ = I − Π₁</text>
+</svg>
+<figcaption>Teal: the three Bell states summed into \(\Pi_0\). Amber: the singlet \(|\Psi^-\rangle\), alone in \(\Pi_1\). The four together are a full orthonormal basis, so the two projections add to \(I\).</figcaption>
+</figure>
+<div class="math-scroll">\[ \Pi_1 = |\Psi^-\rangle\langle\Psi^-| = \tfrac12\begin{pmatrix}0&0&0&0\\0&1&-1&0\\0&-1&1&0\\0&0&0&0\end{pmatrix} , \]</div>
+<div class="math-scroll">\[ \Pi_0 = |\Phi^+\rangle\langle\Phi^+| + |\Phi^-\rangle\langle\Phi^-| + |\Psi^+\rangle\langle\Psi^+| = I - \Pi_1 = \begin{pmatrix}1&0&0&0\\0&\tfrac12&\tfrac12&0\\0&\tfrac12&\tfrac12&0\\0&0&0&1\end{pmatrix}. \]</div>
+<p>\(\Pi_1\): entries \(\psi_j\overline{\psi_k}\) with \(\Psi^- = (0, \tfrac{1}{\sqrt2}, -\tfrac{1}{\sqrt2}, 0)\); the off-diagonal \(-\tfrac12\) comes from \(\tfrac{1}{\sqrt2}\cdot(-\tfrac{1}{\sqrt2})\).</p>
+
+<p class="part">Verification</p>
+<ul>
+  <li>Colab (Concept 4): <code>|0&gt;&lt;0| + |1&gt;&lt;1| = I ? True</code>; <code>Π1 = |Ψ-&gt;&lt;Ψ-|: (True, True)</code>; <code>Π0 (three Bell states): (True, True)</code>; <code>Π0 + Π1 = I ? True</code>. (The code takes the Bell states from the columns of the Bell circuit's matrix; its last column is \(-|\Psi^-\rangle\), and the sign cancels in \(|\psi\rangle\langle\psi|\).)</li>
+  <li>The figure's contrast, by hand: \((2|0\rangle\langle0|)^2 = 4|0\rangle\langle0| \neq 2|0\rangle\langle0|\). Hermitian, not idempotent.</li>
+  <li>\(\Pi_0\Pi_1 = (I - \Pi_1)\Pi_1 = \Pi_1 - \Pi_1^2 = 0\): the two subspaces are perpendicular, as Step 2 promised for kept and deleted parts.</li>
+</ul>
+
+<p class="part">What it means</p>
+<p>\(\{\Pi_0, \Pi_1\}\) cuts two-qubit space into two perpendicular rooms that together fill it: the three-dimensional “symmetric” room and the one-dimensional singlet room. A set of projections adding to \(I\) is exactly what Sitting 4 calls a projective measurement: it asks a state “which room are you in?”.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: summing \(|\psi_k\rangle\langle\psi_k|\) over an orthonormal set gives a projection (cross terms vanish, diagonal terms survive), and over a full basis the sum is \(I\).</p>
+
+<div class="checkpoint" data-answer="0" data-tol="0.005" data-alt="i|identity|thei">
+  <h3>Checkpoint</h3>
+  <p>\(|+\rangle\langle+| + |-\rangle\langle-| = \;?\) Decide from the structure first (no matrices needed), then type its <strong>top-right entry</strong> (or type <code>I</code> if you recognise the matrix).</p>
+  <div class="cp-controls">
+    <label>top-right entry = <input class="cp-input" type="text" autocomplete="off" spellcheck="false" placeholder="number or I"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(|+\rangle\langle+| + |-\rangle\langle-| = I\); its top-right entry is 0.</strong></p>
+    <figure>
+<svg viewBox="0 0 360 200" role="img" aria-label="Grid of inner products for the set ket plus, ket minus: 1 on the diagonal, 0 off it; the full basis gives the identity">
+  <text x="16" y="22" class="ts s-ink" font-size="15" font-weight="600">{|+⟩, |−⟩}: full orthonormal basis</text>
+  <text x="140" y="52" class="t s-muted" font-size="13" text-anchor="middle">|+⟩</text><text x="210" y="52" class="t s-muted" font-size="13" text-anchor="middle">|−⟩</text>
+  <text x="80" y="90" class="t s-muted" font-size="13" text-anchor="middle">⟨+|</text><text x="80" y="146" class="t s-muted" font-size="13" text-anchor="middle">⟨−|</text>
+  <rect x="105" y="62" width="70" height="52" class="f-keep-soft"/><rect x="175" y="114" width="70" height="52" class="f-keep-soft"/>
+  <rect x="105" y="62" width="70" height="52" class="l-muted"/><rect x="175" y="62" width="70" height="52" class="l-muted"/>
+  <rect x="105" y="114" width="70" height="52" class="l-muted"/><rect x="175" y="114" width="70" height="52" class="l-muted"/>
+  <text x="140" y="94" class="t s-keep" font-size="17" text-anchor="middle" font-weight="600">1</text>
+  <text x="210" y="146" class="t s-keep" font-size="17" text-anchor="middle" font-weight="600">1</text>
+  <text x="210" y="94" class="t s-muted" font-size="17" text-anchor="middle">0</text>
+  <text x="140" y="146" class="t s-muted" font-size="17" text-anchor="middle">0</text>
+  <text x="16" y="190" class="t s-ink" font-size="14">2 vectors in 2 dimensions → Π = I</text>
+</svg>
+<figcaption>Same test as the left grid of the step, now for \(\{|+\rangle, |-\rangle\}\): orthonormal, and two vectors fill two-dimensional space.</figcaption>
+</figure>
+    <ol>
+      <li>Structure: \(\langle+|-\rangle = \tfrac12 - \tfrac12 = 0\) and both have unit length, so \(\{|+\rangle,|-\rangle\}\) is an orthonormal basis of the qubit space. By completeness the sum is \(I\).</li>
+      <li>Matrix check: \(|+\rangle\langle+| = \tfrac12\begin{pmatrix}1&1\\1&1\end{pmatrix}\) (Step 1) contributes \(\tfrac12\) to the top-right, so \(|-\rangle\langle-|\) must contribute \(-\tfrac12\) to cancel it. Writing out \(|-\rangle\langle-|\) in full is check question (b) below.</li>
+      <li>Meaning: any vector equals its \(|+\rangle\)-shadow plus its \(|-\rangle\)-shadow, \(|v\rangle = \langle+|v\rangle|+\rangle + \langle-|v\rangle|-\rangle\). That is the same statement as \(|+\rangle\langle+| + |-\rangle\langle-| = I\).</li>
+    </ol>
+    <p>Colab (Concept 4) prints <code>|+&gt;&lt;+| + |-&gt;&lt;-| = I ? True</code>.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 4</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Concept 4: sums over orthonormal sets&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;|0&gt;&lt;0| + |1&gt;&lt;1| = I ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">proj</span><span class="p">(</span><span class="n">ket0</span><span class="p">)</span> <span class="o">+</span> <span class="n">proj</span><span class="p">(</span><span class="n">ket1</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">2</span><span class="p">)))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;|+&gt;&lt;+| + |-&gt;&lt;-| = I ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">proj</span><span class="p">(</span><span class="n">ketp</span><span class="p">)</span> <span class="o">+</span> <span class="n">proj</span><span class="p">(</span><span class="n">ketm</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">2</span><span class="p">)))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;|0&gt;&lt;0| + |+&gt;&lt;+| (non-orthogonal):&quot;</span><span class="p">,</span> <span class="n">is_projection</span><span class="p">(</span><span class="n">proj</span><span class="p">(</span><span class="n">ket0</span><span class="p">)</span> <span class="o">+</span> <span class="n">proj</span><span class="p">(</span><span class="n">ketp</span><span class="p">)))</span>
+<span class="n">psi_minus</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>      <span class="c1"># Ψ- = (|01&gt; − |10&gt;)/√2</span>
+<span class="n">P1</span> <span class="o">=</span> <span class="n">proj</span><span class="p">(</span><span class="n">psi_minus</span><span class="p">)</span>
+<span class="n">P0</span> <span class="o">=</span> <span class="n">proj</span><span class="p">(</span><span class="n">UB</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">])</span> <span class="o">+</span> <span class="n">proj</span><span class="p">(</span><span class="n">UB</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">])</span> <span class="o">+</span> <span class="n">proj</span><span class="p">(</span><span class="n">UB</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">])</span>  <span class="c1"># Φ+, Φ-, Ψ+ (Bell U columns)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Π1 = |Ψ-&gt;&lt;Ψ-|:&quot;</span><span class="p">,</span> <span class="n">is_projection</span><span class="p">(</span><span class="n">P1</span><span class="p">),</span> <span class="s2">&quot;   Π0 (three Bell states):&quot;</span><span class="p">,</span> <span class="n">is_projection</span><span class="p">(</span><span class="n">P0</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Π0 + Π1 = I ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">P0</span> <span class="o">+</span> <span class="n">P1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">4</span><span class="p">)))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Concept 4: sums over orthonormal sets
+============================================================
+|0&gt;&lt;0| + |1&gt;&lt;1| = I ? True
+|+&gt;&lt;+| + |-&gt;&lt;-| = I ? True
+|0&gt;&lt;0| + |+&gt;&lt;+| (non-orthogonal): (True, False)
+Π1 = |Ψ-&gt;&lt;Ψ-|: (True, True)    Π0 (three Bell states): (True, True)
+Π0 + Π1 = I ? True
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="consolidation" aria-labelledby="h-consolidation">
+<div class="progress"><span class="plabel">Consolidation</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-consolidation" tabindex="-1">Consolidation</h2>
+
+<h3>Digest of the sitting</h3>
+<ul>
+  <li>\(|\psi\rangle\langle\psi|\) is a column times a row, with entries \(\psi_j\overline{\psi_k}\); it sends \(|\phi\rangle\) to the shadow \(\langle\psi|\phi\rangle|\psi\rangle\).</li>
+  <li>A projection satisfies \(\Pi^\dagger = \Pi\) and \(\Pi^2 = \Pi\): keep the part in the subspace, delete the perpendicular part, and a repeat changes nothing.</li>
+  <li>\(|\psi\rangle\langle\psi|\) is Hermitian for any \(\psi\); \((|\psi\rangle\langle\psi|)^2 = \langle\psi|\psi\rangle\,|\psi\rangle\langle\psi|\), so it is a (rank-1) projection exactly for unit \(\psi\).</li>
+  <li>\(\sum_k|\psi_k\rangle\langle\psi_k|\) over an orthonormal set is a projection; over a full basis it is \(I\). For two qubits, \(\Pi_1 = |\Psi^-\rangle\langle\Psi^-|\) and \(\Pi_0 = I - \Pi_1\).</li>
+</ul>
+<p><strong>The distinction to keep:</strong> Hermitian comes from the shape \(|\psi\rangle\langle\psi|\) alone; idempotence is where unit length and orthogonality are used.</p>
+
+<h3>Check questions</h3>
+<p>Work them by hand first. The Colab section “SITTING 3b CHECK QUESTIONS” has matching fill-in variables (<code>my_3b_a</code>, <code>my_3b_b</code>, <code>my_3b_c</code>); set <code>SHOW_ANSWERS_3b = True</code> to print the key.</p>
+<ol type="a">
+  <li>Write \(|1\rangle\langle1|\) as a \(2\times2\) matrix.</li>
+  <li>Write \(|-\rangle\langle-|\) as a \(2\times2\) matrix (decimals are fine).</li>
+  <li>Is \(|0\rangle\langle0| + |+\rangle\langle+|\) a projection? True or False, and why?</li>
+</ol>
+
+<details>
+  <summary>Answer key (open after trying)</summary>
+  <h3>(a) \(|1\rangle\langle1| = \begin{pmatrix}0&0\\0&1\end{pmatrix}\), i.e. <code>[[0, 0], [0, 1]]</code></h3>
+  <p>Column \((0,1)\) times row \((0,1)\): the only non-zero product is \(\psi_1\overline{\psi_1} = 1\), in the bottom-right.</p>
+
+  <h3>(b) \(|-\rangle\langle-| = \tfrac12\begin{pmatrix}1&-1\\-1&1\end{pmatrix}\), i.e. <code>[[0.5, -0.5], [-0.5, 0.5]]</code></h3>
+  <p>\(|-\rangle = (\tfrac{1}{\sqrt2}, -\tfrac{1}{\sqrt2})\). Entry \((j,k) = \psi_j\overline{\psi_k}\): diagonal \(\tfrac{1}{\sqrt2}\cdot\tfrac{1}{\sqrt2} = \tfrac12\) and \((-\tfrac{1}{\sqrt2})(-\tfrac{1}{\sqrt2}) = \tfrac12\); off-diagonal \(\tfrac{1}{\sqrt2}\cdot(-\tfrac{1}{\sqrt2}) = -\tfrac12\). Check: added to \(|+\rangle\langle+|\) it gives \(I\), as in Step 4.</p>
+
+  <h3>(c) False</h3>
+  <p>It is Hermitian (sum of two Hermitian matrices), but not idempotent, because \(\langle0|+\rangle = \tfrac{1}{\sqrt2} \neq 0\): the set \(\{|0\rangle, |+\rangle\}\) is not orthogonal, so the cross terms in the square survive (the amber cells of Step 4's right-hand grid).</p>
+  <div class="math-scroll">\[ Q = \begin{pmatrix}1&0\\0&0\end{pmatrix} + \tfrac12\begin{pmatrix}1&1\\1&1\end{pmatrix} = \begin{pmatrix}1.5&0.5\\0.5&0.5\end{pmatrix}, \qquad
+     Q^2 = \begin{pmatrix}1.5\cdot1.5 + 0.5\cdot0.5 & 1.5\cdot0.5 + 0.5\cdot0.5\\ 0.5\cdot1.5+0.5\cdot0.5 & 0.5\cdot0.5+0.5\cdot0.5\end{pmatrix} = \begin{pmatrix}2.5&1\\1&0.5\end{pmatrix} \neq Q . \]</div>
+  <p>Through the cross terms: \(Q^2 = Q + \langle0|+\rangle\big(|0\rangle\langle+| + |+\rangle\langle0|\big) = Q + \tfrac12\begin{pmatrix}2&1\\1&0\end{pmatrix}\), which gives the same \(\begin{pmatrix}2.5&1\\1&0.5\end{pmatrix}\). Colab prints <code>|0&gt;&lt;0| + |+&gt;&lt;+| (non-orthogonal): (True, False)</code>.</p>
+</details>
+
+<h3>Next</h3>
+<p><strong>Next (Sitting 4): projective measurements.</strong> A set of projections that adds to \(I\), such as \(\{\Pi_0, \Pi_1\}\) above, becomes a measurement: the probability of outcome \(k\) is the squared length of the part \(\Pi_k\) keeps.</p>
+
+<details class="codeblock" open><summary><span class="code-tag">Python</span> Check questions in code (fill in your answers, then run)</summary><p class="code-note">Replace each <code>None</code> with your answer (write i as <code>1j</code>) and run. Set the <code>SHOW_ANSWERS…</code> switch to <code>True</code> to print the key.</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ============================================================</span>
+<span class="c1"># SITTING 3b CHECK QUESTIONS</span>
+<span class="c1">#   (a) Write |1&gt;&lt;1| as a 2x2 list, e.g. [[a, b], [c, d]]</span>
+<span class="c1">#   (b) Write |-&gt;&lt;-| as a 2x2 list (decimals are fine)</span>
+<span class="c1">#   (c) Is |0&gt;&lt;0| + |+&gt;&lt;+| a projection?   True / False</span>
+<span class="c1"># ============================================================</span>
+<span class="n">my_3b_a</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_3b_b</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_3b_c</span> <span class="o">=</span> <span class="kc">None</span>
+
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Checking your sitting 3b answers&quot;</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_matrix</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">mine</span><span class="p">,</span> <span class="n">right</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">mine</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="s2">&quot;: not answered&quot;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="s2">&quot;:&quot;</span><span class="p">,</span> <span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">mine</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">),</span> <span class="n">right</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">)</span>
+<span class="n">check_matrix</span><span class="p">(</span><span class="s2">&quot;(a)&quot;</span><span class="p">,</span> <span class="n">my_3b_a</span><span class="p">,</span> <span class="n">proj</span><span class="p">(</span><span class="n">ket1</span><span class="p">))</span>
+<span class="n">check_matrix</span><span class="p">(</span><span class="s2">&quot;(b)&quot;</span><span class="p">,</span> <span class="n">my_3b_b</span><span class="p">,</span> <span class="n">proj</span><span class="p">(</span><span class="n">ketm</span><span class="p">))</span>
+<span class="n">ans_3b_c</span> <span class="o">=</span> <span class="nb">all</span><span class="p">(</span><span class="n">is_projection</span><span class="p">(</span><span class="n">proj</span><span class="p">(</span><span class="n">ket0</span><span class="p">)</span> <span class="o">+</span> <span class="n">proj</span><span class="p">(</span><span class="n">ketp</span><span class="p">)))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(c) :&quot;</span><span class="p">,</span> <span class="s2">&quot;not answered&quot;</span> <span class="k">if</span> <span class="n">my_3b_c</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">my_3b_c</span> <span class="o">==</span> <span class="n">ans_3b_c</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">))</span>
+
+<span class="n">SHOW_ANSWERS_3b</span> <span class="o">=</span> <span class="kc">False</span>
+
+<span class="k">if</span> <span class="n">SHOW_ANSWERS_3b</span><span class="p">:</span>
+    <span class="n">show</span><span class="p">(</span><span class="s2">&quot;Sitting 3b answer key&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a) |1&gt;&lt;1| = (0,1)ᵀ × (0,1) =</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">proj</span><span class="p">(</span><span class="n">ket1</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(b) |-&gt;&lt;-| = ½[[1, −1], [−1, 1]] =</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">proj</span><span class="p">(</span><span class="n">ketm</span><span class="p">),</span> <span class="mi">3</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    entry (j,k) = ψ_j ψ_k*: off-diagonal (1/√2)(−1/√2) = −½&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(c) False. It is Hermitian, but squaring it gives cross terms with &lt;0|+&gt; = 1/√2 ≠ 0:&quot;</span><span class="p">)</span>
+    <span class="n">Q</span> <span class="o">=</span> <span class="n">proj</span><span class="p">(</span><span class="n">ket0</span><span class="p">)</span> <span class="o">+</span> <span class="n">proj</span><span class="p">(</span><span class="n">ketp</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    Q =</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">Q</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="s2">&quot;</span><span class="se">\n</span><span class="s2">    Q² =</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">Q</span> <span class="o">@</span> <span class="n">Q</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="s2">&quot;  (Q² ≠ Q)&quot;</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Checking your sitting 3b answers
+============================================================
+(a) : not answered
+(b) : not answered
+(c) : not answered
+</pre></details></details>
+</section>
+
+</main>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  try {
+    var panels = Array.prototype.slice.call(document.querySelectorAll('section.step'));
+    if (panels.length < 2) return;
+    var LAST = panels.length - 1;            /* the consolidation panel */
+    var KEY = 'lesson03-sitting3b-progress-v1';
+    var unlocked = 0, current = 0;           /* unlocked = highest panel index the learner may open */
+
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(KEY) || 'null');
+      if (saved && typeof saved.u === 'number' && typeof saved.c === 'number') {
+        unlocked = Math.max(0, Math.min(LAST, Math.floor(saved.u)));
+        current = Math.max(0, Math.min(unlocked, Math.floor(saved.c)));
+      }
+    } catch (e) {}
+    function save() {
+      try { window.localStorage.setItem(KEY, JSON.stringify({ u: unlocked, c: current })); } catch (e) {}
+    }
+
+    /* small arithmetic parser: numbers, + - * /, parentheses, √ or sqrt */
+    function evaluate(raw) {
+      var s = String(raw).toLowerCase().replace(/[−–—]/g, '-').replace(/[×·]/g, '*')
+                         .replace(/sqrt/g, '√').replace(/\s+/g, '').replace(/°$/, '');
+      if (!s) return null;
+      var i = 0;
+      function peek() { return s.charAt(i); }
+      function num() {
+        var m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+        if (!m) throw new Error('bad');
+        i += m[0].length; return parseFloat(m[0]);
+      }
+      function factor() {
+        var c = peek();
+        if (c === '+') { i++; return factor(); }
+        if (c === '-') { i++; return -factor(); }
+        if (c === '√') { i++; return Math.sqrt(factor()); }
+        if (c === '(') { i++; var v = expr(); if (peek() !== ')') throw new Error('bad'); i++; return v; }
+        return num();
+      }
+      function term() {
+        var v = factor();
+        for (;;) {
+          var c = peek();
+          if (c === '*' || c === '/') { i++; var w = factor(); v = (c === '*') ? v * w : v / w; }
+          else if (c === '√' || c === '(') { v = v * factor(); }
+          else return v;
+        }
+      }
+      function expr() {
+        var v = term();
+        for (;;) {
+          var c = peek();
+          if (c === '+' || c === '-') { i++; var w = term(); v = (c === '+') ? v + w : v - w; }
+          else return v;
+        }
+      }
+      try { var v = expr(); return (i === s.length && isFinite(v)) ? v : null; } catch (e) { return null; }
+    }
+
+    /* progress dots and Back / Next controls in every panel */
+    panels.forEach(function (panel, idx) {
+      var dots = panel.querySelector('.dots');
+      if (dots) {
+        panels.forEach(function (_, j) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'dot' + (j === LAST ? ' final' : '');
+          b.setAttribute('data-go', String(j));
+          b.setAttribute('aria-label', j === LAST ? 'Consolidation' : 'Step ' + (j + 1));
+          b.addEventListener('click', function () { go(j, true); });
+          dots.appendChild(b);
+        });
+      }
+      var nav = document.createElement('div');
+      nav.className = 'stepnav';
+      nav.innerHTML = '<button type="button" class="btn quiet nav-back">← Back</button>' +
+                      '<span class="nav-status" aria-live="polite"></span>' +
+                      (idx < LAST ? '<button type="button" class="btn nav-next">' +
+                        (idx === LAST - 1 ? 'Go to consolidation →' : 'Next step →') + '</button>' : '');
+      panel.appendChild(nav);
+      nav.querySelector('.nav-back').addEventListener('click', function () { go(idx - 1, true); });
+      var nx = nav.querySelector('.nav-next');
+      if (nx) nx.addEventListener('click', function () { go(idx + 1, true); });
+    });
+
+    /* checkpoints: committing (a typed answer or "I've tried it") unlocks the next panel */
+    Array.prototype.slice.call(document.querySelectorAll('.checkpoint')).forEach(function (cp) {
+      var panel = cp.closest('section.step');
+      var idx = panels.indexOf(panel);
+      var input = cp.querySelector('.cp-input');
+      var fb = cp.querySelector('.cp-feedback');
+      var target = parseFloat(cp.getAttribute('data-answer'));
+      var tol = parseFloat(cp.getAttribute('data-tol') || '0.005');
+      var alts = (cp.getAttribute('data-alt') || '').split('|').filter(Boolean).map(function (a) {
+        return a.toLowerCase().replace(/\s+/g, '');
+      });
+      function say(text, cls) { fb.textContent = text; fb.className = 'cp-feedback' + (cls ? ' ' + cls : ''); }
+      cp.querySelector('.cp-check').addEventListener('click', function () {
+        var raw = input.value;
+        var key = raw.toLowerCase().replace(/\s+/g, '').replace(/−/g, '-');
+        var ok;
+        if (alts.indexOf(key) !== -1) { ok = true; }
+        else {
+          var v = evaluate(raw);
+          if (v === null) {
+            say('Type a number (for example 0.5, 1/2, -1 or (2+√3)/4), or press “I’ve tried it”.', '');
+            return;
+          }
+          ok = Math.abs(v - target) <= tol;
+        }
+        if (ok) say('Correct. Open the working below to compare your reasoning; the next step is now open.', 'ok');
+        else say('Not yet. Your answer is recorded and the next step is open, but first open the working below to see where it differs.', 'no');
+        commit(idx);
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); cp.querySelector('.cp-check').click(); }
+      });
+      cp.querySelector('.cp-tried').addEventListener('click', function () {
+        say('Noted. Open the working below and compare it with what you wrote; the next step is now open.', '');
+        commit(idx);
+      });
+    });
+
+    function commit(idx) {
+      if (unlocked < idx + 1) unlocked = Math.min(LAST, idx + 1);
+      save(); render();
+    }
+
+    function go(j, user) {
+      if (j < 0 || j > unlocked || j > LAST) return;
+      current = j; save(); render();
+      if (user) {
+        var top = panels[j].getBoundingClientRect().top + window.pageYOffset - 8;
+        window.scrollTo(0, Math.max(0, top));
+        var h = panels[j].querySelector('h2');
+        if (h) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
+      }
+    }
+
+    function render() {
+      panels.forEach(function (panel, idx) {
+        panel.classList.toggle('is-current', idx === current);
+        Array.prototype.slice.call(panel.querySelectorAll('.dot')).forEach(function (d) {
+          var j = parseInt(d.getAttribute('data-go'), 10);
+          d.classList.toggle('is-here', j === current);
+          d.classList.toggle('is-open', j <= unlocked);
+          d.disabled = j > unlocked;
+          if (j === current) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
+        });
+        var back = panel.querySelector('.nav-back');
+        if (back) back.disabled = idx === 0;
+        var nx = panel.querySelector('.nav-next');
+        if (nx) nx.disabled = idx >= unlocked;
+        var st = panel.querySelector('.nav-status');
+        if (st) {
+          st.textContent = (idx < LAST && idx >= unlocked)
+            ? 'Answer the checkpoint, or press “I’ve tried it”, to open the next step.'
+            : (idx === LAST ? 'All four steps done.' : '');
+        }
+      });
+    }
+
+    render();
+    root.classList.add('paced');
+  } catch (err) {
+    root.classList.remove('paced');   /* fall back to showing every step */
+  }
+})();
+</script>
+
+<script id="code-copy">
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.copy-code'); if (!b) return;
+  var t = b.parentNode.querySelector('pre.hl').innerText;
+  var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1200); };
+  try { navigator.clipboard.writeText(t).then(done, done); } catch (err) { done(); }
+});
+</script>
+</body>
+</html>

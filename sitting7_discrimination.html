@@ -1,0 +1,1948 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State Discrimination</title>
+<meta name="description" content="Lesson 03, Sitting 7: why only orthogonal states can be told apart with certainty, the converse construction, and a recap map of the whole lesson.">
+<style>
+:root {
+  --bg: #f7f6f2;
+  --card: #ffffff;
+  --ink: #1c2230;
+  --muted: #5b6475;
+  --line: #d9dce3;
+  --accent: #2456c9;      /* the unitary U, the input register */
+  --teal: #0f7a6c;        /* the |ψ⟩ branch, outcome 0 */
+  --rose: #b4365a;        /* the |φ⟩ branch, outcome 1 */
+  --amber: #b86e00;       /* the factor that becomes zero / newest step */
+  --soft-teal: #e3f3f0;
+  --soft-rose: #f9e6ec;
+  --soft-amber: #fbf0dc;
+  --soft-blue: #e7eefb;
+  --code-bg: #eef0f4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14171d;
+    --card: #1d2129;
+    --ink: #e6e8ee;
+    --muted: #9aa3b5;
+    --line: #353b48;
+    --accent: #7ea2ff;
+    --teal: #45c7b4;
+    --rose: #f07fa0;
+    --amber: #f2b24c;
+    --soft-teal: #17322e;
+    --soft-rose: #3a1f29;
+    --soft-amber: #3a2d15;
+    --soft-blue: #1b2640;
+    --code-bg: #262b35;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14171d;
+  --card: #1d2129;
+  --ink: #e6e8ee;
+  --muted: #9aa3b5;
+  --line: #353b48;
+  --accent: #7ea2ff;
+  --teal: #45c7b4;
+  --rose: #f07fa0;
+  --amber: #f2b24c;
+  --soft-teal: #17322e;
+  --soft-rose: #3a1f29;
+  --soft-amber: #3a2d15;
+  --soft-blue: #1b2640;
+  --code-bg: #262b35;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 1.7rem; line-height: 1.25; margin: 0.2em 0 0.3em; }
+h2 { font-size: 1.3rem; margin: 2.2em 0 0.6em; padding-top: 0.6em; border-top: 1px solid var(--line); }
+h3 { font-size: 1.08rem; margin: 1.6em 0 0.4em; }
+p, li { overflow-wrap: break-word; }
+.kicker { color: var(--muted); font-size: 0.9rem; letter-spacing: 0.04em; text-transform: uppercase; margin: 0; }
+code, .mono { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 0.9em; }
+code { background: var(--code-bg); padding: 0.05em 0.3em; border-radius: 4px; }
+.box { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 1.1em 0; }
+.key { border-left: 4px solid var(--teal); background: var(--soft-teal); }
+.warn { border-left: 4px solid var(--amber); background: var(--soft-amber); }
+.note { border-left: 4px solid var(--accent); background: var(--soft-blue); }
+.box > :first-child { margin-top: 0; }
+.box > :last-child { margin-bottom: 0; }
+.label { font-weight: 600; }
+figure { margin: 1.4em 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+figure svg { width: 100%; height: auto; display: block; }
+figcaption { color: var(--muted); font-size: 0.88rem; margin-top: 8px; line-height: 1.5; }
+.mjx-wrap { overflow-x: auto; overflow-y: hidden; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); }
+.table-wrap { overflow-x: auto; margin: 1em 0; }
+.chain { list-style: none; padding: 0; margin: 1em 0; }
+.chain li { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 0 0 6px; overflow-x: auto; }
+.chain .why { display: block; color: var(--muted); font-size: 0.85rem; }
+.zero { color: var(--amber); font-weight: 700; }
+.ps { color: var(--teal); font-weight: 600; }
+.ph { color: var(--rose); font-weight: 600; }
+details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 1em 0; }
+summary { cursor: pointer; font-weight: 600; }
+.idx { list-style: none; padding: 0; }
+.idx li { display: flex; gap: 12px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.idx a { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 0.88rem; color: var(--accent); white-space: nowrap; }
+a { color: var(--accent); }
+
+/* SVG roles: colours come from the tokens above */
+svg .w { stroke: var(--ink); stroke-width: 2; fill: none; }
+svg .cw { stroke: var(--ink); stroke-width: 1.6; fill: none; }
+svg .dash { stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 4; fill: none; }
+svg .gate { fill: var(--card); stroke: var(--accent); stroke-width: 2.2; }
+svg .meter { fill: var(--card); stroke: var(--ink); stroke-width: 2; }
+svg .t { fill: var(--ink); font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 14px; }
+svg .ts { fill: var(--ink); font-family: -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 13px; }
+svg .tm { fill: var(--muted); font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; }
+svg .tU { fill: var(--accent); font-family: -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 26px; font-weight: 700; }
+svg .tteal { fill: var(--teal); font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 14px; font-weight: 600; }
+svg .trose { fill: var(--rose); font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 14px; font-weight: 600; }
+svg .tamber { fill: var(--amber); font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 14px; font-weight: 700; }
+svg .tacc { fill: var(--accent); font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 14px; font-weight: 600; }
+svg .dot { fill: var(--ink); }
+svg .axis { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+svg .circ { stroke: var(--line); stroke-width: 1.5; fill: none; }
+svg .vteal { stroke: var(--teal); stroke-width: 3; fill: none; }
+svg .vrose { stroke: var(--rose); stroke-width: 3; fill: none; }
+svg .vamber { stroke: var(--amber); stroke-width: 2; stroke-dasharray: 5 4; fill: none; }
+svg .ateal { fill: var(--teal); }
+svg .arose { fill: var(--rose); }
+svg .cell { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+svg .cellk { fill: var(--soft-teal); stroke: var(--teal); stroke-width: 1.5; }
+svg .cellx { fill: var(--soft-amber); stroke: var(--amber); stroke-width: 1.5; }
+svg .node { fill: var(--card); stroke: var(--accent); stroke-width: 1.8; }
+svg .nodelim { fill: var(--soft-amber); stroke: var(--amber); stroke-width: 1.8; }
+svg .nodenext { fill: var(--soft-teal); stroke: var(--teal); stroke-width: 1.8; }
+svg .arr { stroke: var(--muted); stroke-width: 1.8; fill: none; }
+svg .arrhead { fill: var(--muted); }
+
+/* Step-by-step pacing. Steps are hidden only when the script has added .js to <html>. */
+html:not(.js) .js-only { display: none !important; }
+.js .step, .js .finale { display: none; }
+.js .step.is-current, .js .finale.is-current { display: block; }
+.progress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 2.2em 0 0; padding-top: 0.8em; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
+.progress-text { font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; }
+.step h2, .finale > h2:first-of-type { border-top: none; margin-top: 0.3em; padding-top: 0; }
+h2:focus { outline: none; }
+.dots { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.dot-btn { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); padding: 0; cursor: pointer; }
+.dot-btn.done { background: var(--teal); border-color: var(--teal); }
+.dot-btn.current { border-color: var(--accent); box-shadow: 0 0 0 3px var(--soft-blue); }
+.dot-btn:disabled { cursor: default; opacity: 0.5; }
+.checkpoint { border: 2px solid var(--accent); background: var(--soft-blue); border-radius: 10px; padding: 14px 16px; margin: 1.8em 0 1em; }
+.checkpoint > :first-child { margin-top: 0; }
+.checkpoint details { margin-bottom: 0; }
+.cp-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0.8em 0; }
+.cp-controls input { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); width: 10em; max-width: 100%; }
+.btn { font: inherit; font-size: 0.95rem; line-height: 1.3; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--accent); background: var(--card); color: var(--accent); cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--card); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.cp-choice.picked { background: var(--accent); color: var(--card); }
+.cp-feedback { flex-basis: 100%; min-height: 1.2em; font-size: 0.95rem; }
+.cp-feedback.ok { color: var(--teal); font-weight: 600; }
+.cp-feedback.no { color: var(--rose); font-weight: 600; }
+.step-nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin: 1.4em 0 0; }
+.nav-hint { color: var(--muted); font-size: 0.88rem; flex-basis: 100%; }
+.sub { font-weight: 600; color: var(--muted); font-size: 0.8rem; letter-spacing: 0.05em; text-transform: uppercase; margin: 1.6em 0 0.3em; }
+.q { color: var(--muted); }
+</style>
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['\\(', '\\)']],
+    displayMath: [['\\[', '\\]']],
+    macros: {
+      ket: ['|#1\\rangle', 1],
+      bra: ['\\langle #1|', 1],
+      ip: ['\\langle #1|#2\\rangle', 2]
+    }
+  },
+  chtml: { displayOverflow: 'scroll' }
+};
+</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js"></script>
+
+<style id="code-blocks">
+details.codeblock { margin: 18px 0 8px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+details.codeblock > summary { cursor: pointer; padding: 10px 14px; font: 600 0.92rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-tag { display: inline-block; font-size: 0.72rem; letter-spacing: .02em; padding: 2px 7px; border-radius: 6px; margin-right: 6px;
+  background: var(--gate-soft); color: var(--gate); }
+.code-note { margin: 0 14px 8px; font-size: 0.85rem; color: var(--muted); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-wrap { position: relative; margin: 0 10px 10px; }
+pre.hl { margin: 0; padding: 12px 14px; border-radius: 8px; overflow-x: auto; max-width: 100%;
+  font: 0.82rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #ffffff; border: 1px solid var(--rule); }
+pre.hl code { font: inherit; background: none; border: 0; padding: 0; }
+.copy-code { position: absolute; top: 6px; right: 6px; font: 0.75rem -apple-system, sans-serif; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; }
+details.code-out { margin: 0 10px 12px; }
+details.code-out > summary { cursor: pointer; font: 0.85rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--muted); padding: 4px 2px; }
+pre.out { margin: 6px 0; padding: 10px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto;
+  font: 0.8rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; border-radius: 0; }
+div.out-math { margin: 6px 0; padding: 4px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.hl .hll { background-color: #ffffcc }
+.hl { background: #f8f8f8; }
+.hl .c { color: #3D7B7B; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #008000; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #9C6500 } /* Comment.Preproc */
+.hl .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.hl .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #E40000 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #008400 } /* Generic.Inserted */
+.hl .go { color: #717171 } /* Generic.Output */
+.hl .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #008000 } /* Keyword.Pseudo */
+.hl .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #B00040 } /* Keyword.Type */
+.hl .m { color: #666 } /* Literal.Number */
+.hl .s { color: #BA2121 } /* Literal.String */
+.hl .na { color: #687822 } /* Name.Attribute */
+.hl .nb { color: #008000 } /* Name.Builtin */
+.hl .nc { color: #00F; font-weight: bold } /* Name.Class */
+.hl .no { color: #800 } /* Name.Constant */
+.hl .nd { color: #A2F } /* Name.Decorator */
+.hl .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.hl .nf { color: #00F } /* Name.Function */
+.hl .nl { color: #767600 } /* Name.Label */
+.hl .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #19177C } /* Name.Variable */
+.hl .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #666 } /* Literal.Number.Bin */
+.hl .mf { color: #666 } /* Literal.Number.Float */
+.hl .mh { color: #666 } /* Literal.Number.Hex */
+.hl .mi { color: #666 } /* Literal.Number.Integer */
+.hl .mo { color: #666 } /* Literal.Number.Oct */
+.hl .sa { color: #BA2121 } /* Literal.String.Affix */
+.hl .sb { color: #BA2121 } /* Literal.String.Backtick */
+.hl .sc { color: #BA2121 } /* Literal.String.Char */
+.hl .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.hl .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #BA2121 } /* Literal.String.Double */
+.hl .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.hl .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.hl .sx { color: #008000 } /* Literal.String.Other */
+.hl .sr { color: #A45A77 } /* Literal.String.Regex */
+.hl .s1 { color: #BA2121 } /* Literal.String.Single */
+.hl .ss { color: #19177C } /* Literal.String.Symbol */
+.hl .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #00F } /* Name.Function.Magic */
+.hl .vc { color: #19177C } /* Name.Variable.Class */
+.hl .vg { color: #19177C } /* Name.Variable.Global */
+.hl .vi { color: #19177C } /* Name.Variable.Instance */
+.hl .vm { color: #19177C } /* Name.Variable.Magic */
+.hl .il { color: #666 } /* Literal.Number.Integer.Long */
+.hl { background: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root:not([data-theme="light"]) .hl .hll { background-color: #49483e }
+:root:not([data-theme="light"]) .hl { background: #272822; color: #F8F8F2 }
+:root:not([data-theme="light"]) .hl .c { color: #959077 } /* Comment */
+:root:not([data-theme="light"]) .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root:not([data-theme="light"]) .hl .esc { color: #F8F8F2 } /* Escape */
+:root:not([data-theme="light"]) .hl .g { color: #F8F8F2 } /* Generic */
+:root:not([data-theme="light"]) .hl .k { color: #66D9EF } /* Keyword */
+:root:not([data-theme="light"]) .hl .l { color: #AE81FF } /* Literal */
+:root:not([data-theme="light"]) .hl .n { color: #F8F8F2 } /* Name */
+:root:not([data-theme="light"]) .hl .o { color: #FF4689 } /* Operator */
+:root:not([data-theme="light"]) .hl .x { color: #F8F8F2 } /* Other */
+:root:not([data-theme="light"]) .hl .p { color: #F8F8F2 } /* Punctuation */
+:root:not([data-theme="light"]) .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root:not([data-theme="light"]) .hl .cm { color: #959077 } /* Comment.Multiline */
+:root:not([data-theme="light"]) .hl .cp { color: #959077 } /* Comment.Preproc */
+:root:not([data-theme="light"]) .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root:not([data-theme="light"]) .hl .c1 { color: #959077 } /* Comment.Single */
+:root:not([data-theme="light"]) .hl .cs { color: #959077 } /* Comment.Special */
+:root:not([data-theme="light"]) .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root:not([data-theme="light"]) .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root:not([data-theme="light"]) .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme="light"]) .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root:not([data-theme="light"]) .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root:not([data-theme="light"]) .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root:not([data-theme="light"]) .hl .go { color: #66D9EF } /* Generic.Output */
+:root:not([data-theme="light"]) .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root:not([data-theme="light"]) .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme="light"]) .hl .gu { color: #959077 } /* Generic.Subheading */
+:root:not([data-theme="light"]) .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root:not([data-theme="light"]) .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root:not([data-theme="light"]) .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root:not([data-theme="light"]) .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root:not([data-theme="light"]) .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root:not([data-theme="light"]) .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root:not([data-theme="light"]) .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root:not([data-theme="light"]) .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root:not([data-theme="light"]) .hl .m { color: #AE81FF } /* Literal.Number */
+:root:not([data-theme="light"]) .hl .s { color: #E6DB74 } /* Literal.String */
+:root:not([data-theme="light"]) .hl .na { color: #A6E22E } /* Name.Attribute */
+:root:not([data-theme="light"]) .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root:not([data-theme="light"]) .hl .nc { color: #A6E22E } /* Name.Class */
+:root:not([data-theme="light"]) .hl .no { color: #66D9EF } /* Name.Constant */
+:root:not([data-theme="light"]) .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root:not([data-theme="light"]) .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root:not([data-theme="light"]) .hl .ne { color: #A6E22E } /* Name.Exception */
+:root:not([data-theme="light"]) .hl .nf { color: #A6E22E } /* Name.Function */
+:root:not([data-theme="light"]) .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root:not([data-theme="light"]) .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root:not([data-theme="light"]) .hl .nx { color: #A6E22E } /* Name.Other */
+:root:not([data-theme="light"]) .hl .py { color: #F8F8F2 } /* Name.Property */
+:root:not([data-theme="light"]) .hl .nt { color: #FF4689 } /* Name.Tag */
+:root:not([data-theme="light"]) .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root:not([data-theme="light"]) .hl .ow { color: #FF4689 } /* Operator.Word */
+:root:not([data-theme="light"]) .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root:not([data-theme="light"]) .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root:not([data-theme="light"]) .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root:not([data-theme="light"]) .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root:not([data-theme="light"]) .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root:not([data-theme="light"]) .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root:not([data-theme="light"]) .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root:not([data-theme="light"]) .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root:not([data-theme="light"]) .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root:not([data-theme="light"]) .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root:not([data-theme="light"]) .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root:not([data-theme="light"]) .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root:not([data-theme="light"]) .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root:not([data-theme="light"]) .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root:not([data-theme="light"]) .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root:not([data-theme="light"]) .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root:not([data-theme="light"]) .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root:not([data-theme="light"]) .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root:not([data-theme="light"]) .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root:not([data-theme="light"]) .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root:not([data-theme="light"]) .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root:not([data-theme="light"]) .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root:not([data-theme="light"]) .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root:not([data-theme="light"]) .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root:not([data-theme="light"]) .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root:not([data-theme="light"]) .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root:not([data-theme="light"]) .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+}
+:root[data-theme="dark"] pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root[data-theme="dark"] .hl .hll { background-color: #49483e }
+:root[data-theme="dark"] .hl { background: #272822; color: #F8F8F2 }
+:root[data-theme="dark"] .hl .c { color: #959077 } /* Comment */
+:root[data-theme="dark"] .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root[data-theme="dark"] .hl .esc { color: #F8F8F2 } /* Escape */
+:root[data-theme="dark"] .hl .g { color: #F8F8F2 } /* Generic */
+:root[data-theme="dark"] .hl .k { color: #66D9EF } /* Keyword */
+:root[data-theme="dark"] .hl .l { color: #AE81FF } /* Literal */
+:root[data-theme="dark"] .hl .n { color: #F8F8F2 } /* Name */
+:root[data-theme="dark"] .hl .o { color: #FF4689 } /* Operator */
+:root[data-theme="dark"] .hl .x { color: #F8F8F2 } /* Other */
+:root[data-theme="dark"] .hl .p { color: #F8F8F2 } /* Punctuation */
+:root[data-theme="dark"] .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root[data-theme="dark"] .hl .cm { color: #959077 } /* Comment.Multiline */
+:root[data-theme="dark"] .hl .cp { color: #959077 } /* Comment.Preproc */
+:root[data-theme="dark"] .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root[data-theme="dark"] .hl .c1 { color: #959077 } /* Comment.Single */
+:root[data-theme="dark"] .hl .cs { color: #959077 } /* Comment.Special */
+:root[data-theme="dark"] .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root[data-theme="dark"] .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root[data-theme="dark"] .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme="dark"] .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root[data-theme="dark"] .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root[data-theme="dark"] .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root[data-theme="dark"] .hl .go { color: #66D9EF } /* Generic.Output */
+:root[data-theme="dark"] .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root[data-theme="dark"] .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root[data-theme="dark"] .hl .gu { color: #959077 } /* Generic.Subheading */
+:root[data-theme="dark"] .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root[data-theme="dark"] .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root[data-theme="dark"] .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root[data-theme="dark"] .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root[data-theme="dark"] .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root[data-theme="dark"] .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root[data-theme="dark"] .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root[data-theme="dark"] .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root[data-theme="dark"] .hl .m { color: #AE81FF } /* Literal.Number */
+:root[data-theme="dark"] .hl .s { color: #E6DB74 } /* Literal.String */
+:root[data-theme="dark"] .hl .na { color: #A6E22E } /* Name.Attribute */
+:root[data-theme="dark"] .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root[data-theme="dark"] .hl .nc { color: #A6E22E } /* Name.Class */
+:root[data-theme="dark"] .hl .no { color: #66D9EF } /* Name.Constant */
+:root[data-theme="dark"] .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root[data-theme="dark"] .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root[data-theme="dark"] .hl .ne { color: #A6E22E } /* Name.Exception */
+:root[data-theme="dark"] .hl .nf { color: #A6E22E } /* Name.Function */
+:root[data-theme="dark"] .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root[data-theme="dark"] .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root[data-theme="dark"] .hl .nx { color: #A6E22E } /* Name.Other */
+:root[data-theme="dark"] .hl .py { color: #F8F8F2 } /* Name.Property */
+:root[data-theme="dark"] .hl .nt { color: #FF4689 } /* Name.Tag */
+:root[data-theme="dark"] .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root[data-theme="dark"] .hl .ow { color: #FF4689 } /* Operator.Word */
+:root[data-theme="dark"] .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root[data-theme="dark"] .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root[data-theme="dark"] .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root[data-theme="dark"] .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root[data-theme="dark"] .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root[data-theme="dark"] .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root[data-theme="dark"] .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root[data-theme="dark"] .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root[data-theme="dark"] .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root[data-theme="dark"] .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root[data-theme="dark"] .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root[data-theme="dark"] .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root[data-theme="dark"] .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root[data-theme="dark"] .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root[data-theme="dark"] .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root[data-theme="dark"] .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root[data-theme="dark"] .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root[data-theme="dark"] .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root[data-theme="dark"] .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root[data-theme="dark"] .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root[data-theme="dark"] .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root[data-theme="dark"] .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root[data-theme="dark"] .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root[data-theme="dark"] .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root[data-theme="dark"] .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root[data-theme="dark"] .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root[data-theme="dark"] .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+</style>
+</head>
+<body>
+<main>
+
+<p class="kicker">Lesson 03 · Sitting 7 of 7</p>
+<h1>Perfect state discrimination requires orthogonality</h1>
+<p>Plus the wrap-up of Lesson 03: a recap map of the whole lesson and a preview of Lesson 04.</p>
+
+<div class="box note">
+<p class="label">Where we stopped</p>
+<p>Sitting 6 gave you two of the three "limitations": a global phase can never be detected, and no unitary can copy an unknown state (no-cloning). Both came from one fact: quantum evolution is linear and unitary. This sitting is the third limitation. It uses the same tool again, in a new way.</p>
+</div>
+
+<h2>Where we are going</h2>
+<p><span class="label">The question.</span> Someone hands you a quantum system. They promise it is in one of two known states, \(\ket{\psi}\) or \(\ket{\phi}\). You may run any circuit you like, use as many extra qubits as you like, and then measure. Can you always say which state you were given, <em>with no chance of error</em>?</p>
+<p><span class="label">The answer.</span> Only if \(\ip{\psi}{\phi} = 0\). Orthogonal states can always be told apart perfectly. Non-orthogonal states never can, by any circuit at all.</p>
+<p><span class="label">Why it matters.</span> This is the reason a measurement cannot "read out" a quantum state, and it is the physics behind quantum key distribution: an eavesdropper facing non-orthogonal states (such as \(\ket{0}\) and \(\ket{+}\) in BB84) cannot learn which one was sent without sometimes being wrong.</p>
+<p><span class="label">The steps.</span></p>
+<ol>
+<li>The task: set it up as a circuit (the source figure, redrawn) and say what "perfect" means.</li>
+<li>A concrete machine: a two-qubit circuit that perfectly separates \(\ket{+}\) from \(\ket{-}\).</li>
+<li>Three small facts the proof needs: (a) certainty forces a product form, (b) unitaries preserve inner products, (c) inner products of tensor products factorise.</li>
+<li>Watrous's proof that \(\ip{\psi}{\phi} = 0\).</li>
+<li>The converse: how to build the circuit when the states are orthogonal (\(\ket{\pm}\), all four Bell states).</li>
+<li>A non-orthogonal pair, \(\ket{0}\) vs \(\ket{+}\): watch the attempts fail, by exactly how much.</li>
+</ol>
+<p>After Step 6: a one-paragraph digest of the sitting, the three check questions (the same ones as in the Colab cell), and the wrap-up of Lesson 03.</p>
+
+<div class="box note js-only">
+<p class="label">How this page works</p>
+<p>One step at a time. Each step ends with a <strong>checkpoint</strong>: one small question to answer on paper in under two minutes. Commit to an answer (type it and press <em>Check</em>, pick an option, or press <em>I've tried it</em>) to unlock the next step. The worked answer sits in a closed box under each checkpoint; open it after you commit. You can go back to any earlier step with <em>Back</em> or the dots. Your progress is remembered in this browser.</p>
+<p><button type="button" class="btn" id="reset-progress">Start the steps again</button></p>
+</div>
+
+<div class="box">
+<p class="label">Conventions (unchanged from earlier sittings)</p>
+<ul>
+<li>In Qiskit the <strong>top wire is qubit 0</strong>, and qubit 0 is the <strong>rightmost</strong> symbol in a ket. In \(\ket{x\,y}\), \(y\) is the top wire (qubit 0) and \(x\) is the bottom wire (qubit 1). Index \(=2x+y\), so amplitudes are listed in the order \(00, 01, 10, 11\).</li>
+<li><code>a.inner(b)</code> in Qiskit computes \(\ip{a}{b}\): the bra is the left argument, and its amplitudes are complex-conjugated.</li>
+<li>Colours in every figure: <span class="ps">teal = the \(\ket{\psi}\) branch / outcome 0</span>, <span class="ph">rose = the \(\ket{\phi}\) branch / outcome 1</span>, <span style="color:var(--accent);font-weight:600">blue = the unitary U</span>, <span class="zero">amber = the factor that becomes zero, or the newest step</span>.</li>
+</ul>
+</div>
+
+<!-- ============================================================ -->
+<section class="step" id="step-1" data-step="1">
+<div class="progress"><span class="progress-text">Step 1 of 6</span><span class="dots js-only"></span></div>
+<h2 tabindex="-1">1. The task, as a circuit</h2>
+
+<p class="sub">Intuition</p>
+<p>"Discriminating" two states means building a machine with a one-bit readout: it should print <code>0</code> when fed \(\ket{\psi}\) and <code>1</code> when fed \(\ket{\phi}\). "Perfectly" means it never prints the wrong bit, not even with tiny probability.</p>
+
+<p class="sub">Concrete picture</p>
+<p>The most general machine of this kind is drawn in the source figure, which is redrawn below. The input register holds \(\ket{\psi}\) or \(\ket{\phi}\) (it can be several qubits). Extra <em>workspace</em> qubits start in \(\ket{0}\). One big unitary \(U\) acts on everything. Then only the top qubit is measured, in the standard basis.</p>
+
+<figure>
+<svg viewBox="0 0 700 330" role="img" aria-label="General discrimination circuit: top two wires start in |0>, bottom wire holds |psi> or |phi>; a unitary U spans all wires; the top wire is measured. Dashed time slices t0, t1, t2 show the state |psi>⊗|0...0> becoming |gamma0>⊗|0> and outcome 0, or |phi>⊗|0...0> becoming |gamma1>⊗|1> and outcome 1.">
+  <!-- wire labels -->
+  <text class="tm" x="8" y="56">q0 (top)</text>
+  <text class="t" x="118" y="66" text-anchor="end">|0⟩</text>
+  <text class="t" x="118" y="114" text-anchor="end">|0⟩</text>
+  <text class="tacc" x="118" y="174" text-anchor="end">|ψ⟩ or |φ⟩</text>
+  <text class="tm" x="8" y="194">input</text>
+  <!-- wires in -->
+  <line class="w" x1="126" y1="61" x2="250" y2="61"/>
+  <line class="w" x1="126" y1="109" x2="250" y2="109"/>
+  <line class="w" x1="126" y1="169" x2="250" y2="169"/>
+  <text class="t" x="188" y="145" text-anchor="middle">⋮</text>
+  <!-- U -->
+  <rect class="gate" x="250" y="38" width="100" height="150" rx="4"/>
+  <text class="tU" x="300" y="122" text-anchor="middle">U</text>
+  <!-- wires out -->
+  <line class="w" x1="350" y1="61" x2="430" y2="61"/>
+  <line class="w" x1="350" y1="109" x2="480" y2="109"/>
+  <line class="w" x1="350" y1="169" x2="480" y2="169"/>
+  <text class="t" x="420" y="145" text-anchor="middle">⋮</text>
+  <!-- meter -->
+  <rect class="meter" x="430" y="39" width="44" height="44" rx="3"/>
+  <path class="cw" d="M 438 72 A 14 14 0 0 1 466 72"/>
+  <line class="cw" x1="452" y1="72" x2="463" y2="52"/>
+  <line class="cw" x1="474" y1="57" x2="520" y2="57"/>
+  <line class="cw" x1="474" y1="65" x2="520" y2="65"/>
+  <text class="tteal" x="528" y="55">0 if |ψ⟩</text>
+  <text class="trose" x="528" y="75">1 if |φ⟩</text>
+  <!-- bracket for leftovers -->
+  <path class="cw" d="M 488 100 L 498 100 L 498 178 L 488 178"/>
+  <text class="t" x="508" y="134">leftover</text>
+  <text class="t" x="508" y="154">|γ₀⟩ or |γ₁⟩</text>
+  <!-- time slices -->
+  <line class="dash" x1="200" y1="28" x2="200" y2="215"/>
+  <line class="dash" x1="395" y1="28" x2="395" y2="215"/>
+  <line class="dash" x1="625" y1="28" x2="625" y2="215"/>
+  <text class="tm" x="200" y="22" text-anchor="middle">t0</text>
+  <text class="tm" x="395" y="22" text-anchor="middle">t1</text>
+  <text class="tm" x="625" y="22" text-anchor="middle">t2</text>
+  <!-- states under slices -->
+  <text class="tm" x="8" y="262">branch ψ</text>
+  <text class="tm" x="8" y="302">branch φ</text>
+  <text class="tteal" x="200" y="262" text-anchor="middle">|ψ⟩⊗|0…0⟩</text>
+  <text class="trose" x="200" y="302" text-anchor="middle">|φ⟩⊗|0…0⟩</text>
+  <text class="tteal" x="395" y="262" text-anchor="middle">|γ₀⟩⊗|0⟩</text>
+  <text class="trose" x="395" y="302" text-anchor="middle">|γ₁⟩⊗|1⟩</text>
+  <text class="tteal" x="625" y="262" text-anchor="middle">reads 0, prob 1</text>
+  <text class="trose" x="625" y="302" text-anchor="middle">reads 1, prob 1</text>
+  <line class="dash" x1="90" y1="235" x2="692" y2="235" style="stroke-dasharray:2 4"/>
+</svg>
+<figcaption><strong>Figure 1.</strong> The source's discrimination circuit, redrawn with time slices. Read each dashed line downward to get the state at that moment. The rightmost tensor slot is the top wire (qubit 0), the one that is measured. The source figure calls the leftovers \(\ket{\pi_0}, \ket{\pi_1}\); here they are \(\ket{\gamma_0}, \ket{\gamma_1}\), the letters Watrous uses in the lecture. The \(\ket{\gamma}\) at t1 is <em>derived</em> in Step 3, not assumed.</figcaption>
+</figure>
+
+<p class="sub">Definition</p>
+<p><span class="label">Reading the figure against the tensor ordering.</span> The input sits on the <em>bottom</em> wires, so in Qiskit's ordering it occupies the <em>leftmost</em> slot. The workspace, including the measured top qubit, sits on the right. So the state at t0 is</p>
+<div class="mjx-wrap">\[ \text{branch }\psi:\ \ket{\psi}\otimes\ket{0\cdots0}, \qquad \text{branch }\phi:\ \ket{\phi}\otimes\ket{0\cdots0}. \]</div>
+<p><span class="label">"Perfect", as numbers.</span> Write \(p_\psi(b)\) for the probability that the top qubit reads \(b\) when the input is \(\ket{\psi}\), and \(p_\phi(b)\) for the same with input \(\ket{\phi}\). Perfect discrimination means \(p_\psi(0) = 1\) and \(p_\phi(1) = 1\).</p>
+
+<p class="sub">Verification: dimensions</p>
+<p>If the input has \(m\) qubits and there are \(k\) workspace qubits, the whole register has \(m+k\) qubits, so \(U\) is a \(2^{m+k}\times 2^{m+k}\) unitary matrix. In the concrete example of Step 2, \(m = k = 1\) and \(U\) is \(4\times 4\) (\(2^{1+1} = 4\)).</p>
+
+<div class="box note">
+<p><span class="label">A note on ordering.</span> Some write the measured qubit first, \(U(\ket{\psi}\ket{0\cdots0})\) \(= \ket{0}\ket{\gamma_0}\). The source document, like this course, uses Qiskit's convention (top wire = rightmost slot) and writes \(\ket{\gamma_0}\otimes\ket{0}\). The proof is word-for-word the same either way, because it only ever uses "the measured qubit is in its own tensor slot".</p>
+</div>
+
+<p class="sub">Meaning</p>
+<p>The figure allows any number of workspace qubits and any unitary \(U\), so it covers every circuit that ends by reading a one-bit decision from a single qubit. A statement proved about Figure 1 is therefore a statement about all such machines at once.</p>
+
+<div class="box key">
+<p class="label">Digest</p>
+<p>Perfect discrimination = a circuit whose top-qubit measurement gives 0 with probability 1 on \(\ket{\psi}\) and 1 with probability 1 on \(\ket{\phi}\).</p>
+</div>
+
+<div class="checkpoint" data-kind="number" data-answer="0" data-tol="0.01">
+<p class="label">Checkpoint 1</p>
+<p>A perfect machine is fed \(\ket{\phi}\). What is \(p_\phi(0)\), the probability that its top qubit reads <code>0</code>? Type a number.</p>
+<div class="cp-controls js-only">
+<input type="text" inputmode="decimal" autocomplete="off" aria-label="Your answer for checkpoint 1" placeholder="e.g. 0.5">
+<button type="button" class="btn primary cp-check">Check</button>
+<button type="button" class="btn cp-tried">I've tried it</button>
+<span class="cp-feedback" aria-live="polite"></span>
+</div>
+<details>
+<summary>Answer and working (open after you commit)</summary>
+<p><strong>\(p_\phi(0) = 0\).</strong> The top qubit has only two outcomes, so \(p_\phi(0) + p_\phi(1) = 1\). Perfect means \(p_\phi(1) = 1\), so \(p_\phi(0) = 1 - 1 = 0\). The full table a perfect machine must produce:</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>input</th><th>P(top reads 0)</th><th>P(top reads 1)</th></tr></thead>
+<tbody>
+<tr><td class="ps">\(\ket{\psi}\)</td><td>1</td><td>0</td></tr>
+<tr><td class="ph">\(\ket{\phi}\)</td><td>0</td><td>1</td></tr>
+</tbody>
+</table>
+</div>
+<p>The two zeros are what "never wrong" means. In Step 3 a zero probability will force a zero amplitude, and that is where the proof gets its grip.</p>
+</details>
+</div>
+
+<nav class="step-nav js-only" aria-label="Step navigation">
+<button type="button" class="btn nav-back">Back</button>
+<button type="button" class="btn primary nav-next">Next step</button>
+<span class="nav-hint" aria-live="polite"></span>
+</nav>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 1</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ============================================================</span>
+<span class="c1"># SITTING 7: perfect state discrimination requires orthogonality</span>
+<span class="c1"># (uses only np, QuantumCircuit, Operator, Statevector, show</span>
+<span class="c1">#  from the top of this cell; every new name starts with disc_)</span>
+<span class="c1"># ============================================================</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qiskit.quantum_info</span><span class="w"> </span><span class="kn">import</span> <span class="n">random_unitary</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">disc_probs</span><span class="p">(</span><span class="n">state</span><span class="p">):</span>
+    <span class="c1"># outcome probabilities of a standard-basis measurement, rounded</span>
+    <span class="k">return</span> <span class="p">{</span><span class="nb">str</span><span class="p">(</span><span class="n">k</span><span class="p">):</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">v</span><span class="p">),</span> <span class="mi">4</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">state</span><span class="o">.</span><span class="n">probabilities_dict</span><span class="p">()</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">v</span> <span class="o">&gt;</span> <span class="mf">1e-9</span><span class="p">}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">disc_amps</span><span class="p">(</span><span class="n">state</span><span class="p">):</span>
+    <span class="c1"># real amplitudes in the order 00, 01, 10, 11 (+0.0 removes &quot;-0.&quot;)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.0</span>
+
+<span class="n">disc_0</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;0&#39;</span><span class="p">)</span>
+<span class="n">disc_1</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;1&#39;</span><span class="p">)</span>
+<span class="n">disc_p</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;+&#39;</span><span class="p">)</span>
+<span class="n">disc_m</span> <span class="o">=</span> <span class="n">Statevector</span><span class="o">.</span><span class="n">from_label</span><span class="p">(</span><span class="s1">&#39;-&#39;</span><span class="p">)</span>
+
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 1: The task, as a circuit&quot;</span><span class="p">)</span>
+<span class="c1"># input on the BOTTOM wire(s) = LEFT tensor slot; workspace on top = RIGHT slot</span>
+<span class="c1"># m input qubits + k workspace qubits  -&gt;  U is 2^(m+k) x 2^(m+k)</span>
+<span class="n">disc_nin</span><span class="p">,</span> <span class="n">disc_nws</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span>                    <span class="c1"># the concrete example of Step 2</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;m =&quot;</span><span class="p">,</span> <span class="n">disc_nin</span><span class="p">,</span> <span class="s2">&quot;, k =&quot;</span><span class="p">,</span> <span class="n">disc_nws</span><span class="p">,</span> <span class="s2">&quot; -&gt;  U is&quot;</span><span class="p">,</span>
+      <span class="mi">2</span><span class="o">**</span><span class="p">(</span><span class="n">disc_nin</span> <span class="o">+</span> <span class="n">disc_nws</span><span class="p">),</span> <span class="s2">&quot;x&quot;</span><span class="p">,</span> <span class="mi">2</span><span class="o">**</span><span class="p">(</span><span class="n">disc_nin</span> <span class="o">+</span> <span class="n">disc_nws</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;basis order 00, 01, 10, 11: the measured top qubit (q0) is the RIGHT symbol&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;perfect means  P(top = 0 | ψ) = 1  and  P(top = 1 | φ) = 1&quot;</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 1: The task, as a circuit
+============================================================
+m = 1 , k = 1  -&gt;  U is 4 x 4
+basis order 00, 01, 10, 11: the measured top qubit (q0) is the RIGHT symbol
+perfect means  P(top = 0 | ψ) = 1  and  P(top = 1 | φ) = 1
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<section class="step" id="step-2" data-step="2">
+<div class="progress"><span class="progress-text">Step 2 of 6</span><span class="dots js-only"></span></div>
+<h2 tabindex="-1">2. A concrete machine: \(\ket{+}\) versus \(\ket{-}\)</h2>
+
+<p class="sub">Intuition</p>
+<p>Before proving anything, let us see one machine that works. The two states are \(\ket{+} = (\ket{0}+\ket{1})/\sqrt2\) and \(\ket{-} = (\ket{0}-\ket{1})/\sqrt2\). You already know \(\ip{+}{-} = \tfrac12 - \tfrac12 = 0\).</p>
+
+<p>The simplest machine uses no workspace at all: apply \(H\), then measure. Since \(H\ket{+}=\ket{0}\) and \(H\ket{-}=\ket{1}\), the readout is 0 with probability 1 for \(\ket{+}\) and 1 with probability 1 for \(\ket{-}\) (Colab Step 2 prints <code>{'0': 1.0}</code> and <code>{'1': 1.0}</code>).</p>
+
+<p class="sub">Concrete picture</p>
+<p>To match the source figure exactly (input on the bottom, measure a workspace qubit on top) use two wires: <code>h(1)</code> on the input, then <code>cx(1, 0)</code> to copy the resulting bit up to the top wire.</p>
+
+<figure>
+<svg viewBox="0 0 700 300" role="img" aria-label="Two-qubit circuit: q0 top starts |0>, q1 bottom holds |+> or |->. H on q1, then CNOT with control q1 and target q0, then measure q0. States at four time slices for input |+>; for input |-> only the start state is shown and the rest are question marks.">
+  <text class="t" x="100" y="65" text-anchor="end">q0: |0⟩</text>
+  <text class="tacc" x="100" y="145" text-anchor="end">q1: |±⟩</text>
+  <line class="w" x1="108" y1="60" x2="455" y2="60"/>
+  <line class="w" x1="108" y1="140" x2="560" y2="140"/>
+  <rect class="gate" x="196" y="120" width="40" height="40" rx="3"/>
+  <text class="t" x="216" y="146" text-anchor="middle" style="font-weight:700">H</text>
+  <line class="w" x1="340" y1="140" x2="340" y2="46"/>
+  <circle class="dot" cx="340" cy="140" r="6"/>
+  <circle class="meter" cx="340" cy="60" r="14"/>
+  <line class="w" x1="326" y1="60" x2="354" y2="60"/>
+  <line class="w" x1="340" y1="46" x2="340" y2="74"/>
+  <rect class="meter" x="455" y="38" width="44" height="44" rx="3"/>
+  <path class="cw" d="M 463 71 A 14 14 0 0 1 491 71"/>
+  <line class="cw" x1="477" y1="71" x2="488" y2="51"/>
+  <line class="cw" x1="499" y1="56" x2="560" y2="56"/>
+  <line class="cw" x1="499" y1="64" x2="560" y2="64"/>
+  <line class="dash" x1="150" y1="22" x2="150" y2="180"/>
+  <line class="dash" x1="280" y1="22" x2="280" y2="180"/>
+  <line class="dash" x1="405" y1="22" x2="405" y2="180"/>
+  <line class="dash" x1="600" y1="22" x2="600" y2="180"/>
+  <text class="tm" x="150" y="16" text-anchor="middle">t0</text>
+  <text class="tm" x="280" y="16" text-anchor="middle">t1 (after H)</text>
+  <text class="tm" x="405" y="16" text-anchor="middle">t2 (after CX)</text>
+  <text class="tm" x="600" y="16" text-anchor="middle">t3 (readout)</text>
+  <text class="tteal" x="6" y="230">|+⟩:</text>
+  <text class="trose" x="6" y="275">|−⟩:</text>
+  <text class="tteal" x="150" y="230" text-anchor="middle">(|00⟩+|10⟩)/√2</text>
+  <text class="trose" x="150" y="275" text-anchor="middle">(|00⟩−|10⟩)/√2</text>
+  <text class="tteal" x="280" y="230" text-anchor="middle">|00⟩</text>
+  <text class="tamber" x="280" y="275" text-anchor="middle">?</text>
+  <text class="tteal" x="405" y="230" text-anchor="middle">|0⟩⊗|0⟩</text>
+  <text class="tamber" x="405" y="275" text-anchor="middle">?</text>
+  <text class="tteal" x="600" y="230" text-anchor="middle">0 (prob 1)</text>
+  <text class="tamber" x="600" y="275" text-anchor="middle">?</text>
+  <text class="tm" x="405" y="296" text-anchor="middle">γ₀ = |0⟩, γ₁ = ?</text>
+  <line class="dash" x1="50" y1="200" x2="692" y2="200" style="stroke-dasharray:2 4"/>
+</svg>
+<figcaption><strong>Figure 2.</strong> Figure 1 made concrete with one input qubit (q1, bottom) and one workspace qubit (q0, top). The left symbol in each ket is q1, the right symbol is q0. The amber question marks in the rose row are this step's checkpoint; the completed figure is in the answer box.</figcaption>
+</figure>
+
+<p class="sub">Definition</p>
+<p>Here \(m = k = 1\). The input \(\ket{\pm}\) is on q1 (the left slot), the workspace q0 (the right slot) starts in \(\ket{0}\), so the start state is \(\ket{\pm}\otimes\ket{0}\). The machine's unitary is "<code>h(1)</code>, then <code>cx(1, 0)</code>", a \(4\times4\) matrix.</p>
+
+<p class="sub">Derivation: the teal branch, step by step</p>
+<ol>
+<li><strong>t0.</strong> \(\ket{+}\otimes\ket{0}\) \(= \tfrac{1}{\sqrt2}(\ket{0}+\ket{1})\otimes\ket{0}\) \(= \tfrac{1}{\sqrt2}(\ket{00}+\ket{10})\). Amplitudes in the order \(00,01,10,11\): \((0.7071,\ 0,\ 0.7071,\ 0)\).</li>
+<li><strong>t1.</strong> \(H\) acts on q1, the <em>left</em> slot: \(H\ket{+}\otimes\ket{0}\) \(= \ket{0}\otimes\ket{0}\) \(= \ket{00}\).</li>
+<li><strong>t2.</strong> <code>cx(1, 0)</code>: control q1 (left symbol) is 0, so nothing flips: \(\ket{00} = \ket{0}\otimes\ket{0}\).</li>
+<li><strong>t3.</strong> The top qubit (right symbol) is 0 with probability 1.</li>
+</ol>
+<p><span class="label">The rose branch starts the same way.</span> \(\ket{-}\otimes\ket{0}\) \(= \tfrac{1}{\sqrt2}(\ket{00}-\ket{10})\), amplitudes \((0.7071,\ 0,\ -0.7071,\ 0)\). Carrying it through t1, t2 and t3 is the checkpoint below.</p>
+
+<p class="sub">Verification</p>
+<p>Colab Step 2 prints, for input \(\ket{+}\), the amplitudes after \(U\) as <code>[1. 0. 0. 0.]</code> and <code>P(top qubit = 0, 1)</code> as <code>[1. 0.]</code>: the teal trace above, exactly. (It prints the \(\ket{-}\) line too; predict it before you look.)</p>
+
+<p class="sub">Meaning</p>
+<p>For this pair, Figure 1 is not just a picture: a real two-gate circuit meets the definition of Step 1. The <code>h</code> turns the difference between \(\ket{+}\) and \(\ket{-}\) (a relative phase) into a difference of bit values, and the <code>cx</code> moves that bit to the wire we measure.</p>
+
+<div class="box key">
+<p class="label">Digest</p>
+<p>At t2 the teal branch has the shape (something) \(\otimes\) (a definite top bit): \(\ket{\gamma_0}\otimes\ket{0}\) with \(\ket{\gamma_0}=\ket{0}\). The proof will show this shape is forced.</p>
+</div>
+
+<div class="checkpoint" data-kind="number" data-answer="1" data-tol="0.01">
+<p class="label">Checkpoint 2</p>
+<p>Feed in \(\ket{-}\). Write down the state at t1 and at t2, then predict: what value does the measured top qubit (q0) show? Type <code>0</code> or <code>1</code>.</p>
+<div class="cp-controls js-only">
+<input type="text" inputmode="decimal" autocomplete="off" aria-label="Your answer for checkpoint 2" placeholder="0 or 1">
+<button type="button" class="btn primary cp-check">Check</button>
+<button type="button" class="btn cp-tried">I've tried it</button>
+<span class="cp-feedback" aria-live="polite"></span>
+</div>
+<details>
+<summary>Answer and working (open after you commit)</summary>
+<p><strong>The top qubit reads 1, with probability 1.</strong></p>
+<p><span class="label">The rose branch.</span> \(\ket{-}\otimes\ket{0}\) \(= \tfrac{1}{\sqrt2}(\ket{00}-\ket{10})\), amplitudes \((0.7071,\ 0,\ -0.7071,\ 0)\). After \(H\) on q1: \(\ket{1}\otimes\ket{0}=\ket{10}\). The control q1 is now 1, so the target q0 flips: \(\ket{11} = \ket{1}\otimes\ket{1}\). The top qubit reads 1 with probability 1.</p>
+<figure>
+<svg viewBox="0 0 700 300" role="img" aria-label="Two-qubit circuit: q0 top starts |0>, q1 bottom holds |+> or |->. H on q1, then CNOT with control q1 and target q0, then measure q0. States at four time slices for both inputs.">
+  <text class="t" x="100" y="65" text-anchor="end">q0: |0⟩</text>
+  <text class="tacc" x="100" y="145" text-anchor="end">q1: |±⟩</text>
+  <line class="w" x1="108" y1="60" x2="455" y2="60"/>
+  <line class="w" x1="108" y1="140" x2="560" y2="140"/>
+  <!-- H on q1 -->
+  <rect class="gate" x="196" y="120" width="40" height="40" rx="3"/>
+  <text class="t" x="216" y="146" text-anchor="middle" style="font-weight:700">H</text>
+  <!-- CNOT control q1 target q0 -->
+  <line class="w" x1="340" y1="140" x2="340" y2="46"/>
+  <circle class="dot" cx="340" cy="140" r="6"/>
+  <circle class="meter" cx="340" cy="60" r="14"/>
+  <line class="w" x1="326" y1="60" x2="354" y2="60"/>
+  <line class="w" x1="340" y1="46" x2="340" y2="74"/>
+  <!-- meter -->
+  <rect class="meter" x="455" y="38" width="44" height="44" rx="3"/>
+  <path class="cw" d="M 463 71 A 14 14 0 0 1 491 71"/>
+  <line class="cw" x1="477" y1="71" x2="488" y2="51"/>
+  <line class="cw" x1="499" y1="56" x2="560" y2="56"/>
+  <line class="cw" x1="499" y1="64" x2="560" y2="64"/>
+  <!-- slices -->
+  <line class="dash" x1="150" y1="22" x2="150" y2="180"/>
+  <line class="dash" x1="280" y1="22" x2="280" y2="180"/>
+  <line class="dash" x1="405" y1="22" x2="405" y2="180"/>
+  <line class="dash" x1="600" y1="22" x2="600" y2="180"/>
+  <text class="tm" x="150" y="16" text-anchor="middle">t0</text>
+  <text class="tm" x="280" y="16" text-anchor="middle">t1 (after H)</text>
+  <text class="tm" x="405" y="16" text-anchor="middle">t2 (after CX)</text>
+  <text class="tm" x="600" y="16" text-anchor="middle">t3 (readout)</text>
+  <!-- states -->
+  <text class="tteal" x="6" y="230">|+⟩:</text>
+  <text class="trose" x="6" y="275">|−⟩:</text>
+  <text class="tteal" x="150" y="230" text-anchor="middle">(|00⟩+|10⟩)/√2</text>
+  <text class="trose" x="150" y="275" text-anchor="middle">(|00⟩−|10⟩)/√2</text>
+  <text class="tteal" x="280" y="230" text-anchor="middle">|00⟩</text>
+  <text class="trose" x="280" y="275" text-anchor="middle">|10⟩</text>
+  <text class="tteal" x="405" y="230" text-anchor="middle">|0⟩⊗|0⟩</text>
+  <text class="trose" x="405" y="275" text-anchor="middle">|1⟩⊗|1⟩</text>
+  <text class="tteal" x="600" y="230" text-anchor="middle">0 (prob 1)</text>
+  <text class="trose" x="600" y="275" text-anchor="middle">1 (prob 1)</text>
+  <text class="tm" x="405" y="296" text-anchor="middle">γ₀ = |0⟩, γ₁ = |1⟩</text>
+  <line class="dash" x1="50" y1="200" x2="692" y2="200" style="stroke-dasharray:2 4"/>
+</svg>
+<figcaption><strong>Figure 2, completed.</strong> Both branches traced through every time slice. The left symbol in each ket is q1, the right symbol is q0.</figcaption>
+</figure>
+<p>Colab Step 2 prints exactly these amplitudes: after \(U\), <code>[1. 0. 0. 0.]</code> for \(\ket{+}\) and <code>[0. 0. 0. 1.]</code> for \(\ket{-}\), and <code>P(top qubit = 0, 1)</code> of <code>[1. 0.]</code> and <code>[0. 1.]</code>.</p>
+<p><span class="label">Key takeaway.</span> At t2 each branch has the shape (something) \(\otimes\) (a definite top bit): \(\ket{\gamma_0}\otimes\ket{0}\) with \(\ket{\gamma_0}=\ket{0}\), and \(\ket{\gamma_1}\otimes\ket{1}\) with \(\ket{\gamma_1}=\ket{1}\). The proof will show this shape is forced.</p>
+</details>
+</div>
+
+<nav class="step-nav js-only" aria-label="Step navigation">
+<button type="button" class="btn nav-back">Back</button>
+<button type="button" class="btn primary nav-next">Next step</button>
+<span class="nav-hint" aria-live="polite"></span>
+</nav>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 2</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 2: A concrete machine: |+&gt; versus |-&gt;&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;-- one wire: apply H, then measure&quot;</span><span class="p">)</span>
+<span class="n">disc_H</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">disc_H</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;input |+&gt;  -&gt;&quot;</span><span class="p">,</span> <span class="n">disc_probs</span><span class="p">(</span><span class="n">disc_p</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">disc_H</span><span class="p">)))</span>     <span class="c1"># {&#39;0&#39;: 1.0}</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;input |-&gt;  -&gt;&quot;</span><span class="p">,</span> <span class="n">disc_probs</span><span class="p">(</span><span class="n">disc_m</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">disc_H</span><span class="p">)))</span>     <span class="c1"># {&#39;1&#39;: 1.0}</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;&lt;+|-&gt; =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">disc_p</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">disc_m</span><span class="p">)</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.0</span><span class="p">)</span>         <span class="c1"># 0 : orthogonal</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;-- two wires, as in the source figure: input on the BOTTOM wire&quot;</span><span class="p">)</span>
+<span class="c1"># qubit 0 (top) = workspace |0&gt;, the one we measure</span>
+<span class="c1"># qubit 1 (bottom) = input |+&gt; or |-&gt;</span>
+<span class="c1"># state at the start = |input&gt; ⊗ |0&gt;   (bottom wire = LEFT slot)</span>
+<span class="n">disc_U</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">disc_U</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>          <span class="c1"># turn |+&gt;/|-&gt; into |0&gt;/|1&gt; on the input wire</span>
+<span class="n">disc_U</span><span class="o">.</span><span class="n">cx</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>      <span class="c1"># copy that bit onto the top wire</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">disc_U</span><span class="o">.</span><span class="n">draw</span><span class="p">())</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">inp</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&quot;|+&gt;&quot;</span><span class="p">,</span> <span class="n">disc_p</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;|-&gt;&quot;</span><span class="p">,</span> <span class="n">disc_m</span><span class="p">)]:</span>          <span class="c1"># Step 2 checkpoint: predict |-&gt; first</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">inp</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">disc_0</span><span class="p">)</span>                                    <span class="c1"># |input&gt; ⊗ |0&gt;</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;input&quot;</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="s2">&quot;: start  &quot;</span><span class="p">,</span> <span class="n">disc_amps</span><span class="p">(</span><span class="n">s</span><span class="p">))</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="n">s</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">disc_U</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;            after U&quot;</span><span class="p">,</span> <span class="n">disc_amps</span><span class="p">(</span><span class="n">s</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;            P(top qubit = 0, 1) =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">probabilities</span><span class="p">([</span><span class="mi">0</span><span class="p">]),</span> <span class="mi">4</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.0</span><span class="p">)</span>
+<span class="c1"># expect: |+&gt; -&gt; |00&gt; (top reads 0),  |-&gt; -&gt; |11&gt; (top reads 1)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 2: A concrete machine: |+&gt; versus |-&gt;
+============================================================
+-- one wire: apply H, then measure
+input |+&gt;  -&gt; {&#x27;0&#x27;: 1.0}
+input |-&gt;  -&gt; {&#x27;1&#x27;: 1.0}
+&lt;+|-&gt; = 0.0
+-- two wires, as in the source figure: input on the BOTTOM wire
+          ┌───┐
+q_0: ─────┤ X ├
+     ┌───┐└─┬─┘
+q_1: ┤ H ├──■──
+     └───┘     
+input |+&gt; : start   [0.7071 0.     0.7071 0.    ]
+            after U [1. 0. 0. 0.]
+            P(top qubit = 0, 1) = [1. 0.]
+input |-&gt; : start   [ 0.7071  0.     -0.7071  0.    ]
+            after U [0. 0. 0. 1.]
+            P(top qubit = 0, 1) = [0. 1.]
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<section class="step" id="step-3" data-step="3">
+<div class="progress"><span class="progress-text">Step 3 of 6</span><span class="dots js-only"></span></div>
+<h2 tabindex="-1">3. Three small facts the proof needs</h2>
+
+<p>The proof in Step 4 is six short lines, and each line uses one of three facts. This step builds the three facts one at a time, so that Step 4 is only assembly.</p>
+
+<h3>Fact (a): a certain outcome forces a product form</h3>
+
+<p><span class="label">Intuition.</span> If the top qubit reads 0 with probability 1, then every piece of the state in which the top qubit is 1 must have amplitude zero. What is left is "anything on the other wires" times \(\ket{0}\) on top.</p>
+
+<figure>
+<svg viewBox="0 0 700 270" role="img" aria-label="Two-by-two grid of amplitudes w00, w01, w10, w11. Rows are the bottom qubit q1, columns are the top qubit q0. The column q0=1 is shaded amber and must be zero if the top qubit reads 0 with certainty. The remaining column gives gamma0 = w00|0> + w10|1>.">
+  <text class="tm" x="250" y="30" text-anchor="middle">top qubit q0 = right symbol</text>
+  <text class="tteal" x="200" y="56" text-anchor="middle">q0 = 0</text>
+  <text class="tamber" x="320" y="56" text-anchor="middle">q0 = 1</text>
+  <text class="tm" x="58" y="118" text-anchor="middle">q1 = 0</text>
+  <text class="tm" x="58" y="188" text-anchor="middle">q1 = 1</text>
+  <text class="tm" x="20" y="152" transform="rotate(-90 20 152)" text-anchor="middle">bottom q1 = left symbol</text>
+  <rect class="cellk" x="140" y="70" width="120" height="70"/>
+  <rect class="cellx" x="260" y="70" width="120" height="70"/>
+  <rect class="cellk" x="140" y="140" width="120" height="70"/>
+  <rect class="cellx" x="260" y="140" width="120" height="70"/>
+  <text class="t" x="200" y="110" text-anchor="middle">w₀₀</text>
+  <text class="t" x="200" y="180" text-anchor="middle">w₁₀</text>
+  <text class="tamber" x="320" y="104" text-anchor="middle">w₀₁</text>
+  <text class="tamber" x="320" y="124" text-anchor="middle">must be 0</text>
+  <text class="tamber" x="320" y="174" text-anchor="middle">w₁₁</text>
+  <text class="tamber" x="320" y="194" text-anchor="middle">must be 0</text>
+  <text class="tteal" x="200" y="236" text-anchor="middle">P(q0=0) = |w₀₀|²+|w₁₀|²</text>
+  <text class="tamber" x="320" y="258" text-anchor="middle">P(q0=1) = |w₀₁|²+|w₁₁|² = 0</text>
+  <!-- arrow to result -->
+  <line class="arr" x1="392" y1="140" x2="440" y2="140"/>
+  <polygon class="arrhead" points="440,134 452,140 440,146"/>
+  <text class="ts" x="462" y="110">what is left:</text>
+  <text class="tteal" x="462" y="140">(w₀₀|0⟩+w₁₀|1⟩)⊗|0⟩</text>
+  <text class="tteal" x="462" y="166">= |γ₀⟩ ⊗ |0⟩</text>
+  <text class="tm" x="462" y="196">|+⟩ example at t2:</text>
+  <text class="tm" x="462" y="216">w = (1, 0, 0, 0)</text>
+  <text class="tm" x="462" y="236">γ₀ = (1, 0) = |0⟩</text>
+</svg>
+<figcaption><strong>Figure 3.</strong> Why "reads 0 with certainty" forces \(\ket{\gamma_0}\otimes\ket{0}\). Rows are the bottom qubit, columns are the top (measured) qubit. Probability 1 for column 0 means probability 0 for the amber column, so both amber amplitudes vanish.</figcaption>
+</figure>
+
+<p><span class="label">The derivation, for two qubits.</span> Write the state after \(U\) as \(\ket{w}\) \(= w_{00}\ket{00}\) \(+w_{01}\ket{01}\) \(+w_{10}\ket{10}\) \(+w_{11}\ket{11}\). Group the terms by the right symbol (the top qubit):</p>
+<div class="mjx-wrap">\[ \ket{w} = \big(w_{00}\ket{0}+w_{10}\ket{1}\big)\otimes\ket{0} \;+\; \big(w_{01}\ket{0}+w_{11}\ket{1}\big)\otimes\ket{1}. \]</div>
+<p>Measuring only the top qubit gives 1 with probability \(|w_{01}|^2+|w_{11}|^2\) (the projection \(I\otimes\ket{1}\bra{1}\) from Sitting 3b keeps exactly those two amplitudes). If that probability is 0, a sum of non-negative numbers is 0, so each is 0: \(w_{01}=w_{11}=0\). Then</p>
+<div class="mjx-wrap">\[ \ket{w} = \ket{\gamma_0}\otimes\ket{0}, \qquad \ket{\gamma_0} = w_{00}\ket{0}+w_{10}\ket{1}. \]</div>
+<p>\(\ket{\gamma_0}\) is a unit vector, because \(\ip{w}{w}=1\) and the only surviving amplitudes are \(w_{00}, w_{10}\). With more wires nothing changes: "the other wires" just has more amplitudes in it. In the same way, "reads 1 with certainty" forces \(\ket{\gamma_1}\otimes\ket{1}\).</p>
+<p><span class="label">Verification.</span> The teal branch of Step 2 at t2 has \(w = (1, 0, 0, 0)\): the amber amplitudes \(w_{01}, w_{11}\) are indeed 0, and \(\ket{\gamma_0} = (1, 0) = \ket{0}\) (the bottom-right note in Figure 3).</p>
+<p><span class="label">Fact (a).</span> \(U(\ket{\psi}\otimes\ket{0\cdots0})\) \(= \ket{\gamma_0}\otimes\ket{0}\) and \(U(\ket{\phi}\otimes\ket{0\cdots0})\) \(= \ket{\gamma_1}\otimes\ket{1}\), for some unit vectors \(\ket{\gamma_0},\ket{\gamma_1}\) we know nothing else about.</p>
+
+<h3>Fact (b): a unitary preserves inner products</h3>
+
+<p><span class="label">Intuition.</span> A unitary is a rigid rotation (possibly with reflections and phases) of the whole state space. Rigid motions do not change angles, and the inner product is the "angle" between two states.</p>
+<p><span class="label">Derivation.</span> Let \(\ket{a'} = U\ket{a}\) and \(\ket{b'} = U\ket{b}\).</p>
+<ol>
+<li>The bra of \(\ket{a'}\) is its conjugate transpose: \(\bra{a'}\) \(= (U\ket{a})^\dagger\) \(= \bra{a}U^\dagger\). (Transpose reverses the order of a product; conjugation acts on every entry.)</li>
+<li>So \(\ip{a'}{b'} = \bra{a}U^\dagger\,U\ket{b}\).</li>
+<li>Unitary means \(U^\dagger U = I\) (Sitting 3a: the columns are orthonormal). So \(\ip{a'}{b'} = \bra{a}I\ket{b} = \ip{a}{b}\).</li>
+</ol>
+<p><span class="label">Numerical check (Colab Step 3).</span> Take \(\ket{a} = \ket{0}\otimes\ket{0}\) and \(\ket{b} = \ket{+}\otimes\ket{0}\), and a random \(4\times4\) unitary (<code>random_unitary(4, seed=7)</code>). Before: \(\ip{a}{b} = 0.7071\). After: \(0.7071\) again. Yet the vectors themselves have moved a lot: \(U\ket{a}\) has amplitudes \((0.001-0.564i,\) \(-0.191-0.772i,\) \(-0.206+0.066i,\) \(0.044-0.02i)\). Every amplitude changed, the inner product did not.</p>
+
+<h3>Fact (c): inner products of tensor products factorise</h3>
+
+<p><span class="label">Statement.</span></p>
+<div class="mjx-wrap">\[ \big(\bra{a}\otimes\bra{b}\big)\big(\ket{c}\otimes\ket{d}\big) = \ip{a}{c}\,\ip{b}{d}. \]</div>
+<p><span class="label">Derivation.</span> The amplitude of \(\ket{a}\otimes\ket{b}\) at basis state \(\ket{i\,j}\) is \(a_i b_j\) (first slot index \(i\), second slot index \(j\)). The inner product conjugates the bra's amplitudes and sums over all basis states:</p>
+<div class="mjx-wrap">\[ \sum_{i}\sum_{j} \overline{a_i b_j}\; c_i d_j \;=\; \sum_i\sum_j \big(\overline{a_i}\,c_i\big)\big(\overline{b_j}\,d_j\big) \;=\; \Big(\sum_i \overline{a_i}\,c_i\Big)\Big(\sum_j \overline{b_j}\,d_j\Big). \]</div>
+<p>First equality: the conjugate of a product is the product of conjugates, then regroup (multiplication of numbers commutes). Second equality: each term is (something depending only on \(i\)) times (something depending only on \(j\)), so the double sum splits into a product of two single sums, exactly like \((x_0+x_1)(y_0+y_1)\) \(= x_0y_0+x_0y_1+x_1y_0+x_1y_1\) read backwards.</p>
+
+<figure>
+<svg viewBox="0 0 700 280" role="img" aria-label="Grid for <+0|+1>: left margin conj(a_i) c_i = 0.5 and 0.5; top margin conj(b_j) d_j = 0 and 0, shaded amber; every cell is 0; total 0 = 1 x 0.">
+  <text class="ts" x="20" y="28">The proof's case: ⟨+ 0|+ 1⟩, so a = |+⟩, b = |0⟩, c = |+⟩, d = |1⟩</text>
+  <text class="tm" x="300" y="66" text-anchor="middle">j = 0</text>
+  <text class="tm" x="420" y="66" text-anchor="middle">j = 1</text>
+  <text class="tamber" x="300" y="88" text-anchor="middle">b̄₀d₀ = 0</text>
+  <text class="tamber" x="420" y="88" text-anchor="middle">b̄₁d₁ = 0</text>
+  <text class="tm" x="20" y="135">i = 0</text>
+  <text class="tm" x="20" y="205">i = 1</text>
+  <text class="tteal" x="225" y="135" text-anchor="end">ā₀c₀ = 0.5</text>
+  <text class="tteal" x="225" y="205" text-anchor="end">ā₁c₁ = 0.5</text>
+  <rect class="cellx" x="240" y="100" width="120" height="60"/>
+  <rect class="cellx" x="360" y="100" width="120" height="60"/>
+  <rect class="cellx" x="240" y="160" width="120" height="60"/>
+  <rect class="cellx" x="360" y="160" width="120" height="60"/>
+  <text class="t" x="300" y="135" text-anchor="middle">0</text>
+  <text class="t" x="420" y="135" text-anchor="middle">0</text>
+  <text class="t" x="300" y="205" text-anchor="middle">0</text>
+  <text class="t" x="420" y="205" text-anchor="middle">0</text>
+  <text class="ts" x="500" y="120">each cell =</text>
+  <text class="ts" x="500" y="138">(row label) × (column label)</text>
+  <text class="ts" x="500" y="176">sum of all cells</text>
+  <text class="tamber" x="500" y="198">= 0</text>
+  <text class="ts" x="20" y="256">(sum of row labels) × (sum of column labels) = (0.5 + 0.5) × (0 + 0) = 1 × 0 = ⟨+|+⟩⟨0|1⟩</text>
+</svg>
+<figcaption><strong>Figure 3b.</strong> The double sum as a grid, for the case the proof needs. Each cell is a row label (first slot) times a column label (second slot). The second slots hold \(\ket{0}\) and \(\ket{1}\), so every column label is 0 (amber), and the whole grid is 0 even though the first slots agree perfectly (row total 1).</figcaption>
+</figure>
+
+<p><span class="label">The case the proof needs.</span> If the second slots are orthogonal, the whole inner product dies, no matter what the first slots are. Example: \(\big(\bra{+}\otimes\bra{0}\big)\big(\ket{+}\otimes\ket{1}\big)\) \(= \ip{+}{+}\ip{0}{1}\) \(= 1\times 0\) \(= 0\) (Colab Step 3 prints <code>&lt;+0|+1&gt; = 0.0</code>). Two states that are <em>identical</em> on the first wire are still orthogonal if they differ on a wire where they sit in orthogonal states.</p>
+
+<p><span class="label">Meaning.</span> Fact (a) tells you the <em>shape</em> of the outputs, Fact (b) says passing through \(U\) does not change how much two states overlap, and Fact (c) lets you compute that overlap one wire at a time. Together they turn "never wrong" into a statement about \(\ip{\psi}{\phi}\).</p>
+
+<div class="box key">
+<p class="label">Digest: the three facts</p>
+<p>(a) Certainty on the top qubit forces the shape \(\ket{\gamma}\otimes\ket{\text{bit}}\). (b) \(U\) does not change inner products. (c) Inner products of products are products of inner products. Pause here until each one feels like something you could re-derive on paper.</p>
+</div>
+
+<div class="checkpoint" data-kind="number" data-answer="0.70710678" data-tol="0.002">
+<p class="label">Checkpoint 3</p>
+<p>Use Fact (c) to compute \(\ip{+\,+}{0\,+} = \big(\bra{+}\otimes\bra{+}\big)\big(\ket{0}\otimes\ket{+}\big)\). Type a decimal to 4 places (or an expression such as <code>1/sqrt(2)</code>).</p>
+<div class="cp-controls js-only">
+<input type="text" inputmode="decimal" autocomplete="off" aria-label="Your answer for checkpoint 3" placeholder="e.g. 0.25">
+<button type="button" class="btn primary cp-check">Check</button>
+<button type="button" class="btn cp-tried">I've tried it</button>
+<span class="cp-feedback" aria-live="polite"></span>
+</div>
+<details>
+<summary>Answer and working (open after you commit)</summary>
+<p><strong>\(\ip{+\,+}{0\,+} = 1/\sqrt2 \approx 0.7071\).</strong> Factorise slot by slot: \(\ip{+}{0}\,\ip{+}{+}\) \(= \tfrac{1}{\sqrt2}\times 1\) \(= 0.7071\). Here \(\ip{+}{0} = \tfrac{1}{\sqrt2}\cdot 1 + \tfrac{1}{\sqrt2}\cdot 0 = \tfrac{1}{\sqrt2}\) and \(\ip{+}{+} = \tfrac12+\tfrac12 = 1\).</p>
+<figure>
+<svg viewBox="0 0 700 280" role="img" aria-label="Grid for <++|0+>: left margin conj(a_i) c_i = 0.7071 and 0; top margin conj(b_j) d_j = 0.5 and 0.5; cells are products 0.3536, 0.3536, 0, 0; total 0.7071 = 0.7071 x 1.">
+  <text class="ts" x="20" y="28">Example: ⟨+ +|0 +⟩, so a = |+⟩, b = |+⟩, c = |0⟩, d = |+⟩</text>
+  <text class="tm" x="300" y="66" text-anchor="middle">j = 0</text>
+  <text class="tm" x="420" y="66" text-anchor="middle">j = 1</text>
+  <text class="tacc" x="300" y="88" text-anchor="middle">b̄₀d₀ = 0.5</text>
+  <text class="tacc" x="420" y="88" text-anchor="middle">b̄₁d₁ = 0.5</text>
+  <text class="tm" x="20" y="135">i = 0</text>
+  <text class="tm" x="20" y="205">i = 1</text>
+  <text class="tteal" x="225" y="135" text-anchor="end">ā₀c₀ = 0.7071</text>
+  <text class="tteal" x="225" y="205" text-anchor="end">ā₁c₁ = 0</text>
+  <rect class="cell" x="240" y="100" width="120" height="60"/>
+  <rect class="cell" x="360" y="100" width="120" height="60"/>
+  <rect class="cell" x="240" y="160" width="120" height="60"/>
+  <rect class="cell" x="360" y="160" width="120" height="60"/>
+  <text class="t" x="300" y="135" text-anchor="middle">0.3536</text>
+  <text class="t" x="420" y="135" text-anchor="middle">0.3536</text>
+  <text class="t" x="300" y="205" text-anchor="middle">0</text>
+  <text class="t" x="420" y="205" text-anchor="middle">0</text>
+  <text class="ts" x="500" y="120">each cell =</text>
+  <text class="ts" x="500" y="138">(row label) × (column label)</text>
+  <text class="ts" x="500" y="176">sum of all cells</text>
+  <text class="t" x="500" y="198">= 0.7071</text>
+  <text class="ts" x="20" y="256">(sum of row labels) × (sum of column labels) = 0.7071 × (0.5 + 0.5) = 0.7071 × 1 = ⟨+|0⟩⟨+|+⟩</text>
+</svg>
+<figcaption><strong>Figure 4.</strong> The double sum as a grid. Each cell is a product of a row label (from the first slot) and a column label (from the second slot), so adding the whole grid gives (row total) × (column total). Colab Step 3 prints <code>&lt;++|0+&gt; = 0.7071</code> and <code>&lt;+|0&gt;&lt;+|+&gt; = 0.7071</code>.</figcaption>
+</figure>
+<p>The long way (all four cells) and the short way (two single sums multiplied) give the same 0.7071. That equality is Fact (c).</p>
+</details>
+</div>
+
+<nav class="step-nav js-only" aria-label="Step navigation">
+<button type="button" class="btn nav-back">Back</button>
+<button type="button" class="btn primary nav-next">Next step</button>
+<span class="nav-hint" aria-live="polite"></span>
+</nav>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 3</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 3: Three small facts the proof needs&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Fact (a): certain readout -&gt; product form&quot;</span><span class="p">)</span>
+<span class="n">disc_w</span> <span class="o">=</span> <span class="n">disc_p</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">disc_0</span><span class="p">)</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">disc_U</span><span class="p">)</span>                 <span class="c1"># teal branch at t2</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;   |+&gt; branch after U, amplitudes (00,01,10,11):&quot;</span><span class="p">,</span> <span class="n">disc_amps</span><span class="p">(</span><span class="n">disc_w</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;   w01, w11 (top qubit = 1) =&quot;</span><span class="p">,</span> <span class="n">disc_amps</span><span class="p">(</span><span class="n">disc_w</span><span class="p">)[[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">]],</span>
+      <span class="s2">&quot;-&gt;  |γ0&gt; = (w00, w10) =&quot;</span><span class="p">,</span> <span class="n">disc_amps</span><span class="p">(</span><span class="n">disc_w</span><span class="p">)[[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">]])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Fact (b): a unitary preserves inner products (random U, fixed seed)&quot;</span><span class="p">)</span>
+<span class="n">disc_R</span> <span class="o">=</span> <span class="n">random_unitary</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">7</span><span class="p">)</span>
+<span class="n">disc_psi</span> <span class="o">=</span> <span class="n">disc_0</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">disc_0</span><span class="p">)</span>             <span class="c1"># |ψ&gt;⊗|0&gt;,  ψ = |0&gt;</span>
+<span class="n">disc_phi</span> <span class="o">=</span> <span class="n">disc_p</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">disc_0</span><span class="p">)</span>             <span class="c1"># |φ&gt;⊗|0&gt;,  φ = |+&gt;</span>
+<span class="n">before</span> <span class="o">=</span> <span class="n">disc_psi</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">disc_phi</span><span class="p">)</span>
+<span class="n">after</span> <span class="o">=</span> <span class="n">disc_psi</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">disc_R</span><span class="p">)</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">disc_phi</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">disc_R</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;before U :&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">before</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="o">+</span> <span class="mi">0</span><span class="p">)</span>     <span class="c1"># 0.7071</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;after  U :&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">after</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="o">+</span> <span class="mi">0</span><span class="p">)</span>      <span class="c1"># 0.7071 again</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;same ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">before</span><span class="p">,</span> <span class="n">after</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;but the individual amplitudes changed a lot, e.g. U|ψ0&gt; =&quot;</span><span class="p">,</span>
+      <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">disc_psi</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">disc_R</span><span class="p">)</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Fact (c): inner products of tensor products factorise&quot;</span><span class="p">)</span>
+<span class="n">disc_a</span> <span class="o">=</span> <span class="n">disc_p</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">disc_p</span><span class="p">)</span>               <span class="c1"># |+&gt;⊗|+&gt;</span>
+<span class="n">disc_b</span> <span class="o">=</span> <span class="n">disc_0</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">disc_p</span><span class="p">)</span>               <span class="c1"># |0&gt;⊗|+&gt;</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;&lt;++|0+&gt;     =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">disc_a</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">disc_b</span><span class="p">)</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>      <span class="c1"># Step 3 checkpoint</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;&lt;+|0&gt;&lt;+|+&gt;  =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">((</span><span class="n">disc_p</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">disc_0</span><span class="p">)</span> <span class="o">*</span> <span class="n">disc_p</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">disc_p</span><span class="p">))</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="c1"># the proof&#39;s last line: equal left factors, but &lt;0|1&gt; = 0 in the right slot</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;&lt;+0|+1&gt;     =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">disc_p</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">disc_0</span><span class="p">)</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">disc_p</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">disc_1</span><span class="p">))</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.0</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 3: Three small facts the proof needs
+============================================================
+Fact (a): certain readout -&gt; product form
+   |+&gt; branch after U, amplitudes (00,01,10,11): [1. 0. 0. 0.]
+   w01, w11 (top qubit = 1) = [0. 0.] -&gt;  |γ0&gt; = (w00, w10) = [1. 0.]
+Fact (b): a unitary preserves inner products (random U, fixed seed)
+</pre><pre class="out">before U : (0.7071+0j)
+after  U : (0.7071+0j)
+same ? True
+but the individual amplitudes changed a lot, e.g. U|ψ0&gt; = [ 0.001-0.564j -0.191-0.772j -0.206+0.066j  0.044-0.02j ]
+Fact (c): inner products of tensor products factorise
+&lt;++|0+&gt;     = 0.7071
+&lt;+|0&gt;&lt;+|+&gt;  = 0.7071
+&lt;+0|+1&gt;     = 0.0
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<section class="step" id="step-4" data-step="4">
+<div class="progress"><span class="progress-text">Step 4 of 6</span><span class="dots js-only"></span></div>
+<h2 tabindex="-1">4. Watrous's proof: perfect discrimination forces \(\ip{\psi}{\phi}=0\)</h2>
+
+<p class="sub">Intuition</p>
+<p><span class="label">Plain-language statement.</span> If some circuit tells \(\ket{\psi}\) and \(\ket{\phi}\) apart with no error, then the two states were orthogonal to begin with. The overlap of the inputs cannot change inside \(U\) (Fact b), and at the output it splits into one factor per wire (Fact c). If one of those factors is forced to be zero, so is the overlap of the inputs.</p>
+<p><span class="label">Assumptions.</span> \(U\) is unitary; the workspace starts in \(\ket{0\cdots0}\); the top-qubit measurement gives 0 with probability 1 on \(\ket{\psi}\) and 1 with probability 1 on \(\ket{\phi}\).</p>
+
+<p class="sub">Concrete picture</p>
+<figure>
+<svg viewBox="0 0 700 300" role="img" aria-label="Proof structure: branch psi |psi>⊗|0...0> and branch phi |phi>⊗|0...0> enter U; they leave as |gamma0>⊗|0> and |gamma1>⊗|1>. Below, the overlap <psi|phi>·1 is unchanged by U and equals the left-slot factor <gamma0|gamma1> times the right-slot factor <0|1>; both factors are marked with question marks.">
+  <text class="tm" x="150" y="24" text-anchor="middle">t0 (before U)</text>
+  <text class="tm" x="567" y="24" text-anchor="middle">t1 (after U)</text>
+  <text class="tm" x="520" y="46" text-anchor="middle">other wires</text>
+  <text class="tm" x="615" y="46" text-anchor="middle">top qubit</text>
+  <text class="tm" x="12" y="84">branch ψ</text>
+  <text class="tm" x="12" y="144">branch φ</text>
+  <text class="tteal" x="160" y="84" text-anchor="middle">|ψ⟩ ⊗ |0…0⟩</text>
+  <text class="trose" x="160" y="144" text-anchor="middle">|φ⟩ ⊗ |0…0⟩</text>
+  <line class="arr" x1="236" y1="80" x2="288" y2="80"/><polygon class="arrhead" points="288,75 296,80 288,85"/>
+  <line class="arr" x1="236" y1="140" x2="288" y2="140"/><polygon class="arrhead" points="288,135 296,140 288,145"/>
+  <rect class="gate" x="300" y="54" width="100" height="112" rx="4"/>
+  <text class="tU" x="350" y="120" text-anchor="middle">U</text>
+  <line class="arr" x1="404" y1="80" x2="456" y2="80"/><polygon class="arrhead" points="456,75 464,80 456,85"/>
+  <line class="arr" x1="404" y1="140" x2="456" y2="140"/><polygon class="arrhead" points="456,135 464,140 456,145"/>
+  <text class="tteal" x="520" y="84" text-anchor="middle">|γ₀⟩</text>
+  <text class="t" x="567" y="84" text-anchor="middle">⊗</text>
+  <text class="tteal" x="615" y="84" text-anchor="middle">|0⟩</text>
+  <text class="trose" x="520" y="144" text-anchor="middle">|γ₁⟩</text>
+  <text class="t" x="567" y="144" text-anchor="middle">⊗</text>
+  <text class="trose" x="615" y="144" text-anchor="middle">|1⟩</text>
+  <line class="dash" x1="12" y1="186" x2="692" y2="186" style="stroke-dasharray:2 4"/>
+  <text class="tm" x="12" y="208">overlap of the two branches</text>
+  <text class="t" x="160" y="236" text-anchor="middle">⟨ψ|φ⟩·⟨0…0|0…0⟩</text>
+  <text class="t" x="160" y="260" text-anchor="middle">= ⟨ψ|φ⟩ · 1</text>
+  <text class="ts" x="350" y="236" text-anchor="middle">unchanged by U</text>
+  <text class="ts" x="350" y="256" text-anchor="middle">(Fact b)</text>
+  <line class="arr" x1="252" y1="246" x2="282" y2="246"/><polygon class="arrhead" points="282,241 290,246 282,251"/>
+  <line class="arr" x1="410" y1="246" x2="448" y2="246"/><polygon class="arrhead" points="448,241 456,246 448,251"/>
+  <text class="tacc" x="520" y="236" text-anchor="middle">⟨γ₀|γ₁⟩</text>
+  <text class="t" x="567" y="236" text-anchor="middle">×</text>
+  <text class="tacc" x="615" y="236" text-anchor="middle">⟨0|1⟩</text>
+  <text class="tamber" x="520" y="262" text-anchor="middle">= ?</text>
+  <text class="tamber" x="615" y="262" text-anchor="middle">= ?</text>
+  <text class="tm" x="567" y="290" text-anchor="middle">one factor per slot (Fact c)</text>
+</svg>
+<figcaption><strong>Figure 4b.</strong> The proof as a picture. Top: the two branches of Figure 1, with the output shape from Fact (a); the left slot holds all the other wires, the right slot the measured top qubit. Bottom: the overlap of the branches, carried through \(U\) unchanged and then split into one factor per slot. Which factor is decided, and what it equals, is the checkpoint.</figcaption>
+</figure>
+
+<p class="sub">Derivation: the proof, one equality per line</p>
+<ol class="chain">
+<li>\(\ip{\psi}{\phi}\) \(= \ip{\psi}{\phi}\cdot\ip{0\cdots0}{0\cdots0}\)
+  <span class="why">because \(\ip{0\cdots0}{0\cdots0} = 1\): multiplying by 1 changes nothing.</span></li>
+<li>\(= \big(\bra{\psi}\otimes\bra{0\cdots0}\big)\big(\ket{\phi}\otimes\ket{0\cdots0}\big)\)
+  <span class="why">Fact (c), read from right to left: a product of inner products is the inner product of the tensor products.</span></li>
+<li>\(= \big(U(\ket{\psi}\otimes\ket{0\cdots0})\big)^\dagger\) \(\big(U(\ket{\phi}\otimes\ket{0\cdots0})\big)\)
+  <span class="why">Fact (b): inserting \(U^\dagger U = I\) in the middle does not change the number.</span></li>
+<li>\(= \big(\bra{\gamma_0}\otimes\bra{0}\big)\big(\ket{\gamma_1}\otimes\ket{1}\big)\)
+  <span class="why">Fact (a): the two outputs of \(U\) must have this shape.</span></li>
+<li>\(= \ip{\gamma_0}{\gamma_1}\cdot\ip{0}{1}\)
+  <span class="why">Fact (c) again, now read from left to right.</span></li>
+<li class="q">\(= \;?\)
+  <span class="why">The last line is the checkpoint: look at the two factors in line 5.</span></li>
+</ol>
+
+<div class="box note">
+<p><span class="label">Same proof, as written in the source.</span> The document instead applies \(U^\dagger\) to both outputs, \(\ket{\psi}\otimes\ket{0\cdots0}\) \(= U^\dagger(\ket{\gamma_0}\otimes\ket{0})\), and takes the inner product of the two right-hand sides, which produces \(U U^\dagger = I\) in the middle. For a square matrix \(U^\dagger U = I\) and \(UU^\dagger = I\) are equivalent (Sitting 3a: columns orthonormal \(\Leftrightarrow\) rows orthonormal), so the two routes are the same argument.</p>
+</div>
+
+<p class="sub">Verification on Step 2's machine</p>
+<p>For \(\ket{\psi} = \ket{+}\), \(\ket{\phi} = \ket{-}\): line 1 is \(\ip{+}{-} = 0\). At line 5, Step 2 found \(\ket{\gamma_0} = \ket{0}\) and \(\ket{\gamma_1} = \ket{1}\), so line 5 is \(\ip{0}{1}\cdot\ip{0}{1} = 0\cdot 0 = 0\). Both ends agree. In this example <em>both</em> factors happen to be zero, so it cannot tell you which one the proof relies on in general. That is the checkpoint.</p>
+
+<p class="sub">Meaning</p>
+<p><span class="label">Physical interpretation.</span> The argument never used anything about \(U\) except that it is unitary, and never limited the number of workspace qubits. So no circuit, however large or clever, beats this. Read as the contrapositive: <em>if \(\ip{\psi}{\phi}\neq 0\), every circuit makes errors on at least one of the two inputs.</em></p>
+<p><span class="label">What it does not say.</span> It does not say non-orthogonal states give you no information. It only rules out <em>zero</em> error. Step 6 measures how much error is forced.</p>
+
+<div class="box key">
+<p class="label">Digest</p>
+<p>The overlap \(\ip{\psi}{\phi}\) passes through \(U\) unchanged, and at the output it splits into one factor per tensor slot. A certain readout fixes one of those factors, and fixes it at zero.</p>
+</div>
+
+<div class="checkpoint" data-kind="choice" data-answer="c">
+<p class="label">Checkpoint 4</p>
+<p>Which single factor forces \(\ip{\psi}{\phi} = 0\) for <em>every</em> perfect machine, whatever \(U\) is? Pick one.</p>
+<div class="cp-controls js-only" role="group" aria-label="Options for checkpoint 4">
+<button type="button" class="btn cp-choice" data-value="a">\(\ip{0\cdots0}{0\cdots0}\)</button>
+<button type="button" class="btn cp-choice" data-value="b">\(\ip{\gamma_0}{\gamma_1}\)</button>
+<button type="button" class="btn cp-choice" data-value="c">\(\ip{0}{1}\)</button>
+<button type="button" class="btn cp-tried">I've tried it</button>
+<span class="cp-feedback" aria-live="polite"></span>
+</div>
+<details>
+<summary>Answer and working (open after you commit)</summary>
+<p><strong>The top-qubit factor \(\ip{0}{1}\).</strong> The proof's last line:</p>
+<ol class="chain" start="6">
+<li>\(= \ip{\gamma_0}{\gamma_1}\cdot\)<span class="zero">\(0\)</span> \(= 0.\)
+  <span class="why">\(\ip{0}{1}=0\). Whatever \(\ip{\gamma_0}{\gamma_1}\) is (we never learned it), it is multiplied by zero.</span></li>
+</ol>
+<p>\(\ip{0\cdots0}{0\cdots0}\) is 1, not 0 (line 1). \(\ip{\gamma_0}{\gamma_1}\) is unknown: Fact (a) only says \(\ket{\gamma_0}, \ket{\gamma_1}\) are unit vectors.</p>
+<figure>
+<svg viewBox="0 0 700 300" role="img" aria-label="Completed proof structure: the left-slot factor <gamma0|gamma1> is unknown, the right-slot factor <0|1> equals 0 and is shown in amber, so the overlap <psi|phi> is 0.">
+  <text class="tm" x="150" y="24" text-anchor="middle">t0 (before U)</text>
+  <text class="tm" x="567" y="24" text-anchor="middle">t1 (after U)</text>
+  <text class="tm" x="520" y="46" text-anchor="middle">other wires</text>
+  <text class="tm" x="615" y="46" text-anchor="middle">top qubit</text>
+  <text class="tm" x="12" y="84">branch ψ</text>
+  <text class="tm" x="12" y="144">branch φ</text>
+  <text class="tteal" x="160" y="84" text-anchor="middle">|ψ⟩ ⊗ |0…0⟩</text>
+  <text class="trose" x="160" y="144" text-anchor="middle">|φ⟩ ⊗ |0…0⟩</text>
+  <line class="arr" x1="236" y1="80" x2="288" y2="80"/><polygon class="arrhead" points="288,75 296,80 288,85"/>
+  <line class="arr" x1="236" y1="140" x2="288" y2="140"/><polygon class="arrhead" points="288,135 296,140 288,145"/>
+  <rect class="gate" x="300" y="54" width="100" height="112" rx="4"/>
+  <text class="tU" x="350" y="120" text-anchor="middle">U</text>
+  <line class="arr" x1="404" y1="80" x2="456" y2="80"/><polygon class="arrhead" points="456,75 464,80 456,85"/>
+  <line class="arr" x1="404" y1="140" x2="456" y2="140"/><polygon class="arrhead" points="456,135 464,140 456,145"/>
+  <text class="tteal" x="520" y="84" text-anchor="middle">|γ₀⟩</text>
+  <text class="t" x="567" y="84" text-anchor="middle">⊗</text>
+  <text class="tteal" x="615" y="84" text-anchor="middle">|0⟩</text>
+  <text class="trose" x="520" y="144" text-anchor="middle">|γ₁⟩</text>
+  <text class="t" x="567" y="144" text-anchor="middle">⊗</text>
+  <text class="trose" x="615" y="144" text-anchor="middle">|1⟩</text>
+  <line class="dash" x1="12" y1="186" x2="692" y2="186" style="stroke-dasharray:2 4"/>
+  <text class="tm" x="12" y="208">overlap of the two branches</text>
+  <text class="t" x="160" y="236" text-anchor="middle">⟨ψ|φ⟩·⟨0…0|0…0⟩</text>
+  <text class="t" x="160" y="260" text-anchor="middle">= ⟨ψ|φ⟩ · 1</text>
+  <text class="ts" x="350" y="236" text-anchor="middle">unchanged by U</text>
+  <text class="ts" x="350" y="256" text-anchor="middle">(Fact b)</text>
+  <line class="arr" x1="252" y1="246" x2="282" y2="246"/><polygon class="arrhead" points="282,241 290,246 282,251"/>
+  <line class="arr" x1="410" y1="246" x2="448" y2="246"/><polygon class="arrhead" points="448,241 456,246 448,251"/>
+  <text class="tacc" x="520" y="236" text-anchor="middle">⟨γ₀|γ₁⟩</text>
+  <text class="t" x="567" y="236" text-anchor="middle">×</text>
+  <text class="tamber" x="615" y="236" text-anchor="middle">⟨0|1⟩</text>
+  <text class="tm" x="520" y="262" text-anchor="middle">unknown</text>
+  <text class="tamber" x="615" y="262" text-anchor="middle">= 0</text>
+  <text class="tamber" x="567" y="290" text-anchor="middle">so ⟨ψ|φ⟩ = 0</text>
+</svg>
+<figcaption><strong>Figure 4b, completed.</strong> The amber factor is the top-qubit overlap \(\ip{0}{1} = 0\). The left-slot factor is never computed, and never needs to be.</figcaption>
+</figure>
+<p><span class="label">The leftovers need not be orthogonal.</span> It is tempting to think \(\ket{\gamma_0}\) and \(\ket{\gamma_1}\) must also be orthogonal. They need not be: the zero comes entirely from the top wire. Colab Step 4 uses the circuit <code>cx(1, 0)</code> then <code>cx(0, 1)</code> on \(\ket{0}\) vs \(\ket{1}\):</p>
+<ul>
+<li>\(\ket{0}\otimes\ket{0} = \ket{00}\): both controls are 0, so it stays \(\ket{00} = \ket{0}\otimes\ket{0}\). So \(\ket{\gamma_0} = \ket{0}\).</li>
+<li>\(\ket{1}\otimes\ket{0} = \ket{10}\): <code>cx(1, 0)</code> sees control q1 = 1 and flips q0, giving \(\ket{11}\); <code>cx(0, 1)</code> sees control q0 = 1 and flips q1, giving \(\ket{01} = \ket{0}\otimes\ket{1}\). So \(\ket{\gamma_1} = \ket{0}\).</li>
+</ul>
+<p>Here \(\ip{\gamma_0}{\gamma_1} = 1\), and still \(\ip{0}{1}\ip{\gamma_0}{\gamma_1}\) \(= 0\times 1\) \(= 0 = \ip{0}{1}\) (the inputs). The colab prints amplitudes <code>[1. 0. 0. 0.]</code> and <code>[0. 1. 0. 0.]</code>.</p>
+<p><span class="label">Key takeaway.</span> Unitaries keep inner products fixed, and a certain readout puts orthogonal bits \(\ket{0},\ket{1}\) into a tensor slot, so the inner product of the inputs must already have been zero.</p>
+</details>
+</div>
+
+<nav class="step-nav js-only" aria-label="Step navigation">
+<button type="button" class="btn nav-back">Back</button>
+<button type="button" class="btn primary nav-next">Next step</button>
+<span class="nav-hint" aria-live="polite"></span>
+</nav>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 4</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 4: Watrous&#39;s proof: perfect discrimination forces &lt;ψ|φ&gt; = 0&quot;</span><span class="p">)</span>
+<span class="c1"># the chain on Step 2&#39;s machine: line 1 = &lt;+|-&gt;, line 5 = &lt;γ0|γ1&gt;&lt;0|1&gt;</span>
+<span class="n">disc_out_p</span> <span class="o">=</span> <span class="n">disc_p</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">disc_0</span><span class="p">)</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">disc_U</span><span class="p">)</span>
+<span class="n">disc_out_m</span> <span class="o">=</span> <span class="n">disc_m</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">disc_0</span><span class="p">)</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">disc_U</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;line 1 : &lt;+|-&gt;                      =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">disc_p</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">disc_m</span><span class="p">)),</span> <span class="mi">4</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;line 3 : &lt;U(+ ⊗ 0)|U(- ⊗ 0)&gt;        =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">disc_out_p</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">disc_out_m</span><span class="p">)),</span> <span class="mi">4</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Leftover states need NOT be orthogonal:&quot;</span><span class="p">)</span>
+<span class="n">disc_V</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">disc_V</span><span class="o">.</span><span class="n">cx</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+<span class="n">disc_V</span><span class="o">.</span><span class="n">cx</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>      <span class="c1"># moves the input bit up to the top wire</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">inp</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&quot;|0&gt;&quot;</span><span class="p">,</span> <span class="n">disc_0</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;|1&gt;&quot;</span><span class="p">,</span> <span class="n">disc_1</span><span class="p">)]:</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">inp</span><span class="o">.</span><span class="n">tensor</span><span class="p">(</span><span class="n">disc_0</span><span class="p">)</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">disc_V</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;input&quot;</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="s2">&quot;-&gt; output amplitudes (00,01,10,11):&quot;</span><span class="p">,</span> <span class="n">disc_amps</span><span class="p">(</span><span class="n">out</span><span class="p">))</span>
+<span class="c1"># |0&gt; -&gt; |00&gt; = |0&gt;⊗|0&gt; : γ0 = |0&gt;</span>
+<span class="c1"># |1&gt; -&gt; |01&gt; = |0&gt;⊗|1&gt; : γ1 = |0&gt;   so &lt;γ0|γ1&gt; = 1, yet &lt;0|1&gt; = 0 kills it</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 4: Watrous&#x27;s proof: perfect discrimination forces &lt;ψ|φ&gt; = 0
+============================================================
+line 1 : &lt;+|-&gt;                      = 0.0
+line 3 : &lt;U(+ ⊗ 0)|U(- ⊗ 0)&gt;        = 0.0
+Leftover states need NOT be orthogonal:
+input |0&gt; -&gt; output amplitudes (00,01,10,11): [1. 0. 0. 0.]
+input |1&gt; -&gt; output amplitudes (00,01,10,11): [0. 1. 0. 0.]
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<section class="step" id="step-5" data-step="5">
+<div class="progress"><span class="progress-text">Step 5 of 6</span><span class="dots js-only"></span></div>
+<h2 tabindex="-1">5. The converse: orthogonal states can always be discriminated</h2>
+
+<p class="sub">Intuition</p>
+<p>If \(\ket{\psi}\) and \(\ket{\phi}\) are orthogonal, they are two members of some orthonormal basis. Rotate that basis onto the standard basis, and the two states land on two different standard basis vectors, which a measurement reads off perfectly.</p>
+
+<p class="sub">Definition and derivation: the construction (no workspace needed)</p>
+<ol>
+<li><strong>Complete the basis.</strong> Set \(\ket{u_0} = \ket{\psi}\), \(\ket{u_1} = \ket{\phi}\). They are orthonormal, so Gram–Schmidt (Sitting 3a) extends them to an orthonormal basis \(\{\ket{u_0},\ket{u_1},\dots,\ket{u_{N-1}}\}\) of the \(N\)-dimensional space.</li>
+<li><strong>Put them in as columns.</strong> \(U = \big[\,\ket{u_0}\ \ket{u_1}\ \cdots\ \ket{u_{N-1}}\,\big]\). Orthonormal columns means \(U\) is unitary, so \(U^\dagger\) is unitary too and can be built as a circuit.</li>
+<li><strong>Apply \(U^\dagger\).</strong> Entry \(k\) of \(U^\dagger\ket{u_j}\) is (row \(k\) of \(U^\dagger\)) times \(\ket{u_j}\) \(= \ip{u_k}{u_j} = \delta_{kj}\). So \(U^\dagger\ket{u_j} = \ket{j}\), the \(j\)-th standard basis vector. In particular \(U^\dagger\ket{\psi} = \ket{0\cdots00}\) and \(U^\dagger\ket{\phi} = \ket{0\cdots01}\).</li>
+<li><strong>Measure.</strong> Index 0 is \(0\cdots00\) and index 1 is \(0\cdots01\): they differ only in the rightmost bit, which is the top qubit. So measuring just the top qubit gives 0 on \(\ket{\psi}\) and 1 on \(\ket{\phi}\), with probability 1. This is Figure 1 with \(U\) replaced by \(U^\dagger\) and no workspace.</li>
+</ol>
+<p><span class="label">Alternative (also in the source).</span> Use the two-outcome projective measurement \(\Pi_0 = \ket{\psi}\bra{\psi}\), \(\Pi_1 = I - \ket{\psi}\bra{\psi}\). On \(\ket{\psi}\): \(p(0) = \bra{\psi}\Pi_0\ket{\psi}\) \(= |\ip{\psi}{\psi}|^2\) \(= 1\). On \(\ket{\phi}\): \(p(0) = |\ip{\psi}{\phi}|^2 = 0\), so \(p(1)=1\).</p>
+
+<h3>Example A: \(\ket{+}\) vs \(\ket{-}\)</h3>
+<p>\(U = [\,\ket{+}\ \ket{-}\,]\) \(= \tfrac{1}{\sqrt2}\begin{pmatrix}1&1\\1&-1\end{pmatrix}\) \(= H\). Since \(H^\dagger = H\), the recipe says "apply \(H\), then measure", which is the machine from Step 2. (Colab Step 5 builds \(U\) from the two columns and confirms it equals \(H\).)</p>
+
+<h3>Example B: all four Bell states at once</h3>
+<p>The Bell circuit <code>bell</code> (<code>h(0)</code>, then <code>cx(0, 1)</code>) has unitary \(U_B\) with columns \(\Phi^+, \Phi^-, \Psi^+, -\Psi^-\) (inputs \(00, 01, 10, 11\)). These four columns are orthonormal, so the recipe applies with \(U = U_B\): run the Bell circuit backwards, <code>bell.inverse()</code>, which is <code>cx(0, 1)</code> first and then <code>h(0)</code> (reversing the order and inverting each gate; both gates are their own inverses).</p>
+
+<figure>
+<svg viewBox="0 0 700 200" role="img" aria-label="Inverse Bell circuit: CNOT with control q0 (top) and target q1 (bottom), then H on q0, then measure both qubits. Time slices t0, t1, t2.">
+  <text class="t" x="96" y="65" text-anchor="end">q0 (Y)</text>
+  <text class="t" x="96" y="145" text-anchor="end">q1 (X)</text>
+  <text class="tacc" x="96" y="105" text-anchor="end">Bell state</text>
+  <line class="w" x1="104" y1="60" x2="470" y2="60"/>
+  <line class="w" x1="104" y1="140" x2="470" y2="140"/>
+  <!-- CX control q0 target q1 -->
+  <line class="w" x1="230" y1="60" x2="230" y2="154"/>
+  <circle class="dot" cx="230" cy="60" r="6"/>
+  <circle class="meter" cx="230" cy="140" r="14"/>
+  <line class="w" x1="216" y1="140" x2="244" y2="140"/>
+  <line class="w" x1="230" y1="126" x2="230" y2="154"/>
+  <!-- H on q0 -->
+  <rect class="gate" x="320" y="40" width="40" height="40" rx="3"/>
+  <text class="t" x="340" y="66" text-anchor="middle" style="font-weight:700">H</text>
+  <!-- meters -->
+  <rect class="meter" x="470" y="38" width="44" height="44" rx="3"/>
+  <path class="cw" d="M 478 71 A 14 14 0 0 1 506 71"/>
+  <line class="cw" x1="492" y1="71" x2="503" y2="51"/>
+  <rect class="meter" x="470" y="118" width="44" height="44" rx="3"/>
+  <path class="cw" d="M 478 151 A 14 14 0 0 1 506 151"/>
+  <line class="cw" x1="492" y1="151" x2="503" y2="131"/>
+  <text class="t" x="530" y="66">→ y</text>
+  <text class="t" x="530" y="146">→ x</text>
+  <text class="ts" x="580" y="100">readout "x y"</text>
+  <!-- slices -->
+  <line class="dash" x1="160" y1="22" x2="160" y2="180"/>
+  <line class="dash" x1="280" y1="22" x2="280" y2="180"/>
+  <line class="dash" x1="410" y1="22" x2="410" y2="180"/>
+  <text class="tm" x="160" y="16" text-anchor="middle">t0</text>
+  <text class="tm" x="280" y="16" text-anchor="middle">t1 (after CX)</text>
+  <text class="tm" x="410" y="16" text-anchor="middle">t2 (after H)</text>
+  <text class="tm" x="350" y="196" text-anchor="middle">bell.inverse() = cx(0,1) then h(0) = U_B†</text>
+</svg>
+<figcaption><strong>Figure 5.</strong> The inverse Bell circuit. The control is the top wire q0 (Y, the right symbol); the target is q1 (X, the left symbol). The states at t0, t1, t2 are in the table below; the \(\Phi^-\) row is left for the checkpoint.</figcaption>
+</figure>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>t0: input</th><th>t1: after <code>cx(0,1)</code></th><th>t2: after <code>h(0)</code></th><th>readout</th></tr></thead>
+<tbody>
+<tr><td>\(\Phi^+ = \tfrac{1}{\sqrt2}(\ket{00}+\ket{11})\)</td><td>\(\tfrac{1}{\sqrt2}(\ket{00}+\ket{01})\) \(= \ket{0}\otimes\ket{+}\)</td><td>\(\ket{00}\)</td><td><code>00</code></td></tr>
+<tr><td>\(\Phi^- = \tfrac{1}{\sqrt2}(\ket{00}-\ket{11})\)</td><td class="zero">?</td><td class="zero">?</td><td class="zero">?</td></tr>
+<tr><td>\(\Psi^+ = \tfrac{1}{\sqrt2}(\ket{01}+\ket{10})\)</td><td>\(\tfrac{1}{\sqrt2}(\ket{11}+\ket{10})\) \(= \ket{1}\otimes\ket{+}\)</td><td>\(\ket{10}\)</td><td><code>10</code></td></tr>
+<tr><td>\(\Psi^- = \tfrac{1}{\sqrt2}(\ket{01}-\ket{10})\)</td><td>\(\tfrac{1}{\sqrt2}(\ket{11}-\ket{10})\) \(= -\ket{1}\otimes\ket{-}\)</td><td>\(-\ket{11}\)</td><td><code>11</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<p><span class="label">Working the hardest row, \(\Psi^-\).</span> <code>cx(0, 1)</code> flips the left symbol when the right symbol is 1: \(\ket{01}\to\ket{11}\), \(\ket{10}\to\ket{10}\) (right symbol 0, no flip). So \(\tfrac{1}{\sqrt2}(\ket{01}-\ket{10})\) \(\to \tfrac{1}{\sqrt2}(\ket{11}-\ket{10})\) \(= \ket{1}\otimes\tfrac{1}{\sqrt2}(\ket{1}-\ket{0})\) \(= -\ket{1}\otimes\ket{-}\). Then \(H\) on the right slot turns \(\ket{-}\) into \(\ket{1}\): result \(-\ket{11}\). The minus sign is a <em>global</em> phase (Sitting 6), so it is invisible: the readout is <code>11</code> with probability \(|-1|^2 = 1\).</p>
+
+<p class="sub">Verification</p>
+<p>Colab Step 5 prints, for \(\Phi^+\), \(\Psi^+\), \(\Psi^-\), the amplitudes <code>[1. 0. 0. 0.]</code>, <code>[0. 0. 1. 0.]</code>, <code>[ 0.  0.  0. -1.]</code> and outcomes <code>{'00': 1.0}</code>, <code>{'10': 1.0}</code>, <code>{'11': 1.0}</code>, matching the three completed rows. It also checks that the Bell unitary's columns are orthonormal (<code>Bell U columns orthonormal (U†U = I) ? True</code>), which is the condition step 2 of the construction needs.</p>
+
+<p class="sub">Meaning</p>
+<p>Orthogonal states are, for a measurement, as distinct as classical bit strings: one unitary turns them into bit strings, and reading bits is error-free. The inverse Bell circuit does this for four entangled states at once, which is why it is called a <em>Bell measurement</em>.</p>
+
+<div class="box key">
+<p class="label">Digest</p>
+<p>Orthogonal \(\Rightarrow\) put the states in as columns of a unitary \(U\), apply \(U^\dagger\), measure. Together with Step 4: perfect discrimination is possible <em>if and only if</em> \(\ip{\psi}{\phi}=0\).</p>
+</div>
+
+<div class="checkpoint" data-kind="choice" data-answer="01">
+<p class="label">Checkpoint 5</p>
+<p>Feed \(\Phi^- = \tfrac{1}{\sqrt2}(\ket{00}-\ket{11})\) into <code>bell.inverse()</code>. Which readout "x y" do you get? (Two routes: work the row like \(\Psi^-\) above, or use step 3 of the construction: \(\Phi^-\) is column 1 of \(U_B\).)</p>
+<div class="cp-controls js-only" role="group" aria-label="Options for checkpoint 5">
+<button type="button" class="btn cp-choice" data-value="00"><code>00</code></button>
+<button type="button" class="btn cp-choice" data-value="01"><code>01</code></button>
+<button type="button" class="btn cp-choice" data-value="10"><code>10</code></button>
+<button type="button" class="btn cp-choice" data-value="11"><code>11</code></button>
+<button type="button" class="btn cp-tried">I've tried it</button>
+<span class="cp-feedback" aria-live="polite"></span>
+</div>
+<details>
+<summary>Answer and working (open after you commit)</summary>
+<p><strong>Readout <code>01</code>, with probability 1.</strong></p>
+<p><span class="label">Route 1, gate by gate.</span> <code>cx(0, 1)</code> flips the left symbol when the right symbol is 1: \(\ket{00}\to\ket{00}\), \(\ket{11}\to\ket{01}\). So \(\tfrac{1}{\sqrt2}(\ket{00}-\ket{11})\) \(\to \tfrac{1}{\sqrt2}(\ket{00}-\ket{01})\) \(= \ket{0}\otimes\ket{-}\). Then \(H\) on the right slot turns \(\ket{-}\) into \(\ket{1}\): result \(\ket{01}\), readout x = 0, y = 1.</p>
+<p><span class="label">Route 2, the recipe.</span> \(\Phi^-\) is column 1 of \(U_B\), so \(U_B^\dagger\Phi^- = \ket{1}\), the basis vector with index 1, which is \(\ket{01}\).</p>
+<p>The completed table:</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th>t0: input</th><th>t1: after <code>cx(0,1)</code></th><th>t2: after <code>h(0)</code></th><th>readout</th></tr></thead>
+<tbody>
+<tr><td>\(\Phi^+ = \tfrac{1}{\sqrt2}(\ket{00}+\ket{11})\)</td><td>\(\tfrac{1}{\sqrt2}(\ket{00}+\ket{01})\) \(= \ket{0}\otimes\ket{+}\)</td><td>\(\ket{00}\)</td><td><code>00</code></td></tr>
+<tr><td>\(\Phi^- = \tfrac{1}{\sqrt2}(\ket{00}-\ket{11})\)</td><td>\(\tfrac{1}{\sqrt2}(\ket{00}-\ket{01})\) \(= \ket{0}\otimes\ket{-}\)</td><td>\(\ket{01}\)</td><td><code>01</code></td></tr>
+<tr><td>\(\Psi^+ = \tfrac{1}{\sqrt2}(\ket{01}+\ket{10})\)</td><td>\(\tfrac{1}{\sqrt2}(\ket{11}+\ket{10})\) \(= \ket{1}\otimes\ket{+}\)</td><td>\(\ket{10}\)</td><td><code>10</code></td></tr>
+<tr><td>\(\Psi^- = \tfrac{1}{\sqrt2}(\ket{01}-\ket{10})\)</td><td>\(\tfrac{1}{\sqrt2}(\ket{11}-\ket{10})\) \(= -\ket{1}\otimes\ket{-}\)</td><td>\(-\ket{11}\)</td><td><code>11</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Colab Step 5 prints the amplitudes <code>[1. 0. 0. 0.]</code>, <code>[0. 1. 0. 0.]</code>, <code>[0. 0. 1. 0.]</code>, <code>[ 0.  0.  0. -1.]</code> and outcomes <code>{'00': 1.0}</code>, <code>{'01': 1.0}</code>, <code>{'10': 1.0}</code>, <code>{'11': 1.0}</code>. Four mutually orthogonal states, four perfectly distinct readouts.</p>
+<p><span class="label">Check with the general recipe.</span> \(\Phi^+\) is column 0 and lands on \(\ket{00}\); \(\Phi^-\) is column 1 and lands on \(\ket{01}\). They differ only in the top bit, exactly as step 4 of the construction predicted, so to separate just \(\Phi^+\) from \(\Phi^-\) you would only need to measure q0.</p>
+</details>
+</div>
+
+<nav class="step-nav js-only" aria-label="Step navigation">
+<button type="button" class="btn nav-back">Back</button>
+<button type="button" class="btn primary nav-next">Next step</button>
+<span class="nav-hint" aria-live="polite"></span>
+</nav>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 5</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 5: The converse: orthogonal states can always be discriminated&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;-- Example A: U = [ |+&gt;  |-&gt; ] as columns&quot;</span><span class="p">)</span>
+<span class="n">disc_cols</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">disc_p</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">disc_m</span><span class="o">.</span><span class="n">data</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;U = H ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">disc_cols</span><span class="p">,</span> <span class="n">Operator</span><span class="p">(</span><span class="n">disc_H</span><span class="p">)</span><span class="o">.</span><span class="n">data</span><span class="p">),</span> <span class="s2">&quot;  so U† = H: apply H, then measure&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;-- Example B: all four Bell states: run the Bell circuit backwards, measure&quot;</span><span class="p">)</span>
+<span class="n">disc_bell</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>                <span class="c1"># same as `bell` from 1.5</span>
+<span class="n">disc_bell</span><span class="o">.</span><span class="n">h</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">disc_bell</span><span class="o">.</span><span class="n">cx</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">disc_inv</span> <span class="o">=</span> <span class="n">disc_bell</span><span class="o">.</span><span class="n">inverse</span><span class="p">()</span>               <span class="c1"># cx(0,1) first, then h(0)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">disc_inv</span><span class="o">.</span><span class="n">draw</span><span class="p">())</span>
+<span class="n">r2</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">disc_bells</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;Φ+&quot;</span><span class="p">:</span> <span class="p">[</span><span class="n">r2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">r2</span><span class="p">],</span> <span class="s2">&quot;Φ-&quot;</span><span class="p">:</span> <span class="p">[</span><span class="n">r2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="n">r2</span><span class="p">],</span>
+              <span class="s2">&quot;Ψ+&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">r2</span><span class="p">,</span> <span class="n">r2</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="s2">&quot;Ψ-&quot;</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">r2</span><span class="p">,</span> <span class="o">-</span><span class="n">r2</span><span class="p">,</span> <span class="mi">0</span><span class="p">]}</span>   <span class="c1"># (00,01,10,11)</span>
+<span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">amps</span> <span class="ow">in</span> <span class="n">disc_bells</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>        <span class="c1"># Step 5 checkpoint: predict Φ- first</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="n">Statevector</span><span class="p">(</span><span class="n">amps</span><span class="p">)</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">disc_inv</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="s2">&quot;-&gt; amplitudes&quot;</span><span class="p">,</span> <span class="n">disc_amps</span><span class="p">(</span><span class="n">out</span><span class="p">),</span> <span class="s2">&quot; outcome&quot;</span><span class="p">,</span> <span class="n">disc_probs</span><span class="p">(</span><span class="n">out</span><span class="p">))</span>
+<span class="c1"># Φ+ -&gt; 00, Φ- -&gt; 01, Ψ+ -&gt; 10, Ψ- -&gt; −|11&gt; (sign invisible) -&gt; 11</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Bell U columns orthonormal (U†U = I) ?&quot;</span><span class="p">,</span>
+      <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">Operator</span><span class="p">(</span><span class="n">disc_bell</span><span class="p">)</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">conj</span><span class="p">()</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">Operator</span><span class="p">(</span><span class="n">disc_bell</span><span class="p">)</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">4</span><span class="p">)))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 5: The converse: orthogonal states can always be discriminated
+============================================================
+-- Example A: U = [ |+&gt;  |-&gt; ] as columns
+U = H ? True   so U† = H: apply H, then measure
+-- Example B: all four Bell states: run the Bell circuit backwards, measure
+          ┌───┐
+q_0: ──■──┤ H ├
+     ┌─┴─┐└───┘
+q_1: ┤ X ├─────
+     └───┘     
+Φ+ -&gt; amplitudes [1. 0. 0. 0.]  outcome {&#x27;00&#x27;: 1.0}
+Φ- -&gt; amplitudes [0. 1. 0. 0.]  outcome {&#x27;01&#x27;: 1.0}
+Ψ+ -&gt; amplitudes [0. 0. 1. 0.]  outcome {&#x27;10&#x27;: 1.0}
+Ψ- -&gt; amplitudes [ 0.  0.  0. -1.]  outcome {&#x27;11&#x27;: 1.0}
+Bell U columns orthonormal (U†U = I) ? True
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<section class="step" id="step-6" data-step="6">
+<div class="progress"><span class="progress-text">Step 6 of 6</span><span class="dots js-only"></span></div>
+<h2 tabindex="-1">6. A non-orthogonal pair: \(\ket{0}\) versus \(\ket{+}\)</h2>
+
+<p class="sub">Intuition</p>
+<p>Now \(\ip{0}{+}\) \(= 1\cdot\tfrac{1}{\sqrt2} + 0\cdot\tfrac{1}{\sqrt2}\) \(= \tfrac{1}{\sqrt2} \approx 0.7071 \neq 0\). Step 4 says every attempt must fail somewhere. Let us see where, with numbers.</p>
+
+<p class="sub">Concrete picture</p>
+<figure>
+<svg viewBox="0 0 700 300" role="img" aria-label="Two panels on the real unit circle. Left: |+> at 45 degrees and |-> at -45 degrees, with a right angle between them; inner product 0. Right: |0> along the horizontal axis and |+> at 45 degrees; dashed drop line from |+> onto the |0> axis at 0.7071; probability 0.5.">
+  <!-- Panel A -->
+  <text class="ts" x="170" y="22" text-anchor="middle" style="font-weight:600">Orthogonal: |+⟩ and |−⟩</text>
+  <circle class="circ" cx="110" cy="150" r="100"/>
+  <line class="axis" x1="0" y1="150" x2="230" y2="150"/>
+  <line class="axis" x1="110" y1="40" x2="110" y2="260"/>
+  <text class="tm" x="216" y="168">|0⟩</text>
+  <text class="tm" x="116" y="46">|1⟩</text>
+  <line class="vteal" x1="110" y1="150" x2="176" y2="84"/>
+  <polygon class="ateal" points="181,79 168,84 176,92"/>
+  <text class="tteal" x="186" y="80">|+⟩</text>
+  <line class="vrose" x1="110" y1="150" x2="176" y2="216"/>
+  <polygon class="arose" points="181,221 176,208 168,216"/>
+  <text class="trose" x="186" y="232">|−⟩</text>
+  <path class="cw" d="M 120 140 L 130 150 L 120 160"/>
+  <text class="t" x="240" y="140">90°</text>
+  <text class="t" x="240" y="160">⟨+|−⟩ = 0</text>
+  <text class="ts" x="240" y="190">no shadow of one</text>
+  <text class="ts" x="240" y="207">on the other</text>
+  <!-- divider -->
+  <line class="dash" x1="346" y1="30" x2="346" y2="285"/>
+  <!-- Panel B -->
+  <text class="ts" x="525" y="22" text-anchor="middle" style="font-weight:600">Not orthogonal: |0⟩ and |+⟩</text>
+  <circle class="circ" cx="455" cy="170" r="100"/>
+  <line class="axis" x1="355" y1="170" x2="570" y2="170"/>
+  <line class="axis" x1="455" y1="60" x2="455" y2="280"/>
+  <text class="tm" x="461" y="66">|1⟩</text>
+  <line class="vteal" x1="455" y1="170" x2="548" y2="170"/>
+  <polygon class="ateal" points="557,170 545,164 545,176"/>
+  <text class="tteal" x="548" y="196">|0⟩</text>
+  <line class="vrose" x1="455" y1="170" x2="521" y2="104"/>
+  <polygon class="arose" points="526,99 513,104 521,112"/>
+  <text class="trose" x="531" y="98">|+⟩</text>
+  <line class="vamber" x1="526" y1="100" x2="526" y2="170"/>
+  <line x1="455" y1="176" x2="526" y2="176" style="stroke:var(--amber);stroke-width:4"/>
+  <text class="tamber" x="490" y="198" text-anchor="middle" style="font-size:13px">0.7071</text>
+  <path class="cw" d="M 485 170 A 30 30 0 0 0 476 149"/>
+  <text class="t" x="489" y="160" style="font-size:12px">45°</text>
+  <text class="ts" x="578" y="110">shadow on |0⟩:</text>
+  <text class="tamber" x="578" y="130" style="font-size:13px">⟨0|+⟩ = 0.7071</text>
+  <text class="ts" x="578" y="160">reads 0 with</text>
+  <text class="tamber" x="578" y="180" style="font-size:13px">0.7071² = 0.5</text>
+</svg>
+<figcaption><strong>Figure 6.</strong> The geometry behind the theorem (real amplitudes, so the unit circle is a faithful picture). Left: orthogonal states cast no shadow on each other, so a measurement aligned with one never fires for the other. Right: \(\ket{+}\) casts a shadow of length \(0.7071\) on \(\ket{0}\); squaring gives the probability \(0.5\) that a standard-basis measurement of \(\ket{+}\) "looks like \(\ket{0}\)".</figcaption>
+</figure>
+
+<p class="sub">Definition</p>
+<p>A <em>guessing rule</em> maps each measurement outcome to a guess. With each input sent half the time, the success probability is \(P(\text{right}) = \tfrac12\,P(\text{right}\mid\psi) + \tfrac12\,P(\text{right}\mid\phi)\). Here \(\ket{\psi} = \ket{0}\) and \(\ket{\phi} = \ket{+}\).</p>
+
+<p class="sub">Derivation: two attempts</p>
+<p><span class="label">Attempt 1: measure directly in the standard basis.</span> Rule: guess \(\ket{0}\) on outcome 0, guess \(\ket{+}\) on outcome 1.</p>
+<ul>
+<li>Input \(\ket{0}\): outcome 0 with probability \(|1|^2 = 1\). Never wrong.</li>
+<li>Input \(\ket{+}\): outcome 0 with probability \(|1/\sqrt2|^2 = 0.5\), outcome 1 with probability \(0.5\). <strong>Wrong half the time.</strong></li>
+</ul>
+<p><span class="label">Attempt 2: apply \(H\) first.</span> Now \(H\ket{0} = \ket{+}\) reads 0 or 1 with probability 0.5 each, and \(H\ket{+} = \ket{0}\) reads 0 with probability 1. The error has just moved to the other input. (Colab Step 6 prints <code>{'0': 1.0}</code> / <code>{'0': 0.5, '1': 0.5}</code> for attempt 1 and the mirror image for attempt 2.)</p>
+
+<div class="box warn">
+<p class="label">Optional: why "half the time" cannot be beaten while staying error-free on \(\ket{0}\)</p>
+<p>Suppose some circuit never errs on \(\ket{\psi}\): by Fact (a), \(U(\ket{\psi}\otimes\ket{0\cdots0})\) \(= \ket{\gamma_0}\otimes\ket{0}\). Let \(\Pi_0 = I\otimes\ket{0}\bra{0}\) (keep "top qubit = 0") and \(\ket{v} = U(\ket{\phi}\otimes\ket{0\cdots0})\). The chance it wrongly reads 0 on \(\ket{\phi}\) is \(\|\Pi_0\ket{v}\|^2\). Now</p>
+<div class="mjx-wrap">\[ |\ip{\psi}{\phi}| = \big|\big(\bra{\gamma_0}\otimes\bra{0}\big)\ket{v}\big| = \big|\big(\bra{\gamma_0}\otimes\bra{0}\big)\Pi_0\ket{v}\big| \le \|\Pi_0\ket{v}\|. \]</div>
+<p>The first equality is Facts (b) and (c) as in Step 4. The second holds because \(\Pi_0\) is Hermitian and leaves \(\ket{\gamma_0}\otimes\ket{0}\) unchanged. The inequality is Cauchy–Schwarz with a unit vector. Squaring: \(P(\text{wrong}\mid\phi) \ge |\ip{\psi}{\phi}|^2\). For \(\ket{0}\) vs \(\ket{+}\) that is \(\ge 0.5\), and attempt 1 meets it exactly (Colab: <code>0.5</code>).</p>
+<p><span class="label">Forward pointer only.</span> If you allow small errors on <em>both</em> inputs, the best possible success rate for two equally likely pure states is the Helstrom value \(\tfrac12\big(1+\sqrt{1-|\ip{\psi}{\phi}|^2}\big)\), here \(0.8536\). That belongs to a later lesson on general measurements.</p>
+</div>
+
+<p class="sub">Verification</p>
+<p>Attempt 1's error on \(\ket{+}\), 0.5, equals \(|\ip{0}{+}|^2 = 0.7071^2 = 0.5\): the squared shadow in Figure 6, and the lower bound in the optional box. Colab Step 6 prints both numbers.</p>
+
+<p class="sub">Meaning</p>
+<p>This is the third limitation in action. You can choose <em>where</em> the error falls (on \(\ket{+}\) in attempt 1, on \(\ket{0}\) in attempt 2), or spread it over both inputs, but you cannot make it vanish. In BB84 that forced error is what exposes an eavesdropper.</p>
+
+<div class="box key">
+<p class="label">Digest</p>
+<p>The overlap \(|\ip{\psi}{\phi}|\) is the shadow one state casts on the other. Any non-zero shadow means some probability of confusing them, and no circuit can remove it.</p>
+</div>
+
+<div class="checkpoint" data-kind="number" data-answer="0.75" data-tol="0.005">
+<p class="label">Checkpoint 6</p>
+<p>Each of \(\ket{0}\) and \(\ket{+}\) is sent half the time. Predict the success probability \(P(\text{right})\) of Attempt 1 (measure in the standard basis, guess \(\ket{0}\) on 0 and \(\ket{+}\) on 1). Type a number.</p>
+<div class="cp-controls js-only">
+<input type="text" inputmode="decimal" autocomplete="off" aria-label="Your answer for checkpoint 6" placeholder="e.g. 0.6">
+<button type="button" class="btn primary cp-check">Check</button>
+<button type="button" class="btn cp-tried">I've tried it</button>
+<span class="cp-feedback" aria-live="polite"></span>
+</div>
+<details>
+<summary>Answer and working (open after you commit)</summary>
+<p><strong>\(P(\text{right}) = 0.75\).</strong></p>
+<ul>
+<li>If each input is sent half the time: \(P(\text{right})\) \(= \tfrac12\cdot 1 + \tfrac12\cdot 0.5\) \(= 0.75\).</li>
+</ul>
+<p>The first term is \(\ket{0}\) (always right), the second is \(\ket{+}\) (right only on outcome 1, probability 0.5). Attempt 2 also gives 0.75, with the roles swapped (guess \(\ket{+}\) on 0, \(\ket{0}\) on 1: \(\tfrac12\cdot 0.5 + \tfrac12\cdot 1\)). Colab Step 6 prints success rate <code>0.75</code>. The Helstrom value \(0.8536\) shows that spreading the error over both inputs does a little better, but still not 1.</p>
+</details>
+</div>
+
+<nav class="step-nav js-only" aria-label="Step navigation">
+<button type="button" class="btn nav-back">Back</button>
+<button type="button" class="btn primary nav-next">Go to the consolidation</button>
+<span class="nav-hint" aria-live="polite"></span>
+</nav>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 6</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Step 6: A non-orthogonal pair: |0&gt; versus |+&gt;&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;&lt;0|+&gt; =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">disc_0</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">disc_p</span><span class="p">)</span><span class="o">.</span><span class="n">real</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Attempt 1, measure directly:&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;   |0&gt; -&gt;&quot;</span><span class="p">,</span> <span class="n">disc_probs</span><span class="p">(</span><span class="n">disc_0</span><span class="p">),</span> <span class="s2">&quot;   |+&gt; -&gt;&quot;</span><span class="p">,</span> <span class="n">disc_probs</span><span class="p">(</span><span class="n">disc_p</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Attempt 2, H then measure:&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;   |0&gt; -&gt;&quot;</span><span class="p">,</span> <span class="n">disc_probs</span><span class="p">(</span><span class="n">disc_0</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">disc_H</span><span class="p">)),</span> <span class="s2">&quot;   |+&gt; -&gt;&quot;</span><span class="p">,</span> <span class="n">disc_probs</span><span class="p">(</span><span class="n">disc_p</span><span class="o">.</span><span class="n">evolve</span><span class="p">(</span><span class="n">disc_H</span><span class="p">)))</span>
+<span class="c1"># guess &quot;ψ=|0&gt;&quot; on outcome 0, &quot;φ=|+&gt;&quot; on outcome 1, each input half the time</span>
+<span class="n">disc_win</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">disc_0</span><span class="o">.</span><span class="n">probabilities</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">disc_p</span><span class="o">.</span><span class="n">probabilities</span><span class="p">()[</span><span class="mi">1</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Attempt 1 success rate (inputs 50/50):&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">disc_win</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>   <span class="c1"># 0.75  (Step 6 checkpoint)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Lower bound on P(wrong | |+&gt;) if never wrong on |0&gt;: |&lt;0|+&gt;|² =&quot;</span><span class="p">,</span>
+      <span class="nb">round</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">disc_0</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">disc_p</span><span class="p">))</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>                               <span class="c1"># 0.5</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Forward pointer, best possible success (Helstrom):&quot;</span><span class="p">,</span>
+      <span class="nb">round</span><span class="p">(</span><span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="nb">abs</span><span class="p">(</span><span class="n">disc_0</span><span class="o">.</span><span class="n">inner</span><span class="p">(</span><span class="n">disc_p</span><span class="p">))</span><span class="o">**</span><span class="mi">2</span><span class="p">)),</span> <span class="mi">4</span><span class="p">))</span>     <span class="c1"># 0.8536</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Step 6: A non-orthogonal pair: |0&gt; versus |+&gt;
+============================================================
+&lt;0|+&gt; = 0.7071
+Attempt 1, measure directly:
+   |0&gt; -&gt; {&#x27;0&#x27;: 1.0}    |+&gt; -&gt; {&#x27;0&#x27;: 0.5, &#x27;1&#x27;: 0.5}
+Attempt 2, H then measure:
+   |0&gt; -&gt; {&#x27;0&#x27;: 0.5, &#x27;1&#x27;: 0.5}    |+&gt; -&gt; {&#x27;0&#x27;: 1.0}
+Attempt 1 success rate (inputs 50/50): 0.75
+Lower bound on P(wrong | |+&gt;) if never wrong on |0&gt;: |&lt;0|+&gt;|² = 0.5
+Forward pointer, best possible success (Helstrom): 0.8536
+</pre></details></details>
+</section>
+
+<!-- ============================================================ -->
+<section class="finale" id="finale">
+<div class="progress"><span class="progress-text">Consolidation · all 6 steps done</span><span class="dots js-only"></span></div>
+<h2 tabindex="-1">Consolidation: the whole sitting in one digest</h2>
+<div class="box key">
+<p class="label">Digest of Sitting 7</p>
+<p>(1) Perfectly discriminating \(\ket{\psi}\) from \(\ket{\phi}\) means a circuit whose top-qubit readout is 0 with certainty on \(\ket{\psi}\) and 1 with certainty on \(\ket{\phi}\). (2) For \(\ket{+}\) vs \(\ket{-}\), <code>h</code> then <code>cx</code> does it. (3) Certainty forces the output shape \(\ket{\gamma}\otimes\ket{\text{bit}}\); \(U\) keeps inner products; inner products of tensor products factorise. (4) So \(\ip{\psi}{\phi} = \ip{\gamma_0}{\gamma_1}\ip{0}{1} = 0\): the zero comes from the top wire. (5) Conversely, orthogonal states are columns of a unitary \(U\), and \(U^\dagger\) followed by a measurement separates them (\(H\) for \(\ket{\pm}\), <code>bell.inverse()</code> for the four Bell states). (6) Non-orthogonal states, such as \(\ket{0}\) vs \(\ket{+}\), are confused with some probability that no circuit removes; the overlap sets how much.</p>
+<p><strong>In one line:</strong> perfect discrimination is possible if and only if \(\ip{\psi}{\phi} = 0\).</p>
+</div>
+
+<h2>Check questions</h2>
+<p>Work these on paper first. They are the same three questions as <code>my_7a</code>, <code>my_7b</code>, <code>my_7c</code> in the Colab cell, so you can type your answers there and run the checker.</p>
+
+<div class="box">
+<p><span class="label">(a)</span> Which of these pairs can be <em>perfectly</em> discriminated? Answer with a string of letters, for example <code>"AC"</code>.</p>
+<p>A: \(\ket{0},\ket{1}\) &nbsp; B: \(\ket{+},\ket{-}\) &nbsp; C: \(\ket{0},\ket{+}\) &nbsp; D: \(\Phi^+,\Psi^+\) &nbsp; E: \(\ket{0}, -\ket{0}\) &nbsp; F: \(\tfrac{1}{\sqrt2}(\ket{0}+i\ket{1}),\) \(\tfrac{1}{\sqrt2}(\ket{0}-i\ket{1})\)</p>
+</div>
+<div class="box">
+<p><span class="label">(b)</span> For pair F, give a \(2\times2\) unitary (as a Python list) that sends the first state to \(\ket{0}\) and the second to \(\ket{1}\) (each up to a phase), so that a standard-basis measurement separates them.</p>
+</div>
+<div class="box">
+<p><span class="label">(c)</span> \(\ket{\psi} = \ket{0}\) and \(\ket{\phi}\) \(= \cos 60^\circ\ket{0} + \sin 60^\circ\ket{1}\), each sent half the time. You measure in the standard basis and guess \(\ket{\psi}\) on outcome 0, \(\ket{\phi}\) on outcome 1. What is the probability your guess is right?</p>
+</div>
+
+<details>
+<summary>Answer key (open after trying)</summary>
+
+<p><span class="label">(a) ABDF.</span> Perfect discrimination \(\Leftrightarrow\) \(\ip{\psi}{\phi}=0\), so compute each overlap.</p>
+<ul>
+<li>A: \(\ip{0}{1} = 0\). Yes.</li>
+<li>B: \(\ip{+}{-} = \tfrac12(1\cdot1 + 1\cdot(-1)) = 0\). Yes.</li>
+<li>C: \(\ip{0}{+} = 1/\sqrt2 \approx 0.7071\). No.</li>
+<li>D: amplitudes \(\Phi^+ = \tfrac{1}{\sqrt2}(1,0,0,1)\), \(\Psi^+ = \tfrac{1}{\sqrt2}(0,1,1,0)\): \(\tfrac12(1\cdot0+0\cdot1+0\cdot1+1\cdot0) = 0\). Yes (they are two columns of the Bell unitary).</li>
+<li>E: \(\bra{0}(-\ket{0}) = -1\), so \(|\ip{\psi}{\phi}| = 1\). These are the same state up to a global phase (Sitting 6): the hardest possible pair, not the easiest. No.</li>
+<li>F: the bra conjugates \(i\to -i\): \(\tfrac12\big(1\cdot1 + \overline{(i)}\cdot(-i)\big)\) \(= \tfrac12\big(1 + (-i)(-i)\big)\) \(= \tfrac12(1 + (-1))\) \(= 0\). Yes.</li>
+</ul>
+
+<p><span class="label">(b)</span> Follow Step 5: put the two states in as columns.</p>
+<div class="mjx-wrap">\[ U = \frac{1}{\sqrt2}\begin{pmatrix}1 & 1\\ i & -i\end{pmatrix} = S H, \qquad U^\dagger = \frac{1}{\sqrt2}\begin{pmatrix}1 & -i\\ 1 & i\end{pmatrix} = H S^\dagger. \]</div>
+<p>Check that \(U = SH\): \(H\) sends \(\ket{0}\to\ket{+}\), \(\ket{1}\to\ket{-}\); then \(S\) multiplies the \(\ket{1}\) amplitude by \(i\), giving \(\tfrac{1}{\sqrt2}(\ket{0}+i\ket{1})\) and \(\tfrac{1}{\sqrt2}(\ket{0}-i\ket{1})\). For \(U^\dagger\): conjugate-transpose \(U\) (rows become columns, \(i\to -i\)).</p>
+<p>Verify on the first state \(\tfrac{1}{\sqrt2}(1, i)\): row 1 of \(U^\dagger\) gives \(\tfrac12(1\cdot1 + (-i)(i)) = \tfrac12(1+1) = 1\); row 2 gives \(\tfrac12(1\cdot 1 + i\cdot i)\) \(= \tfrac12(1-1)\) \(= 0\). So it becomes \(\ket{0}\). In the same way the second state \(\tfrac{1}{\sqrt2}(1,-i)\) becomes \((0, 1) = \ket{1}\). As a list: <code>[[1/np.sqrt(2), -1j/np.sqrt(2)], [1/np.sqrt(2), 1j/np.sqrt(2)]]</code>. As a circuit: <code>sdg</code> first, then <code>h</code>. Any answer that differs by phases on the rows is also correct; the checker accepts those.</p>
+
+<p><span class="label">(c) \(7/8 = 0.875\).</span></p>
+<ul>
+<li>Input \(\ket{\psi}=\ket{0}\): outcome 0 with probability 1, so always right.</li>
+<li>Input \(\ket{\phi}\): outcome 1 with probability \(\sin^2 60^\circ = (\sqrt3/2)^2 = 3/4\) (right), outcome 0 with probability \(\cos^2 60^\circ = 1/4\) (wrong).</li>
+<li>\(P(\text{right})\) \(= \tfrac12\cdot 1 + \tfrac12\cdot\tfrac34\) \(= \tfrac12 + \tfrac38\) \(= \tfrac78\) \(= 0.875\).</li>
+</ul>
+<p>The whole \(1/8\) error comes from \(\ket{\phi}\). Compare with the optional bound in Step 6: never wrong on \(\ket{\psi}\) forces \(P(\text{wrong}\mid\phi)\) \(\ge |\ip{\psi}{\phi}|^2\) \(= \cos^2 60^\circ\) \(= 1/4\), and this strategy meets it exactly. A common slip is answering \(0.75\): that is the \(\ket{0}\) vs \(\ket{+}\) number from Step 6, where the angle was \(45^\circ\), not \(60^\circ\).</p>
+</details>
+
+
+<details class="codeblock" open><summary><span class="code-tag">Python</span> Check questions in code (fill in your answers, then run)</summary><p class="code-note">Replace each <code>None</code> with your answer (write i as <code>1j</code>) and run. Set the <code>SHOW_ANSWERS…</code> switch to <code>True</code> to print the key.</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ============================================================</span>
+<span class="c1"># SITTING 7 CHECK QUESTIONS</span>
+<span class="c1">#   (a) Which pairs can be PERFECTLY discriminated?  Answer a string of letters, e.g. &quot;AC&quot;</span>
+<span class="c1">#       A: |0&gt;, |1&gt;        B: |+&gt;, |-&gt;        C: |0&gt;, |+&gt;</span>
+<span class="c1">#       D: Φ+, Ψ+          E: |0&gt;, −|0&gt;       F: (|0&gt; + i|1&gt;)/√2, (|0&gt; − i|1&gt;)/√2</span>
+<span class="c1">#   (b) For pair F, give a 2x2 unitary (as a list) that sends the first state to |0&gt;</span>
+<span class="c1">#       and the second to |1&gt; (up to a phase), so a standard measurement separates them.</span>
+<span class="c1">#   (c) ψ = |0&gt;, φ = cos60°|0&gt; + sin60°|1&gt;, each sent half the time.  You measure in the</span>
+<span class="c1">#       standard basis and guess ψ on 0, φ on 1.  Probability your guess is right?</span>
+<span class="c1"># ============================================================</span>
+<span class="n">my_7a</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_7b</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_7c</span> <span class="o">=</span> <span class="kc">None</span>
+
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Checking your sitting 7 answers&quot;</span><span class="p">)</span>
+<span class="n">disc_F1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="n">j</span><span class="p">])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">disc_F2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="n">j</span><span class="p">])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">disc_th</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="mi">60</span><span class="p">)</span>
+<span class="n">disc_ans_7a</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;A&quot;</span><span class="p">,</span> <span class="s2">&quot;B&quot;</span><span class="p">,</span> <span class="s2">&quot;D&quot;</span><span class="p">,</span> <span class="s2">&quot;F&quot;</span><span class="p">}</span>
+<span class="n">disc_ans_7c</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="mi">1</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">disc_th</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>
+<span class="k">if</span> <span class="n">my_7a</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a) : not answered&quot;</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">disc_mine</span> <span class="o">=</span> <span class="p">{</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">str</span><span class="p">(</span><span class="n">my_7a</span><span class="p">)</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">isalpha</span><span class="p">()}</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a) :&quot;</span><span class="p">,</span> <span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">disc_mine</span> <span class="o">==</span> <span class="n">disc_ans_7a</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">my_7b</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(b) : not answered&quot;</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">W</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">my_7b</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+    <span class="n">ok</span> <span class="o">=</span> <span class="p">(</span><span class="n">W</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">W</span><span class="o">.</span><span class="n">conj</span><span class="p">()</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">W</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span>
+          <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="nb">abs</span><span class="p">((</span><span class="n">W</span> <span class="o">@</span> <span class="n">disc_F1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]),</span> <span class="mi">1</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span>
+          <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="nb">abs</span><span class="p">((</span><span class="n">W</span> <span class="o">@</span> <span class="n">disc_F2</span><span class="p">)[</span><span class="mi">1</span><span class="p">]),</span> <span class="mi">1</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(b) :&quot;</span><span class="p">,</span> <span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">ok</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">my_7c</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(c) : not answered&quot;</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(c) :&quot;</span><span class="p">,</span> <span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isclose</span><span class="p">(</span><span class="n">my_7c</span><span class="p">,</span> <span class="n">disc_ans_7c</span><span class="p">,</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">)</span>
+
+<span class="n">SHOW_ANSWERS_7</span> <span class="o">=</span> <span class="kc">False</span>
+
+<span class="k">if</span> <span class="n">SHOW_ANSWERS_7</span><span class="p">:</span>
+    <span class="n">show</span><span class="p">(</span><span class="s2">&quot;Sitting 7 answer key&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a) ABDF.  Perfect discrimination  &lt;=&gt;  &lt;ψ|φ&gt; = 0.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    A: &lt;0|1&gt; = 0.   B: &lt;+|-&gt; = 0.   C: &lt;0|+&gt; = 1/√2 ≈ 0.7071, no.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    D: &lt;Φ+|Ψ+&gt; = ½(1·0 + 0·1 + 0·1 + 1·0) = 0.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    E: &lt;0|(−|0&gt;)&gt; = −1, |overlap| = 1: same state up to a global phase, no.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    F: ½(1·1 + (i)*(−i)) = ½(1 + (−i)(−i)) = ½(1 − 1) = 0.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(b) Columns of U = the two states: U = [[1, 1], [i, −i]]/√2 = S·H.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    So U† = H·S† = [[1, −i], [1, i]]/√2  (circuit: sdg first, then h).&quot;</span><span class="p">)</span>
+    <span class="n">disc_Ud</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="n">j</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="n">j</span><span class="p">]])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    U† (first state) =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">disc_Ud</span> <span class="o">@</span> <span class="n">disc_F1</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  = |0&gt;&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    U† (second state)=&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">disc_Ud</span> <span class="o">@</span> <span class="n">disc_F2</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  = |1&gt;&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(c) P(right) = ½·P(0 | ψ) + ½·P(1 | φ) = ½·1 + ½·sin²60° = ½ + ½·¾ = 7/8&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    =&quot;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">disc_ans_7c</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (the 1/8 error is all on φ: it reads 0 with prob cos²60° = ¼)&quot;</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Checking your sitting 7 answers
+============================================================
+(a) : not answered
+(b) : not answered
+(c) : not answered
+</pre></details></details>
+<h2>Lesson 03 wrap-up</h2>
+<h3>The three limitations side by side</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Limitation</th><th>Forbidden</th><th>Still possible</th><th>Mathematical cause</th></tr></thead>
+<tbody>
+<tr><td>Global phase</td><td>Detecting \(\alpha\) in \(\alpha\ket{\psi}\), \(|\alpha|=1\)</td><td>Detecting relative phase (\(\ket{+}\) vs \(\ket{-}\) via \(H\))</td><td>\(|\alpha|^2 = 1\) cancels in every probability</td></tr>
+<tr><td>No-cloning</td><td>One \(U\) with \(\ket{\psi}\ket{0}\mapsto\ket{\psi}\ket{\psi}\) for all \(\ket{\psi}\)</td><td>Copying one orthonormal basis (CNOT on \(\ket{0},\ket{1}\))</td><td>\(U\) is linear; cloning is not</td></tr>
+<tr><td>Discrimination</td><td>Zero-error discrimination when \(\ip{\psi}{\phi}\neq0\)</td><td>Perfect discrimination of any orthogonal pair</td><td>\(U\) preserves inner products: \(\ip{\psi}{\phi}\) \(= \ip{\gamma_0}{\gamma_1}\ip{0}{1}\) \(= 0\)</td></tr>
+</tbody>
+</table>
+</div>
+<p>Notice the pattern in the "still possible" column: in each case, what is allowed is exactly what an orthonormal basis lets you do. Orthogonal states behave like classical bit values; the limitations only bite on superpositions and overlaps.</p>
+
+<h3>The whole lesson as one chain</h3>
+<p>Here is the whole lesson as one chain. Each box was a sitting (or part of one); each arrow means "the next idea is built from this one". The last three boxes are the limitations, each a consequence of tools above it.</p>
+
+<figure>
+<svg viewBox="0 0 700 380" role="img" aria-label="Recap map of Lesson 03 as a snake: 1 Circuits, 2 Inner products, 3 Bases and unitaries, 4 Projections in the top row; then 5 Measurements, 6 Global phase, 7 No-cloning, 8 Discrimination in the bottom row from right to left; then an arrow down to Lesson 04: teleportation, superdense coding, CHSH game.">
+  <!-- row 1 -->
+  <rect class="node" x="10" y="30" width="152" height="70" rx="8"/>
+  <text class="ts" x="86" y="58" text-anchor="middle" style="font-weight:600">1 Circuits</text>
+  <text class="tm" x="86" y="80" text-anchor="middle">top = right slot</text>
+  <rect class="node" x="184" y="30" width="152" height="70" rx="8"/>
+  <text class="ts" x="260" y="58" text-anchor="middle" style="font-weight:600">2 Inner products</text>
+  <text class="tm" x="260" y="80" text-anchor="middle">⟨ψ|φ⟩ = overlap</text>
+  <rect class="node" x="358" y="30" width="152" height="70" rx="8"/>
+  <text class="ts" x="434" y="58" text-anchor="middle" style="font-weight:600">3 Bases, unitaries</text>
+  <text class="tm" x="434" y="80" text-anchor="middle">U†U = I</text>
+  <rect class="node" x="532" y="30" width="152" height="70" rx="8"/>
+  <text class="ts" x="608" y="58" text-anchor="middle" style="font-weight:600">4 Projections</text>
+  <text class="tm" x="608" y="80" text-anchor="middle">Π = Π† = Π²</text>
+  <!-- row 1 arrows -->
+  <line class="arr" x1="162" y1="65" x2="176" y2="65"/><polygon class="arrhead" points="176,60 184,65 176,70"/>
+  <line class="arr" x1="336" y1="65" x2="350" y2="65"/><polygon class="arrhead" points="350,60 358,65 350,70"/>
+  <line class="arr" x1="510" y1="65" x2="524" y2="65"/><polygon class="arrhead" points="524,60 532,65 524,70"/>
+  <!-- down arrow 4 -> 5 -->
+  <line class="arr" x1="608" y1="100" x2="608" y2="132"/><polygon class="arrhead" points="603,132 608,140 613,132"/>
+  <!-- row 2 -->
+  <rect class="node" x="532" y="140" width="152" height="70" rx="8"/>
+  <text class="ts" x="608" y="168" text-anchor="middle" style="font-weight:600">5 Measurements</text>
+  <text class="tm" x="608" y="190" text-anchor="middle">p(k) = ⟨ψ|Πₖ|ψ⟩</text>
+  <rect class="nodelim" x="358" y="140" width="152" height="70" rx="8"/>
+  <text class="ts" x="434" y="168" text-anchor="middle" style="font-weight:600">6 Global phase</text>
+  <text class="tm" x="434" y="190" text-anchor="middle">α|ψ⟩ looks like |ψ⟩</text>
+  <rect class="nodelim" x="184" y="140" width="152" height="70" rx="8"/>
+  <text class="ts" x="260" y="168" text-anchor="middle" style="font-weight:600">7 No-cloning</text>
+  <text class="tm" x="260" y="190" text-anchor="middle">no copying of ψ</text>
+  <rect class="nodelim" x="10" y="140" width="152" height="70" rx="8"/>
+  <text class="ts" x="86" y="168" text-anchor="middle" style="font-weight:600">8 Discrimination</text>
+  <text class="tm" x="86" y="190" text-anchor="middle">perfect ⇔ ⟨ψ|φ⟩=0</text>
+  <!-- row 2 arrows (right to left) -->
+  <line class="arr" x1="532" y1="175" x2="518" y2="175"/><polygon class="arrhead" points="518,170 510,175 518,180"/>
+  <line class="arr" x1="358" y1="175" x2="344" y2="175"/><polygon class="arrhead" points="344,170 336,175 344,180"/>
+  <line class="arr" x1="184" y1="175" x2="170" y2="175"/><polygon class="arrhead" points="170,170 162,175 170,180"/>
+  <!-- tool notes under limitations -->
+  <text class="tm" x="434" y="232" text-anchor="middle">uses 5: |α|² = 1</text>
+  <text class="tm" x="260" y="232" text-anchor="middle">uses 1, 3: linearity</text>
+  <text class="tm" x="86" y="232" text-anchor="middle">uses 2, 3, 5</text>
+  <!-- down to lesson 4 -->
+  <line class="arr" x1="86" y1="240" x2="86" y2="282"/><polygon class="arrhead" points="81,282 86,290 91,282"/>
+  <rect class="nodenext" x="10" y="290" width="674" height="74" rx="8"/>
+  <text class="ts" x="347" y="318" text-anchor="middle" style="font-weight:600">Lesson 04: entanglement in action</text>
+  <text class="tm" x="347" y="344" text-anchor="middle">teleportation · superdense coding · CHSH game</text>
+</svg>
+<figcaption><strong>Figure 7.</strong> Lesson 03 as one chain. Blue boxes are tools; amber boxes are the three limitations, each labelled with the tools it is built from; the teal box is where Lesson 04 picks up.</figcaption>
+</figure>
+
+<h3>The one-paragraph recap</h3>
+<p>Circuits are read left to right, but their matrices multiply right to left, and Qiskit puts the top wire in the rightmost tensor slot. The inner product \(\ip{\psi}{\phi}\) measures overlap and obeys Cauchy–Schwarz. Orthonormal bases are exactly the columns of unitary matrices. Projections \(\Pi = \Pi^\dagger = \Pi^2\) build projective measurements, with \(p(k) = \bra{\psi}\Pi_k\ket{\psi}\). From these tools came three limitations: a global phase is invisible, an unknown state cannot be copied, and two states can be told apart with certainty only if they are orthogonal.</p>
+
+<h3>Chapter index of the lecture (from the source)</h3>
+<ul class="idx">
+<li><a href="https://www.youtube.com/watch?v=30U2DTfIrOU&amp;t=0s" target="_blank" rel="noopener noreferrer">00:00:00</a><span>Lesson overview and Unit 1 roadmap</span></li>
+<li><a href="https://www.youtube.com/watch?v=30U2DTfIrOU&amp;t=138s" target="_blank" rel="noopener noreferrer">00:02:18</a><span>Acyclic circuits: Boolean and arithmetic models</span></li>
+<li><a href="https://www.youtube.com/watch?v=30U2DTfIrOU&amp;t=445s" target="_blank" rel="noopener noreferrer">00:07:25</a><span>Quantum circuits, gate order, Qiskit qubit ordering</span></li>
+<li><a href="https://www.youtube.com/watch?v=30U2DTfIrOU&amp;t=901s" target="_blank" rel="noopener noreferrer">00:15:01</a><span>Classical bits, measurements, multi-qubit gate symbols</span></li>
+<li><a href="https://www.youtube.com/watch?v=30U2DTfIrOU&amp;t=1090s" target="_blank" rel="noopener noreferrer">00:18:10</a><span>Inner products, unit-circle geometry, Cauchy–Schwarz</span></li>
+<li><a href="https://www.youtube.com/watch?v=30U2DTfIrOU&amp;t=1456s" target="_blank" rel="noopener noreferrer">00:24:16</a><span>Orthogonality, orthonormal bases, Gram–Schmidt, unitaries</span></li>
+<li><a href="https://www.youtube.com/watch?v=30U2DTfIrOU&amp;t=1963s" target="_blank" rel="noopener noreferrer">00:32:43</a><span>Projections, projective measurements, Fredkin circuit</span></li>
+<li><a href="https://www.youtube.com/watch?v=30U2DTfIrOU&amp;t=2630s" target="_blank" rel="noopener noreferrer">00:43:50</a><span>Global phases vs relative phases</span></li>
+<li><a href="https://www.youtube.com/watch?v=30U2DTfIrOU&amp;t=2895s" target="_blank" rel="noopener noreferrer">00:48:15</a><span>No-cloning theorem, proof, probabilistic analogy</span></li>
+<li><a href="https://www.youtube.com/watch?v=30U2DTfIrOU&amp;t=3218s" target="_blank" rel="noopener noreferrer">00:53:38</a><span>Non-orthogonal state discrimination: proof and converse (this sitting)</span></li>
+</ul>
+
+<h3>Preview of Lesson 04</h3>
+<p>At 01:00:24 Watrous previews the finale of Unit 1, where circuits and entanglement are put to work in three protocols: <strong>quantum teleportation</strong>, <strong>superdense coding</strong>, and the <strong>CHSH game</strong>. You already hold one key ingredient: the inverse Bell circuit of Figure 5, which perfectly identifies which of the four Bell states it is given. That "Bell measurement" is what lets Bob decode two classical bits in superdense coding and what Alice performs in teleportation.</p>
+
+<div class="box note">
+<p class="label">Colab companion</p>
+<p>The sitting 7 block of the Lesson 03 Colab cell (Steps 1 to 6, under banners with the same titles as the steps here) reproduces every number on this page: the \(\ket{\pm}\) machine, the two-wire circuit of Figure 2, the leftover example, the factorisation check, the random-unitary check, the four Bell states, and the \(\ket{0}\) vs \(\ket{+}\) attempts.</p>
+</div>
+
+<p><span class="label">Next step.</span> Lesson 04: entanglement in action, starting with teleportation.</p>
+
+<nav class="step-nav js-only" aria-label="Step navigation">
+<button type="button" class="btn nav-back">Back to Step 6</button>
+</nav>
+</section>
+
+</main>
+<script>
+/* Step pager for Sitting 7. If anything here fails, the page keeps every step visible
+   (the hiding CSS only applies once the .js class is added at the very end). */
+(function () {
+  'use strict';
+  try {
+    var root = document.documentElement;
+    var steps = Array.prototype.slice.call(document.querySelectorAll('section.step'));
+    var finale = document.getElementById('finale');
+    if (!steps.length || !finale) return;
+    var panes = steps.concat([finale]);
+    var N = steps.length;
+    var KEY = 'lesson03-sitting7-steps-v1';
+    var state = { unlocked: 1, current: 1, committed: {}, picks: {} };
+
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(KEY) || 'null');
+      if (saved && typeof saved.unlocked === 'number') {
+        state.unlocked = Math.min(Math.max(1, saved.unlocked | 0), N + 1);
+        state.current = Math.min(Math.max(1, saved.current | 0), state.unlocked);
+        state.committed = saved.committed || {};
+        state.picks = saved.picks || {};
+      }
+    } catch (e) { /* storage unavailable: start fresh */ }
+
+    function save() {
+      try { window.localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+    }
+
+    /* Parse a typed answer: numbers, fractions, sqrt(...) or the root sign. */
+    function parseNum(raw) {
+      var s = String(raw || '').trim().toLowerCase()
+        .replace(/\s+/g, '').replace(/,/g, '.').replace(/−/g, '-').replace(/×/g, '*');
+      if (!s) return NaN;
+      s = s.replace(/√\(/g, 'sqrt(').replace(/√([0-9.]+)/g, 'sqrt($1)');
+      if (!/^[0-9.+\-*\/()]*$/.test(s.replace(/sqrt/g, ''))) return NaN;
+      try {
+        var v = Function('"use strict"; return (' + s.replace(/sqrt/g, 'Math.sqrt') + ');')();
+        return (typeof v === 'number' && isFinite(v)) ? v : NaN;
+      } catch (e) { return NaN; }
+    }
+
+    /* Progress dots: one button per step in every pane's progress row. */
+    panes.forEach(function (pane) {
+      var holder = pane.querySelector('.dots');
+      if (!holder) return;
+      for (var j = 1; j <= N; j++) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'dot-btn';
+        b.setAttribute('data-go', String(j));
+        b.setAttribute('aria-label', 'Go to step ' + j);
+        holder.appendChild(b);
+      }
+      holder.addEventListener('click', function (ev) {
+        var t = ev.target.closest('[data-go]');
+        if (t && !t.disabled) go(parseInt(t.getAttribute('data-go'), 10), true);
+      });
+    });
+
+    function render() {
+      panes.forEach(function (pane, i) {
+        var n = i + 1;
+        pane.classList.toggle('is-current', n === state.current);
+        Array.prototype.forEach.call(pane.querySelectorAll('.dot-btn'), function (d) {
+          var j = parseInt(d.getAttribute('data-go'), 10);
+          d.classList.toggle('done', !!state.committed[j]);
+          d.classList.toggle('current', j === n);
+          d.disabled = j > state.unlocked;
+          if (j === n) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
+        });
+        var back = pane.querySelector('.nav-back');
+        if (back) back.disabled = n === 1;
+        var next = pane.querySelector('.nav-next');
+        var hint = pane.querySelector('.nav-hint');
+        if (next) {
+          var open = state.unlocked > n;
+          next.disabled = !open;
+          if (hint) {
+            hint.textContent = open
+              ? (n < N ? 'Step ' + (n + 1) + ' is unlocked.' : 'The consolidation is unlocked.')
+              : 'Commit to the checkpoint above to unlock ' + (n < N ? 'Step ' + (n + 1) : 'the consolidation') + '.';
+          }
+        }
+      });
+    }
+
+    function go(n, scroll) {
+      if (n < 1 || n > state.unlocked) return;
+      state.current = n;
+      save();
+      render();
+      if (scroll) {
+        var pane = panes[n - 1];
+        pane.scrollIntoView({ block: 'start' });
+        var h = pane.querySelector('h2');
+        if (h) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
+      }
+    }
+
+    function commit(k) {
+      state.committed[k] = true;
+      if (state.unlocked < k + 1) state.unlocked = k + 1;
+      save();
+      render();
+    }
+
+    function setFeedback(el, cls, text) {
+      el.className = 'cp-feedback' + (cls ? ' ' + cls : '');
+      el.textContent = text;
+    }
+
+    steps.forEach(function (step, i) {
+      var k = i + 1;
+      var cp = step.querySelector('.checkpoint');
+      if (!cp) return;
+      var kind = cp.getAttribute('data-kind');
+      var answer = cp.getAttribute('data-answer');
+      var fb = cp.querySelector('.cp-feedback');
+      var tried = cp.querySelector('.cp-tried');
+
+      if (kind === 'number') {
+        var input = cp.querySelector('input');
+        var check = cp.querySelector('.cp-check');
+        var tol = parseFloat(cp.getAttribute('data-tol') || '0.001');
+        var doCheck = function () {
+          var v = parseNum(input.value);
+          if (isNaN(v)) {
+            setFeedback(fb, 'no', 'Type a number (for example 0.5, 1/2 or 1/sqrt(2)), or press "I’ve tried it".');
+            return;
+          }
+          state.picks[k] = input.value;
+          if (Math.abs(v - parseFloat(answer)) <= tol) {
+            setFeedback(fb, 'ok', 'Correct. Open the answer below to compare your working.');
+          } else {
+            setFeedback(fb, 'no', 'Not yet. Look again, or open the answer below to see the working. The next step is unlocked either way.');
+          }
+          commit(k);
+        };
+        check.addEventListener('click', doCheck);
+        input.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); doCheck(); } });
+        if (state.picks[k] != null) input.value = state.picks[k];
+      } else if (kind === 'choice') {
+        var choices = Array.prototype.slice.call(cp.querySelectorAll('.cp-choice'));
+        choices.forEach(function (c) {
+          c.addEventListener('click', function () {
+            var val = c.getAttribute('data-value');
+            choices.forEach(function (o) { o.classList.toggle('picked', o === c); o.setAttribute('aria-pressed', o === c ? 'true' : 'false'); });
+            state.picks[k] = val;
+            if (val === answer) {
+              setFeedback(fb, 'ok', 'Correct. Open the answer below to compare your reasoning.');
+            } else {
+              setFeedback(fb, 'no', 'Not yet. Look again, or open the answer below to see why. The next step is unlocked either way.');
+            }
+            commit(k);
+          });
+          c.setAttribute('aria-pressed', state.picks[k] === c.getAttribute('data-value') ? 'true' : 'false');
+          if (state.picks[k] === c.getAttribute('data-value')) c.classList.add('picked');
+        });
+      }
+
+      if (tried) {
+        tried.addEventListener('click', function () {
+          setFeedback(fb, '', 'Committed. Now open the answer below and compare it with your working.');
+          commit(k);
+        });
+      }
+      if (state.committed[k] && fb && !fb.textContent) {
+        setFeedback(fb, '', 'You committed to this checkpoint earlier.');
+      }
+    });
+
+    panes.forEach(function (pane, i) {
+      var n = i + 1;
+      var back = pane.querySelector('.nav-back');
+      var next = pane.querySelector('.nav-next');
+      if (back) back.addEventListener('click', function () { go(n === N + 1 ? N : n - 1, true); });
+      if (next) next.addEventListener('click', function () { go(n + 1, true); });
+    });
+
+    var reset = document.getElementById('reset-progress');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        state = { unlocked: 1, current: 1, committed: {}, picks: {} };
+        save();
+        Array.prototype.forEach.call(document.querySelectorAll('.cp-feedback'), function (f) { setFeedback(f, '', ''); });
+        Array.prototype.forEach.call(document.querySelectorAll('.checkpoint input'), function (inp) { inp.value = ''; });
+        Array.prototype.forEach.call(document.querySelectorAll('.cp-choice'), function (c) { c.classList.remove('picked'); c.setAttribute('aria-pressed', 'false'); });
+        Array.prototype.forEach.call(document.querySelectorAll('.checkpoint details'), function (d) { d.open = false; });
+        go(1, true);
+      });
+    }
+
+    render();
+    root.classList.add('js');   /* only now are later steps hidden */
+  } catch (err) {
+    document.documentElement.classList.remove('js');
+  }
+})();
+</script>
+
+<script id="code-copy">
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.copy-code'); if (!b) return;
+  var t = b.parentNode.querySelector('pre.hl').innerText;
+  var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1200); };
+  try { navigator.clipboard.writeText(t).then(done, done); } catch (err) { done(); }
+});
+</script>
+</body>
+</html>

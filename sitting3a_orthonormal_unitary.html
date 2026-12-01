@@ -1,0 +1,1392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orthonormal Bases and Unitaries</title>
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] } };
+</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.js"></script>
+<style>
+  :root {
+    --bg: #fbfaf7; --panel: #f1efe9; --ink: #1c1d21; --muted: #5d6068; --rule: #d9d5cc;
+    --keep: #0f766e; --keep-soft: #d5efeb;      /* teal: outcome 0 / kept part / Π0 */
+    --other: #b45309; --other-soft: #f8e5cf;    /* amber: outcome 1 / Π1 */
+    --gate: #2557c7; --gate-soft: #e3eafb;      /* blue: gates and given state */
+    --faint: #b8b4aa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16171a; --panel: #212328; --ink: #e8e6e1; --muted: #a2a5ad; --rule: #383a41;
+      --keep: #4fd1c0; --keep-soft: #173a37; --other: #f3a65a; --other-soft: #3e2a17;
+      --gate: #8eaefc; --gate-soft: #1f2a45; --faint: #5b5e66;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16171a; --panel: #212328; --ink: #e8e6e1; --muted: #a2a5ad; --rule: #383a41;
+    --keep: #4fd1c0; --keep-soft: #173a37; --other: #f3a65a; --other-soft: #3e2a17;
+    --gate: #8eaefc; --gate-soft: #1f2a45; --faint: #5b5e66;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 17px/1.65 Georgia, "Iowan Old Style", "Times New Roman", serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 16px 64px; }
+  h1 { font: 600 1.9rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0 0 6px; }
+  h2 { font: 600 1.35rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 44px 0 10px;
+       padding-top: 14px; border-top: 1px solid var(--rule); }
+  h3 { font: 600 1.08rem/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 26px 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  p, li { overflow-wrap: anywhere; }
+  code { font: 0.9em ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--panel);
+         padding: 1px 4px; border-radius: 4px; }
+  .box { background: var(--panel); border-left: 4px solid var(--gate); padding: 10px 14px; margin: 16px 0;
+         border-radius: 0 6px 6px 0; }
+  .box.keep { border-left-color: var(--keep); }
+  .box.other { border-left-color: var(--other); }
+  .takeaway { font-style: italic; }
+  .math-scroll { overflow-x: auto; overflow-y: hidden; }
+  figure { margin: 20px 0; }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { color: var(--muted); font-size: 0.92rem; margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+  th, td { border-bottom: 1px solid var(--rule); padding: 6px 8px; text-align: left; vertical-align: top; }
+  .tbl { overflow-x: auto; }
+  details { background: var(--panel); border-radius: 6px; padding: 10px 14px; margin-top: 14px; }
+  summary { cursor: pointer; font: 600 1rem system-ui, -apple-system, sans-serif; }
+  ol.steps li, ul li { margin: 4px 0; }
+  /* SVG classes: colours come from the tokens above */
+  .s-ink { fill: var(--ink); } .s-muted { fill: var(--muted); }
+  .s-keep { fill: var(--keep); } .s-other { fill: var(--other); } .s-gate { fill: var(--gate); }
+  .f-bg { fill: var(--bg); } .f-panel { fill: var(--panel); }
+  .f-keep-soft { fill: var(--keep-soft); } .f-other-soft { fill: var(--other-soft); } .f-gate-soft { fill: var(--gate-soft); }
+  .l-ink { stroke: var(--ink); fill: none; } .l-faint { stroke: var(--faint); fill: none; }
+  .l-keep { stroke: var(--keep); fill: none; } .l-other { stroke: var(--other); fill: none; }
+  .l-gate { stroke: var(--gate); fill: none; } .l-muted { stroke: var(--muted); fill: none; }
+  .t { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .ts { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+  /* ---------- paced steps ---------- */
+  section.step { margin-top: 44px; padding-top: 10px; border-top: 2px solid var(--rule); }
+  section.step > h2 { border-top: 0; margin-top: 4px; padding-top: 0; }
+  .part { font: 600 0.78rem/1.2 system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: 0.06em;
+          text-transform: uppercase; color: var(--muted); margin: 28px 0 4px; }
+  .progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+              font: 600 0.9rem/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+  .dots { display: none; flex-wrap: wrap; gap: 2px; }
+  .dot { width: 26px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer;
+         display: inline-flex; align-items: center; justify-content: center; }
+  .dot::before { content: ""; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box;
+                 border: 2px solid var(--faint); background: transparent; }
+  .dot.final::before { border-radius: 3px; }
+  .dot.is-open::before { border-color: var(--keep); background: var(--keep-soft); }
+  .dot.is-here::before { border-color: var(--keep); background: var(--keep); }
+  .dot:disabled { cursor: default; }
+  .dot:focus-visible { outline: 2px solid var(--gate); outline-offset: 1px; border-radius: 4px; }
+  .checkpoint { background: var(--panel); border: 1px solid var(--rule); border-left: 4px solid var(--other);
+                border-radius: 0 8px 8px 0; padding: 4px 16px 14px; margin: 30px 0 10px; }
+  .checkpoint > h3 { margin-top: 14px; }
+  .checkpoint details { background: var(--bg); }
+  .cp-controls { display: none; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px;
+                 font: 0.95rem system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .cp-controls label { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .cp-input { width: 9.5em; font: 1rem ui-monospace, "SF Mono", Menlo, Consolas, monospace; padding: 5px 8px;
+              background: var(--bg); color: var(--ink); border: 1px solid var(--faint); border-radius: 6px; }
+  .btn { font: 600 0.92rem system-ui, -apple-system, "Segoe UI", sans-serif; padding: 6px 12px; border-radius: 6px;
+         border: 1px solid var(--gate); background: var(--gate-soft); color: var(--ink); cursor: pointer; }
+  .btn.quiet { background: transparent; border-color: var(--faint); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn:focus-visible, .cp-input:focus-visible { outline: 2px solid var(--gate); outline-offset: 1px; }
+  .cp-feedback { min-height: 1.2em; margin: 6px 0 0; font: 0.95rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .cp-feedback.ok { color: var(--keep); } .cp-feedback.no { color: var(--other); }
+  .stepnav { display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+             margin: 22px 0 0; padding-top: 12px; border-top: 1px solid var(--rule); }
+  .nav-status { flex: 1 1 200px; color: var(--muted); font: 0.9rem/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .paced-only { display: none; }
+  .paced .paced-only { display: block; }
+  .paced .dots { display: inline-flex; }
+  .paced .cp-controls, .paced .stepnav { display: flex; }
+  .paced section.step { display: none; border-top: 0; margin-top: 28px; }
+  .paced section.step.is-current { display: block; }
+</style>
+<style>mjx-container{max-width:100%;overflow-x:auto;overflow-y:hidden}mjx-container:not([display="true"]){display:inline-block;vertical-align:middle}mjx-assistive-mml{max-width:100%!important}</style>
+
+<style id="code-blocks">
+details.codeblock { margin: 18px 0 8px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); }
+details.codeblock > summary { cursor: pointer; padding: 10px 14px; font: 600 0.92rem/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-tag { display: inline-block; font-size: 0.72rem; letter-spacing: .02em; padding: 2px 7px; border-radius: 6px; margin-right: 6px;
+  background: var(--gate-soft); color: var(--gate); }
+.code-note { margin: 0 14px 8px; font-size: 0.85rem; color: var(--muted); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.code-wrap { position: relative; margin: 0 10px 10px; }
+pre.hl { margin: 0; padding: 12px 14px; border-radius: 8px; overflow-x: auto; max-width: 100%;
+  font: 0.82rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #ffffff; border: 1px solid var(--rule); }
+pre.hl code { font: inherit; background: none; border: 0; padding: 0; }
+.copy-code { position: absolute; top: 6px; right: 6px; font: 0.75rem -apple-system, sans-serif; padding: 3px 8px; border-radius: 6px;
+  border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; }
+details.code-out { margin: 0 10px 12px; }
+details.code-out > summary { cursor: pointer; font: 0.85rem -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--muted); padding: 4px 2px; }
+pre.out { margin: 6px 0; padding: 10px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto;
+  font: 0.8rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; border-radius: 0; }
+div.out-math { margin: 6px 0; padding: 4px 12px; border-left: 3px solid var(--keep); background: var(--keep-soft); overflow-x: auto; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.hl .hll { background-color: #ffffcc }
+.hl { background: #f8f8f8; }
+.hl .c { color: #3D7B7B; font-style: italic } /* Comment */
+.hl .err { border: 1px solid #F00 } /* Error */
+.hl .k { color: #008000; font-weight: bold } /* Keyword */
+.hl .o { color: #666 } /* Operator */
+.hl .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.hl .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.hl .cp { color: #9C6500 } /* Comment.Preproc */
+.hl .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.hl .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.hl .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.hl .gd { color: #A00000 } /* Generic.Deleted */
+.hl .ge { font-style: italic } /* Generic.Emph */
+.hl .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.hl .gr { color: #E40000 } /* Generic.Error */
+.hl .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.hl .gi { color: #008400 } /* Generic.Inserted */
+.hl .go { color: #717171 } /* Generic.Output */
+.hl .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.hl .gs { font-weight: bold } /* Generic.Strong */
+.hl .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.hl .gt { color: #04D } /* Generic.Traceback */
+.hl .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.hl .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.hl .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.hl .kp { color: #008000 } /* Keyword.Pseudo */
+.hl .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.hl .kt { color: #B00040 } /* Keyword.Type */
+.hl .m { color: #666 } /* Literal.Number */
+.hl .s { color: #BA2121 } /* Literal.String */
+.hl .na { color: #687822 } /* Name.Attribute */
+.hl .nb { color: #008000 } /* Name.Builtin */
+.hl .nc { color: #00F; font-weight: bold } /* Name.Class */
+.hl .no { color: #800 } /* Name.Constant */
+.hl .nd { color: #A2F } /* Name.Decorator */
+.hl .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.hl .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.hl .nf { color: #00F } /* Name.Function */
+.hl .nl { color: #767600 } /* Name.Label */
+.hl .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.hl .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.hl .nv { color: #19177C } /* Name.Variable */
+.hl .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.hl .w { color: #BBB } /* Text.Whitespace */
+.hl .mb { color: #666 } /* Literal.Number.Bin */
+.hl .mf { color: #666 } /* Literal.Number.Float */
+.hl .mh { color: #666 } /* Literal.Number.Hex */
+.hl .mi { color: #666 } /* Literal.Number.Integer */
+.hl .mo { color: #666 } /* Literal.Number.Oct */
+.hl .sa { color: #BA2121 } /* Literal.String.Affix */
+.hl .sb { color: #BA2121 } /* Literal.String.Backtick */
+.hl .sc { color: #BA2121 } /* Literal.String.Char */
+.hl .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.hl .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.hl .s2 { color: #BA2121 } /* Literal.String.Double */
+.hl .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.hl .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.hl .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.hl .sx { color: #008000 } /* Literal.String.Other */
+.hl .sr { color: #A45A77 } /* Literal.String.Regex */
+.hl .s1 { color: #BA2121 } /* Literal.String.Single */
+.hl .ss { color: #19177C } /* Literal.String.Symbol */
+.hl .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.hl .fm { color: #00F } /* Name.Function.Magic */
+.hl .vc { color: #19177C } /* Name.Variable.Class */
+.hl .vg { color: #19177C } /* Name.Variable.Global */
+.hl .vi { color: #19177C } /* Name.Variable.Instance */
+.hl .vm { color: #19177C } /* Name.Variable.Magic */
+.hl .il { color: #666 } /* Literal.Number.Integer.Long */
+.hl { background: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root:not([data-theme="light"]) .hl .hll { background-color: #49483e }
+:root:not([data-theme="light"]) .hl { background: #272822; color: #F8F8F2 }
+:root:not([data-theme="light"]) .hl .c { color: #959077 } /* Comment */
+:root:not([data-theme="light"]) .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root:not([data-theme="light"]) .hl .esc { color: #F8F8F2 } /* Escape */
+:root:not([data-theme="light"]) .hl .g { color: #F8F8F2 } /* Generic */
+:root:not([data-theme="light"]) .hl .k { color: #66D9EF } /* Keyword */
+:root:not([data-theme="light"]) .hl .l { color: #AE81FF } /* Literal */
+:root:not([data-theme="light"]) .hl .n { color: #F8F8F2 } /* Name */
+:root:not([data-theme="light"]) .hl .o { color: #FF4689 } /* Operator */
+:root:not([data-theme="light"]) .hl .x { color: #F8F8F2 } /* Other */
+:root:not([data-theme="light"]) .hl .p { color: #F8F8F2 } /* Punctuation */
+:root:not([data-theme="light"]) .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root:not([data-theme="light"]) .hl .cm { color: #959077 } /* Comment.Multiline */
+:root:not([data-theme="light"]) .hl .cp { color: #959077 } /* Comment.Preproc */
+:root:not([data-theme="light"]) .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root:not([data-theme="light"]) .hl .c1 { color: #959077 } /* Comment.Single */
+:root:not([data-theme="light"]) .hl .cs { color: #959077 } /* Comment.Special */
+:root:not([data-theme="light"]) .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root:not([data-theme="light"]) .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root:not([data-theme="light"]) .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme="light"]) .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root:not([data-theme="light"]) .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root:not([data-theme="light"]) .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root:not([data-theme="light"]) .hl .go { color: #66D9EF } /* Generic.Output */
+:root:not([data-theme="light"]) .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root:not([data-theme="light"]) .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme="light"]) .hl .gu { color: #959077 } /* Generic.Subheading */
+:root:not([data-theme="light"]) .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root:not([data-theme="light"]) .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root:not([data-theme="light"]) .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root:not([data-theme="light"]) .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root:not([data-theme="light"]) .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root:not([data-theme="light"]) .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root:not([data-theme="light"]) .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root:not([data-theme="light"]) .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root:not([data-theme="light"]) .hl .m { color: #AE81FF } /* Literal.Number */
+:root:not([data-theme="light"]) .hl .s { color: #E6DB74 } /* Literal.String */
+:root:not([data-theme="light"]) .hl .na { color: #A6E22E } /* Name.Attribute */
+:root:not([data-theme="light"]) .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root:not([data-theme="light"]) .hl .nc { color: #A6E22E } /* Name.Class */
+:root:not([data-theme="light"]) .hl .no { color: #66D9EF } /* Name.Constant */
+:root:not([data-theme="light"]) .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root:not([data-theme="light"]) .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root:not([data-theme="light"]) .hl .ne { color: #A6E22E } /* Name.Exception */
+:root:not([data-theme="light"]) .hl .nf { color: #A6E22E } /* Name.Function */
+:root:not([data-theme="light"]) .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root:not([data-theme="light"]) .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root:not([data-theme="light"]) .hl .nx { color: #A6E22E } /* Name.Other */
+:root:not([data-theme="light"]) .hl .py { color: #F8F8F2 } /* Name.Property */
+:root:not([data-theme="light"]) .hl .nt { color: #FF4689 } /* Name.Tag */
+:root:not([data-theme="light"]) .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root:not([data-theme="light"]) .hl .ow { color: #FF4689 } /* Operator.Word */
+:root:not([data-theme="light"]) .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root:not([data-theme="light"]) .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root:not([data-theme="light"]) .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root:not([data-theme="light"]) .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root:not([data-theme="light"]) .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root:not([data-theme="light"]) .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root:not([data-theme="light"]) .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root:not([data-theme="light"]) .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root:not([data-theme="light"]) .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root:not([data-theme="light"]) .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root:not([data-theme="light"]) .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root:not([data-theme="light"]) .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root:not([data-theme="light"]) .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root:not([data-theme="light"]) .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root:not([data-theme="light"]) .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root:not([data-theme="light"]) .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root:not([data-theme="light"]) .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root:not([data-theme="light"]) .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root:not([data-theme="light"]) .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root:not([data-theme="light"]) .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root:not([data-theme="light"]) .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root:not([data-theme="light"]) .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root:not([data-theme="light"]) .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root:not([data-theme="light"]) .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root:not([data-theme="light"]) .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root:not([data-theme="light"]) .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root:not([data-theme="light"]) .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+}
+:root[data-theme="dark"] pre.hl { background: #272822; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+:root[data-theme="dark"] .hl .hll { background-color: #49483e }
+:root[data-theme="dark"] .hl { background: #272822; color: #F8F8F2 }
+:root[data-theme="dark"] .hl .c { color: #959077 } /* Comment */
+:root[data-theme="dark"] .hl .err { color: #ED007E; background-color: #1E0010 } /* Error */
+:root[data-theme="dark"] .hl .esc { color: #F8F8F2 } /* Escape */
+:root[data-theme="dark"] .hl .g { color: #F8F8F2 } /* Generic */
+:root[data-theme="dark"] .hl .k { color: #66D9EF } /* Keyword */
+:root[data-theme="dark"] .hl .l { color: #AE81FF } /* Literal */
+:root[data-theme="dark"] .hl .n { color: #F8F8F2 } /* Name */
+:root[data-theme="dark"] .hl .o { color: #FF4689 } /* Operator */
+:root[data-theme="dark"] .hl .x { color: #F8F8F2 } /* Other */
+:root[data-theme="dark"] .hl .p { color: #F8F8F2 } /* Punctuation */
+:root[data-theme="dark"] .hl .ch { color: #959077 } /* Comment.Hashbang */
+:root[data-theme="dark"] .hl .cm { color: #959077 } /* Comment.Multiline */
+:root[data-theme="dark"] .hl .cp { color: #959077 } /* Comment.Preproc */
+:root[data-theme="dark"] .hl .cpf { color: #959077 } /* Comment.PreprocFile */
+:root[data-theme="dark"] .hl .c1 { color: #959077 } /* Comment.Single */
+:root[data-theme="dark"] .hl .cs { color: #959077 } /* Comment.Special */
+:root[data-theme="dark"] .hl .gd { color: #FF4689 } /* Generic.Deleted */
+:root[data-theme="dark"] .hl .ge { color: #F8F8F2; font-style: italic } /* Generic.Emph */
+:root[data-theme="dark"] .hl .ges { color: #F8F8F2; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme="dark"] .hl .gr { color: #F8F8F2 } /* Generic.Error */
+:root[data-theme="dark"] .hl .gh { color: #F8F8F2 } /* Generic.Heading */
+:root[data-theme="dark"] .hl .gi { color: #A6E22E } /* Generic.Inserted */
+:root[data-theme="dark"] .hl .go { color: #66D9EF } /* Generic.Output */
+:root[data-theme="dark"] .hl .gp { color: #FF4689; font-weight: bold } /* Generic.Prompt */
+:root[data-theme="dark"] .hl .gs { color: #F8F8F2; font-weight: bold } /* Generic.Strong */
+:root[data-theme="dark"] .hl .gu { color: #959077 } /* Generic.Subheading */
+:root[data-theme="dark"] .hl .gt { color: #F8F8F2 } /* Generic.Traceback */
+:root[data-theme="dark"] .hl .kc { color: #66D9EF } /* Keyword.Constant */
+:root[data-theme="dark"] .hl .kd { color: #66D9EF } /* Keyword.Declaration */
+:root[data-theme="dark"] .hl .kn { color: #FF4689 } /* Keyword.Namespace */
+:root[data-theme="dark"] .hl .kp { color: #66D9EF } /* Keyword.Pseudo */
+:root[data-theme="dark"] .hl .kr { color: #66D9EF } /* Keyword.Reserved */
+:root[data-theme="dark"] .hl .kt { color: #66D9EF } /* Keyword.Type */
+:root[data-theme="dark"] .hl .ld { color: #E6DB74 } /* Literal.Date */
+:root[data-theme="dark"] .hl .m { color: #AE81FF } /* Literal.Number */
+:root[data-theme="dark"] .hl .s { color: #E6DB74 } /* Literal.String */
+:root[data-theme="dark"] .hl .na { color: #A6E22E } /* Name.Attribute */
+:root[data-theme="dark"] .hl .nb { color: #F8F8F2 } /* Name.Builtin */
+:root[data-theme="dark"] .hl .nc { color: #A6E22E } /* Name.Class */
+:root[data-theme="dark"] .hl .no { color: #66D9EF } /* Name.Constant */
+:root[data-theme="dark"] .hl .nd { color: #A6E22E } /* Name.Decorator */
+:root[data-theme="dark"] .hl .ni { color: #F8F8F2 } /* Name.Entity */
+:root[data-theme="dark"] .hl .ne { color: #A6E22E } /* Name.Exception */
+:root[data-theme="dark"] .hl .nf { color: #A6E22E } /* Name.Function */
+:root[data-theme="dark"] .hl .nl { color: #F8F8F2 } /* Name.Label */
+:root[data-theme="dark"] .hl .nn { color: #F8F8F2 } /* Name.Namespace */
+:root[data-theme="dark"] .hl .nx { color: #A6E22E } /* Name.Other */
+:root[data-theme="dark"] .hl .py { color: #F8F8F2 } /* Name.Property */
+:root[data-theme="dark"] .hl .nt { color: #FF4689 } /* Name.Tag */
+:root[data-theme="dark"] .hl .nv { color: #F8F8F2 } /* Name.Variable */
+:root[data-theme="dark"] .hl .ow { color: #FF4689 } /* Operator.Word */
+:root[data-theme="dark"] .hl .pm { color: #F8F8F2 } /* Punctuation.Marker */
+:root[data-theme="dark"] .hl .w { color: #F8F8F2 } /* Text.Whitespace */
+:root[data-theme="dark"] .hl .mb { color: #AE81FF } /* Literal.Number.Bin */
+:root[data-theme="dark"] .hl .mf { color: #AE81FF } /* Literal.Number.Float */
+:root[data-theme="dark"] .hl .mh { color: #AE81FF } /* Literal.Number.Hex */
+:root[data-theme="dark"] .hl .mi { color: #AE81FF } /* Literal.Number.Integer */
+:root[data-theme="dark"] .hl .mo { color: #AE81FF } /* Literal.Number.Oct */
+:root[data-theme="dark"] .hl .sa { color: #E6DB74 } /* Literal.String.Affix */
+:root[data-theme="dark"] .hl .sb { color: #E6DB74 } /* Literal.String.Backtick */
+:root[data-theme="dark"] .hl .sc { color: #E6DB74 } /* Literal.String.Char */
+:root[data-theme="dark"] .hl .dl { color: #E6DB74 } /* Literal.String.Delimiter */
+:root[data-theme="dark"] .hl .sd { color: #E6DB74 } /* Literal.String.Doc */
+:root[data-theme="dark"] .hl .s2 { color: #E6DB74 } /* Literal.String.Double */
+:root[data-theme="dark"] .hl .se { color: #AE81FF } /* Literal.String.Escape */
+:root[data-theme="dark"] .hl .sh { color: #E6DB74 } /* Literal.String.Heredoc */
+:root[data-theme="dark"] .hl .si { color: #E6DB74 } /* Literal.String.Interpol */
+:root[data-theme="dark"] .hl .sx { color: #E6DB74 } /* Literal.String.Other */
+:root[data-theme="dark"] .hl .sr { color: #E6DB74 } /* Literal.String.Regex */
+:root[data-theme="dark"] .hl .s1 { color: #E6DB74 } /* Literal.String.Single */
+:root[data-theme="dark"] .hl .ss { color: #E6DB74 } /* Literal.String.Symbol */
+:root[data-theme="dark"] .hl .bp { color: #F8F8F2 } /* Name.Builtin.Pseudo */
+:root[data-theme="dark"] .hl .fm { color: #A6E22E } /* Name.Function.Magic */
+:root[data-theme="dark"] .hl .vc { color: #F8F8F2 } /* Name.Variable.Class */
+:root[data-theme="dark"] .hl .vg { color: #F8F8F2 } /* Name.Variable.Global */
+:root[data-theme="dark"] .hl .vi { color: #F8F8F2 } /* Name.Variable.Instance */
+:root[data-theme="dark"] .hl .vm { color: #F8F8F2 } /* Name.Variable.Magic */
+:root[data-theme="dark"] .hl .il { color: #AE81FF } /* Literal.Number.Integer.Long */
+</style>
+</head>
+<body>
+<main>
+
+<h1>Sitting 3a: Orthonormal bases and unitary matrices</h1>
+<p class="sub">Lesson 03 (Watrous), section “Orthonormal Bases, Unitary Matrices, and Projective Measurements”, up to “Projection Matrices”. The section has no figures of its own; every figure here is new and checked against the Colab output.</p>
+
+<div class="box">
+  <strong>Where we stopped.</strong> Sitting 2 built the inner product \(\langle\psi|\phi\rangle\): conjugate the left vector's amplitudes, multiply slot by slot, add. Its last check question found \(\langle +|-\rangle = 0\): \(|+\rangle\) and \(|-\rangle\) are at 90°.
+  This sitting takes that one number, “overlap = 0”, and builds from it the two objects the rest of the lesson stands on: orthonormal bases and unitary matrices.
+</div>
+
+<h3>Where we are going</h3>
+<p>One question runs through the sitting: <em>when does a list of vectors form a perfect set of perpendicular unit “rulers”, and what does that have to do with which matrices are allowed as quantum gates?</em> We take it in five steps, one idea each:</p>
+<ol class="steps">
+  <li><strong>Orthogonal versus orthonormal.</strong> Overlaps 0, lengths 1, and the table of all inner products (the Gram table), with two edge cases.</li>
+  <li><strong>Orthonormal bases.</strong> An orthonormal set that fills the space; and \(\{|0\rangle, |+\rangle\}\), a basis that is not orthogonal.</li>
+  <li><strong>Gram–Schmidt.</strong> Extend \(\{|+\rangle\}\) to a full orthonormal basis using \(|0\rangle\).</li>
+  <li><strong>Unitary ⇔ orthonormal columns.</strong> Each entry of \(U^\dagger U\) is an inner product of two columns.</li>
+  <li><strong>Rows too, and the Bell basis.</strong> Why the rows of a unitary are orthonormal as well, and why the Bell states form an orthonormal basis.</li>
+</ol>
+
+<h3>What we need from earlier sittings</h3>
+<ul>
+  <li>The <strong>inner product</strong> of \(|\psi\rangle = (\psi_0, \psi_1, \dots)\) and \(|\phi\rangle = (\phi_0, \phi_1, \dots)\): \(\langle\psi|\phi\rangle = \sum_a \overline{\psi_a}\,\phi_a\), where the bar means complex conjugate.</li>
+  <li>The <strong>length</strong> (norm): \(\|\,|v\rangle\| = \sqrt{\langle v|v\rangle}\). A unit vector has \(\langle v|v\rangle = 1\).</li>
+  <li>\(|+\rangle = \tfrac{1}{\sqrt2}(|0\rangle + |1\rangle) = (0.7071,\ 0.7071)\) and \(|-\rangle = \tfrac{1}{\sqrt2}(|0\rangle - |1\rangle) = (0.7071,\ -0.7071)\); \(\langle 0|+\rangle = 1/\sqrt2 \approx 0.7071\) (the shadow of \(|+\rangle\) on \(|0\rangle\)).</li>
+  <li>The <strong>conjugate transpose</strong> \(A^\dagger\): transpose \(A\), then conjugate every entry. For a column \(|v\rangle\), \(|v\rangle^\dagger = \langle v|\), a row.</li>
+  <li>The Bell circuit from Sitting 1 (H on \(Y\), then CNOT with control \(Y\), target \(X\)) sends \(|00\rangle, |01\rangle, |10\rangle, |11\rangle\) to \(|\Phi^+\rangle, |\Phi^-\rangle, |\Psi^+\rangle, -|\Psi^-\rangle\), where \(|\Phi^\pm\rangle = \tfrac{1}{\sqrt2}(|00\rangle \pm |11\rangle)\) and \(|\Psi^\pm\rangle = \tfrac{1}{\sqrt2}(|01\rangle \pm |10\rangle)\).</li>
+</ul>
+
+<div class="box keep paced-only">
+  <strong>How this page works.</strong> You see one step at a time. Each step ends with a checkpoint: predict the answer, then type it and press <em>Check</em> (or work it on paper and press <em>I've tried it</em>). That opens the next step. The working stays folded until you open it. You can go back to any earlier step with <em>Back</em> or the dots.
+</div>
+
+<!-- ======================================================= -->
+<section class="step" id="step-1" aria-labelledby="h-step-1">
+<div class="progress"><span class="plabel">Step 1 of 5</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-1" tabindex="-1">Step 1: Orthogonal versus orthonormal</h2>
+
+<p class="part">Intuition</p>
+<p>A good set of measuring rulers has two properties: every pair of rulers is at right angles (no ruler “leans” on another), and every ruler is exactly one unit long. The first property alone is called <strong>orthogonal</strong>. Both together are called <strong>orthonormal</strong>. They are different, and the difference shows up at the edges.</p>
+
+<p class="part">The concrete case</p>
+<p>Three sets of two vectors in one qubit's space. Blue: unit vectors. Amber: a vector that is not of unit length. The dashed quarter circle is the unit circle, so a unit vector ends on it.</p>
+<figure>
+<svg viewBox="0 0 660 332" role="img" aria-label="Three panels. A: ket 0 and ket 1 at right angles, both ending on the unit circle, Gram table identity, orthonormal. B: ket 0 and 2 ket 1 at right angles, 2 ket 1 reaches past the unit circle, Gram table 1 0 0 question mark. C: ket 0 and the zero vector, Gram table 1 0 0 0, orthogonal but not orthonormal.">
+  <line x1="220" y1="10" x2="220" y2="325" class="l-faint" stroke-width="1"/>
+  <line x1="440" y1="10" x2="440" y2="325" class="l-faint" stroke-width="1"/>
+  <!-- panel A -->
+  <text x="14" y="24" class="ts s-ink" font-size="14" font-weight="600">A · {|0⟩, |1⟩}</text>
+  <path d="M 120,180 A 70 70 0 0 0 50,110" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <path d="M 60,180 L 60,170 L 50,170" class="l-muted" stroke-width="1"/>
+  <line x1="50" y1="180" x2="120" y2="180" class="l-gate" stroke-width="3"/>
+  <circle cx="120" cy="180" r="3.5" class="s-gate"/>
+  <line x1="50" y1="180" x2="50" y2="110" class="l-gate" stroke-width="3"/>
+  <circle cx="50" cy="110" r="3.5" class="s-gate"/>
+  <text x="126" y="184" class="t s-gate" font-size="13">|0⟩</text>
+  <text x="58" y="104" class="t s-gate" font-size="13">|1⟩</text>
+  <text x="20" y="226" class="t s-ink" font-size="12">overlap ⟨0|1⟩ = 0</text>
+  <text x="20" y="250" class="ts s-muted" font-size="12">Gram table</text>
+  <text x="20" y="272" class="t s-ink" font-size="13">[ 1  0 ]</text>
+  <text x="20" y="292" class="t s-ink" font-size="13">[ 0  1 ]</text>
+  <text x="20" y="318" class="ts s-keep" font-size="13" font-weight="600">orthonormal</text>
+  <!-- panel B -->
+  <text x="234" y="24" class="ts s-ink" font-size="14" font-weight="600">B · {|0⟩, 2|1⟩}</text>
+  <path d="M 340,180 A 70 70 0 0 0 270,110" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <path d="M 280,180 L 280,170 L 270,170" class="l-muted" stroke-width="1"/>
+  <line x1="270" y1="180" x2="340" y2="180" class="l-gate" stroke-width="3"/>
+  <circle cx="340" cy="180" r="3.5" class="s-gate"/>
+  <line x1="270" y1="180" x2="270" y2="40" class="l-other" stroke-width="3"/>
+  <circle cx="270" cy="40" r="3.5" class="s-other"/>
+  <text x="346" y="184" class="t s-gate" font-size="13">|0⟩</text>
+  <text x="278" y="46" class="t s-other" font-size="13">2|1⟩</text>
+  <text x="278" y="96" class="ts s-muted" font-size="11">past the circle</text>
+  <text x="240" y="226" class="t s-ink" font-size="12">overlap = 2⟨0|1⟩ = 0</text>
+  <text x="240" y="250" class="ts s-muted" font-size="12">Gram table</text>
+  <text x="240" y="272" class="t s-ink" font-size="13">[ 1  0 ]</text>
+  <text x="240" y="292" class="t s-ink" font-size="13">[ 0  <tspan class="s-other">?</tspan> ]</text>
+  <text x="240" y="318" class="ts s-muted" font-size="13" font-weight="600">orthogonal; orthonormal?</text>
+  <!-- panel C -->
+  <text x="454" y="24" class="ts s-ink" font-size="14" font-weight="600">C · {|0⟩, zero vector}</text>
+  <path d="M 560,180 A 70 70 0 0 0 490,110" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="490" y1="180" x2="560" y2="180" class="l-gate" stroke-width="3"/>
+  <circle cx="560" cy="180" r="3.5" class="s-gate"/>
+  <circle cx="490" cy="180" r="5.5" class="s-other"/>
+  <text x="566" y="184" class="t s-gate" font-size="13">|0⟩</text>
+  <text x="498" y="160" class="ts s-other" font-size="12">↙ zero vector (0, 0)</text>
+  <text x="460" y="226" class="t s-ink" font-size="12">overlap = 1·0 + 0·0 = 0</text>
+  <text x="460" y="250" class="ts s-muted" font-size="12">Gram table</text>
+  <text x="460" y="272" class="t s-ink" font-size="13">[ 1  0 ]</text>
+  <text x="460" y="292" class="t s-ink" font-size="13">[ 0  <tspan class="s-other">0</tspan> ]</text>
+  <text x="460" y="318" class="ts s-other" font-size="13" font-weight="600">orthogonal, not orthonormal</text>
+</svg>
+<figcaption>Each panel lists the two vectors, their overlap, and the Gram table of all inner products (defined below). Panel B's bottom-right entry, the squared length of \(2|1\rangle\), is left for the checkpoint. The zero vector in panel C is the all-zeros column \((0,0)\), not the basis ket \(|0\rangle = (1,0)\).</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>Take a set of vectors \(\{|\psi_1\rangle, \dots, |\psi_m\rangle\}\); \(j\) and \(k\) are labels running over \(1,\dots,m\).</p>
+<ul>
+  <li>The set is <strong>orthogonal</strong> if \(\langle\psi_j|\psi_k\rangle = 0\) whenever \(j \ne k\) (every distinct pair overlaps by zero).</li>
+  <li>The set is <strong>orthonormal</strong> if, in addition, \(\langle\psi_j|\psi_j\rangle = 1\) for every \(j\) (every vector is a unit vector). Compactly:</li>
+</ul>
+<div class="math-scroll">\[ \langle\psi_j|\psi_k\rangle = \delta_{jk}, \qquad \delta_{jk} = \begin{cases} 1 & j = k \\ 0 & j \neq k \end{cases} \]</div>
+<p>\(\delta_{jk}\) is the <strong>Kronecker delta</strong>: a symbol that is 1 on matching labels and 0 otherwise.</p>
+<p>The <strong>Gram table</strong> collects every inner product in one square table: row \(j\), column \(k\) holds \(\langle\psi_j|\psi_k\rangle\). If we stack the vectors as the columns of a matrix \(V = \big(|\psi_1\rangle\ \cdots\ |\psi_m\rangle\big)\), the Gram table is the matrix product \(V^\dagger V\) (Step 4 shows why). The definition above then says, in one line: <em>the set is orthonormal exactly when its Gram table is the identity matrix.</em> Zeros off the diagonal mean orthogonal; ones on the diagonal mean unit length.</p>
+
+<p class="part">Derivation</p>
+<h3>Reading the three panels</h3>
+<ol>
+  <li><strong>Panel A.</strong> \(\langle 0|1\rangle = 1\cdot 0 + 0\cdot 1 = 0\); \(\langle 0|0\rangle = 1\), \(\langle 1|1\rangle = 1\). Table = identity, so orthonormal.</li>
+  <li><strong>Panel B.</strong> The overlap is \(\langle 0|\,(2|1\rangle)\) \(= 2\langle 0|1\rangle = 0\) (linearity in the right slot), so the pair is orthogonal. The diagonal holds the squared lengths; the first is \(\langle0|0\rangle = 1\); the second is the checkpoint. Scaling a vector never changes the angle it makes with another, but it does change its length.</li>
+  <li><strong>Panel C.</strong> The zero vector \((0,0)\) has inner product 0 with <em>every</em> vector, itself included: every term in \(\sum_a \overline{\psi_a}\cdot 0\) is 0. So \(\{|0\rangle, (0,0)\}\) passes the orthogonality test. But its squared length is 0, not 1, and no rescaling helps: dividing by its length means dividing by 0. A set containing the zero vector is never orthonormal.</li>
+</ol>
+<p>So orthonormal ⇒ orthogonal, but not the other way round, and the two failure modes are exactly the two diagonal entries that are not 1.</p>
+
+<p class="part">Verification</p>
+<p>The Gram table of \(\{|+\rangle, |-\rangle\}\), by hand: \(\langle+|+\rangle = \tfrac12 + \tfrac12 = 1\), \(\langle-|-\rangle = \tfrac12 + \tfrac12 = 1\), \(\langle+|-\rangle = \tfrac12 - \tfrac12 = 0\), and \(\langle-|+\rangle = \overline{\langle+|-\rangle} = 0\). Identity, so \(\{|+\rangle, |-\rangle\}\) is orthonormal.</p>
+<div class="box">
+  <strong>In Colab:</strong> banner <code>Concept 1: orthonormal means the inner-product table is the identity</code>. The helper <code>gram(...)</code> prints exactly this table (it computes \(V^\dagger V\), rounded to 3 places). Expect <code>[[1 0] [0 1]]</code> for \(\{|0\rangle,|1\rangle\}\) and <code>[[1. -0.] [-0. 1.]]</code> for \(\{|+\rangle,|-\rangle\}\) (the <code>-0.</code> is rounding noise of size about \(10^{-17}\), i.e. zero). The last line of the block is panel B, so leave it until you have answered the checkpoint.
+</div>
+
+<p class="part">What it means</p>
+<p>Quantum states are unit vectors, so for states “orthogonal” and “orthonormal” coincide; the distinction matters when we build sets of vectors by hand (Step 3) and must remember to normalise. Physically, two orthogonal states are perfectly distinguishable (Sitting 7 proves this); unit length is what makes measurement probabilities add to 1.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: orthogonal means all off-diagonal entries of the Gram table are 0; orthonormal means the whole table is the identity, \(\langle\psi_j|\psi_k\rangle = \delta_{jk}\).</p>
+
+<div class="checkpoint" data-answer="4" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>In panel B, the bottom-right entry of the Gram table of \(\{|0\rangle, 2|1\rangle\}\) is \(\langle 2\cdot1\,|\,2\cdot1\rangle\), the squared length of \(2|1\rangle\). Predict it. Is the set orthonormal?</p>
+  <div class="cp-controls">
+    <label>entry = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 2"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>The entry is 4, so \(\{|0\rangle, 2|1\rangle\}\) is orthogonal but not orthonormal.</strong></p>
+    <p>\(2|1\rangle = (0, 2)\). Its squared length is \(\overline{0}\cdot0 + \overline{2}\cdot2 = 4\). The length itself is \(\sqrt4 = 2\); the Gram table holds the <em>square</em>, so a common slip is to write 2. The full table is</p>
+    <div class="math-scroll">\[ \begin{pmatrix} \langle0|0\rangle & \langle0|\,2\cdot1\rangle \\ \langle 2\cdot1|0\rangle & \langle 2\cdot1|\,2\cdot1\rangle \end{pmatrix} = \begin{pmatrix} 1 & 0 \\ 0 & 4 \end{pmatrix} \neq I, \]</div>
+    <p>which is what Colab prints for <code>{|0>, 2|1>}</code>: <code>[[1 0] [0 4]]</code>. Dividing \(2|1\rangle\) by its length 2 repairs it: \(\{|0\rangle, |1\rangle\}\) is panel A.</p>
+  </details>
+</div>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-2" aria-labelledby="h-step-2">
+<div class="progress"><span class="plabel">Step 2 of 5</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-2" tabindex="-1">Step 2: Orthonormal bases, and a basis that is not orthogonal</h2>
+
+<p class="part">Intuition</p>
+<p>A set of rulers is only useful for describing <em>every</em> vector if there are enough of them to fill the space. An orthonormal set that fills the space is an <strong>orthonormal basis</strong>. Its great convenience: the coordinate of any vector along ruler \(k\) is just its shadow on that ruler, \(\langle\psi_k|v\rangle\). A basis whose rulers lean on each other still fills the space, but that shortcut fails.</p>
+
+<p class="part">The concrete case</p>
+<figure>
+<svg viewBox="0 0 660 330" role="img" aria-label="Two panels. A: ket plus and ket minus at 90 degrees on the unit circle, Gram table identity, orthonormal basis. B: ket 0 and ket plus at 45 degrees, the shadow of ket plus on ket 0 has length 0.707, Gram table with off-diagonal 0.707, a basis but not orthogonal.">
+  <line x1="330" y1="10" x2="330" y2="325" class="l-faint" stroke-width="1"/>
+  <!-- panel A -->
+  <text x="14" y="24" class="ts s-ink" font-size="14" font-weight="600">A · {|+⟩, |−⟩}</text>
+  <line x1="30" y1="150" x2="230" y2="150" class="l-faint" stroke-width="1"/>
+  <line x1="110" y1="50" x2="110" y2="250" class="l-faint" stroke-width="1"/>
+  <circle cx="110" cy="150" r="90" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <text x="232" y="154" class="t s-muted" font-size="12">|0⟩</text>
+  <text x="116" y="56" class="t s-muted" font-size="12">|1⟩</text>
+  <path d="M 118.5,141.5 L 127,150 L 118.5,158.5" class="l-muted" stroke-width="1"/>
+  <line x1="110" y1="150" x2="173.6" y2="86.4" class="l-gate" stroke-width="3"/>
+  <circle cx="173.6" cy="86.4" r="3.5" class="s-gate"/>
+  <line x1="110" y1="150" x2="173.6" y2="213.6" class="l-gate" stroke-width="3"/>
+  <circle cx="173.6" cy="213.6" r="3.5" class="s-gate"/>
+  <text x="180" y="84" class="t s-gate" font-size="13">|+⟩</text>
+  <text x="180" y="226" class="t s-gate" font-size="13">|−⟩</text>
+  <text x="132" y="154" class="t s-muted" font-size="11">90°</text>
+  <text x="30" y="272" class="t s-ink" font-size="13">[ 1  0 ]</text>
+  <text x="30" y="292" class="t s-ink" font-size="13">[ 0  1 ]</text>
+  <text x="120" y="282" class="ts s-muted" font-size="12">Gram table</text>
+  <text x="30" y="318" class="ts s-keep" font-size="13" font-weight="600">orthonormal basis</text>
+  <!-- panel B -->
+  <text x="344" y="24" class="ts s-ink" font-size="14" font-weight="600">B · {|0⟩, |+⟩}</text>
+  <line x1="360" y1="150" x2="560" y2="150" class="l-faint" stroke-width="1"/>
+  <line x1="440" y1="50" x2="440" y2="250" class="l-faint" stroke-width="1"/>
+  <circle cx="440" cy="150" r="90" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="440" y1="150" x2="530" y2="150" class="l-gate" stroke-width="3"/>
+  <circle cx="530" cy="150" r="3.5" class="s-gate"/>
+  <line x1="440" y1="150" x2="503.6" y2="86.4" class="l-gate" stroke-width="3"/>
+  <circle cx="503.6" cy="86.4" r="3.5" class="s-gate"/>
+  <line x1="503.6" y1="86.4" x2="503.6" y2="150" class="l-muted" stroke-width="1" stroke-dasharray="2 3"/>
+  <line x1="440" y1="150" x2="503.6" y2="150" class="l-other" stroke-width="5"/>
+  <path d="M 470,150 A 30 30 0 0 0 461.2,128.8" class="l-muted" stroke-width="1"/>
+  <text x="474" y="140" class="t s-muted" font-size="11">45°</text>
+  <text x="536" y="154" class="t s-gate" font-size="13">|0⟩</text>
+  <text x="510" y="84" class="t s-gate" font-size="13">|+⟩</text>
+  <text x="446" y="172" class="t s-other" font-size="12">⟨0|+⟩ = 0.707</text>
+  <text x="360" y="272" class="t s-ink" font-size="13" style="white-space:pre">[ 1      <tspan class="s-other">0.707</tspan> ]</text>
+  <text x="360" y="292" class="t s-ink" font-size="13" style="white-space:pre">[ <tspan class="s-other">0.707</tspan>  1     ]</text>
+  <text x="520" y="282" class="ts s-muted" font-size="12">Gram table</text>
+  <text x="360" y="318" class="ts s-other" font-size="13" font-weight="600">a basis, but not orthogonal</text>
+</svg>
+<figcaption>Blue: the two vectors of each set, both on the dashed unit circle. Panel A: at 90°, no shadow of one on the other. Panel B: at 45°, the amber shadow of \(|+\rangle\) on \(|0\rangle\) has length \(\langle 0|+\rangle = 0.707\), which appears off the diagonal of the Gram table.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<ul>
+  <li>A set \(\{|\psi_1\rangle,\dots,|\psi_m\rangle\}\) <strong>spans</strong> an \(n\)-dimensional space if every vector \(|v\rangle\) in it can be written \(|v\rangle = \sum_k c_k|\psi_k\rangle\) for some complex numbers \(c_k\).</li>
+  <li>A <strong>basis</strong> is a spanning set with no redundant vector (linearly independent); it always has exactly \(n\) vectors.</li>
+  <li>An <strong>orthonormal basis</strong> is an orthonormal set that spans the space. Examples: the standard basis \(\{|0\rangle, |1\rangle\}\), the Hadamard basis \(\{|+\rangle, |-\rangle\}\), and, for two qubits (\(n = 4\)), the standard basis \(\{|00\rangle, |01\rangle, |10\rangle, |11\rangle\}\) and the Bell basis \(\{|\Phi^+\rangle, |\Phi^-\rangle, |\Psi^+\rangle, |\Psi^-\rangle\}\).</li>
+</ul>
+<p>Dimension count: one qubit has 2 amplitudes, so \(n = 2\); two qubits have amplitudes for \(00, 01, 10, 11\), so \(n = 4\).</p>
+
+<p class="part">Derivation</p>
+<h3>1. Orthonormal vectors are never redundant</h3>
+<p>Suppose \(\sum_k c_k|\psi_k\rangle = 0\) for an orthonormal set. Take the inner product of both sides with \(\langle\psi_j|\): by linearity the left side becomes \(\sum_k c_k\langle\psi_j|\psi_k\rangle = \sum_k c_k\delta_{jk} = c_j\) (only the \(k = j\) term survives), and the right side is 0. So every \(c_j = 0\): no vector is a combination of the others. Consequence: an orthonormal set in \(n\) dimensions has at most \(n\) vectors, and it is a basis exactly when it has \(n\).</p>
+<h3>2. In an orthonormal basis, coordinates are shadows</h3>
+<p>If \(|v\rangle = \sum_k c_k|\psi_k\rangle\), apply \(\langle\psi_j|\) the same way: \(\langle\psi_j|v\rangle = \sum_k c_k\delta_{jk} = c_j\). So</p>
+<div class="math-scroll">\[ |v\rangle = \sum_k \langle\psi_k|v\rangle\,|\psi_k\rangle \qquad \text{(orthonormal basis only).} \]</div>
+<h3>3. The non-orthogonal basis breaks the shortcut</h3>
+<p>\(\{|0\rangle, |+\rangle\}\) is two independent unit vectors in 2 dimensions, so it is a basis: for example \(|1\rangle = \sqrt2\,|+\rangle - |0\rangle\). But the shortcut would give \(\langle 0|1\rangle|0\rangle + \langle +|1\rangle|+\rangle = 0 + \tfrac{1}{\sqrt2}|+\rangle = (0.5,\ 0.5)\), which is not \(|1\rangle\). The \(\delta_{jk}\) step above needed \(\langle 0|+\rangle = 0\), and here it is 0.707.</p>
+
+<p class="part">Verification</p>
+<ul>
+  <li>Shortcut in \(\{|+\rangle,|-\rangle\}\): \(\langle+|0\rangle = \langle-|0\rangle = \tfrac{1}{\sqrt2}\), so \(|0\rangle \overset{?}{=} \tfrac{1}{\sqrt2}|+\rangle + \tfrac{1}{\sqrt2}|-\rangle = (\tfrac12 + \tfrac12,\ \tfrac12 - \tfrac12) = (1, 0)\). ✓</li>
+  <li>The honest expansion in \(\{|0\rangle,|+\rangle\}\): \(\sqrt2\,|+\rangle - |0\rangle = (1, 1) - (1, 0) = (0, 1) = |1\rangle\). ✓ Coefficients \(\sqrt2\) and \(-1\), not the shadows 0.707 and 0.</li>
+  <li>Bell basis, one pair: \(\langle\Phi^+|\Phi^-\rangle = \tfrac12(1\cdot1 + 1\cdot(-1)) = 0\); and \(\langle\Phi^+|\Psi^+\rangle = 0\) because they share no basis ket. Step 5 checks all 16 entries at once.</li>
+</ul>
+<div class="box">
+  <strong>In Colab:</strong> same banner, <code>Concept 1: orthonormal means the inner-product table is the identity</code>. The line <code>{|0>, |+>}</code> prints <code>[[1. 0.707] [0.707 1. ]]</code>: unit diagonal, non-zero off-diagonal, so not orthogonal.
+</div>
+
+<p class="part">What it means</p>
+<p>Every orthonormal basis is a possible measurement: measuring in it gives outcome \(k\) with probability \(|\langle\psi_k|v\rangle|^2\), and these add to 1 precisely because the coordinates are the shadows. A non-orthogonal set like \(\{|0\rangle, |+\rangle\}\) cannot serve as measurement outcomes: its two states overlap, so no measurement tells them apart with certainty.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: an orthonormal basis is \(n\) orthonormal vectors in \(n\) dimensions, and in it every coordinate is a shadow \(\langle\psi_k|v\rangle\); being a basis of unit vectors is not enough.</p>
+
+<div class="checkpoint" data-answer="8" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>The Bell basis has 4 vectors because two qubits live in 4 dimensions. How many vectors does an orthonormal basis of <strong>three</strong> qubits have?</p>
+  <div class="cp-controls">
+    <label>number of vectors = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 6"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>8.</strong></p>
+    <p>Three qubits have one amplitude for each string \(000, 001, \dots, 111\): \(2\times2\times2 = 2^3 = 8\) of them, so the space has \(n = 8\) dimensions. An orthonormal basis has exactly \(n\) vectors (Derivation 1: at most \(n\) orthonormal vectors fit, and fewer cannot span). The tempting wrong answer is 6 (“two per qubit, three qubits”): dimensions multiply, they do not add. In general \(n\) qubits need \(2^n\) basis vectors.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 2</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ============================================================</span>
+<span class="c1"># SITTING 3a: orthonormal bases and unitary matrices</span>
+<span class="c1"># ============================================================</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">gram</span><span class="p">(</span><span class="o">*</span><span class="n">vectors</span><span class="p">):</span>
+    <span class="c1"># table of all inner products &lt;v_j|v_k&gt;  (= V†V)</span>
+    <span class="n">V</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">(</span><span class="n">vectors</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">V</span><span class="o">.</span><span class="n">conj</span><span class="p">()</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">V</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+
+<span class="n">ket0</span><span class="p">,</span> <span class="n">ket1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+<span class="n">ketp</span><span class="p">,</span> <span class="n">ketm</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Concept 1: orthonormal means the inner-product table is the identity&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;{|0&gt;, |1&gt;}  :</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">gram</span><span class="p">(</span><span class="n">ket0</span><span class="p">,</span> <span class="n">ket1</span><span class="p">))</span>          <span class="c1"># identity -&gt; orthonormal</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;{|+&gt;, |-&gt;}  :</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">gram</span><span class="p">(</span><span class="n">ketp</span><span class="p">,</span> <span class="n">ketm</span><span class="p">))</span>          <span class="c1"># identity -&gt; orthonormal</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;{|0&gt;, |+&gt;}  :</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">gram</span><span class="p">(</span><span class="n">ket0</span><span class="p">,</span> <span class="n">ketp</span><span class="p">))</span>          <span class="c1"># 0.707 off-diagonal -&gt; NOT orthogonal</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;{|0&gt;, 2|1&gt;} :</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">gram</span><span class="p">(</span><span class="n">ket0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">ket1</span><span class="p">))</span>      <span class="c1"># orthogonal, but length² 4 -&gt; NOT orthonormal</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Concept 1: orthonormal means the inner-product table is the identity
+============================================================
+{|0&gt;, |1&gt;}  :
+ [[1 0]
+ [0 1]]
+{|+&gt;, |-&gt;}  :
+ [[ 1. -0.]
+ [-0.  1.]]
+{|0&gt;, |+&gt;}  :
+ [[1.    0.707]
+ [0.707 1.   ]]
+{|0&gt;, 2|1&gt;} :
+ [[1 0]
+ [0 4]]
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-3" aria-labelledby="h-step-3">
+<div class="progress"><span class="plabel">Step 3 of 5</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-3" tabindex="-1">Step 3: Gram–Schmidt: extend {|+⟩} to a full basis</h2>
+
+<p class="part">Intuition</p>
+<p>Suppose you have fewer orthonormal rulers than dimensions. To make a new one: take any vector that is not already covered, <strong>cut away its shadow on every ruler you already have</strong>, and what is left over sticks out at right angles to all of them. Stretch that leftover to length 1 and add it to the set. Repeat until the set is full.</p>
+
+<p class="part">The concrete case</p>
+<p>Start with the one-vector set \(\{|+\rangle\}\) in one qubit's space (\(n = 2\)) and pick \(v = |0\rangle\), which is not along \(|+\rangle\).</p>
+<figure>
+<svg viewBox="0 0 660 300" role="img" aria-label="Build-up in three panels. 1: ket plus given, v equals ket 0. 2: the amber shadow of ket 0 on ket plus, one half of ket 0 plus ket 1; a dashed leftover runs from the shadow tip to the tip of ket 0, its value w is a question mark. 3: normalising w gives a new vector, shown as a question mark.">
+  <line x1="220" y1="10" x2="220" y2="295" class="l-faint" stroke-width="1"/>
+  <line x1="440" y1="10" x2="440" y2="295" class="l-faint" stroke-width="1"/>
+  <!-- panel 1 -->
+  <text x="12" y="22" class="ts s-ink" font-size="13" font-weight="600">1 · start {|+⟩}, try v = |0⟩</text>
+  <path d="M 40,30 A 110 110 0 0 1 40,250" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="40" y1="140" x2="170" y2="140" class="l-faint" stroke-width="1"/>
+  <line x1="40" y1="140" x2="117.8" y2="62.2" class="l-gate" stroke-width="3"/>
+  <circle cx="117.8" cy="62.2" r="3.5" class="s-gate"/>
+  <line x1="40" y1="140" x2="150" y2="140" class="l-ink" stroke-width="2"/>
+  <circle cx="150" cy="140" r="3" class="s-ink"/>
+  <text x="124" y="58" class="t s-gate" font-size="13">|+⟩</text>
+  <text x="112" y="160" class="t s-ink" font-size="13">v = |0⟩</text>
+  <text x="12" y="272" class="t s-ink" font-size="12">⟨+|0⟩ = 1/√2 ≈ 0.707</text>
+  <text x="12" y="290" class="ts s-muted" font-size="12">nonzero: |0⟩ is not ⊥ |+⟩</text>
+  <!-- panel 2 -->
+  <text x="232" y="22" class="ts s-ink" font-size="13" font-weight="600">2 · cut away the shadow</text>
+  <path d="M 260,30 A 110 110 0 0 1 260,250" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="260" y1="140" x2="337.8" y2="62.2" class="l-gate" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <line x1="260" y1="140" x2="370" y2="140" class="l-ink" stroke-width="2"/>
+  <circle cx="370" cy="140" r="3" class="s-ink"/>
+  <line x1="260" y1="140" x2="315" y2="85" class="l-other" stroke-width="5"/>
+  <line x1="315" y1="85" x2="370" y2="140" class="l-ink" stroke-width="2" stroke-dasharray="5 4"/>
+  <path d="M 322.07,92.07 L 315,99.14 L 307.93,92.07" class="l-muted" stroke-width="1"/>
+  <text x="300" y="74" class="ts s-other" font-size="12" text-anchor="end">shadow</text>
+  <text x="352" y="104" class="t s-ink" font-size="13">w = <tspan class="s-other">?</tspan></text>
+  <text x="344" y="160" class="t s-ink" font-size="13">|0⟩</text>
+  <text x="232" y="272" class="t s-other" font-size="12">shadow = ½(|0⟩ + |1⟩)</text>
+  <text x="232" y="290" class="t s-ink" font-size="12">w = v − shadow = ?</text>
+  <!-- panel 3 -->
+  <text x="452" y="22" class="ts s-ink" font-size="13" font-weight="600">3 · normalise: w / ‖w‖</text>
+  <path d="M 480,30 A 110 110 0 0 1 480,250" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="480" y1="140" x2="610" y2="140" class="l-faint" stroke-width="1"/>
+  <line x1="480" y1="140" x2="557.8" y2="62.2" class="l-gate" stroke-width="3"/>
+  <circle cx="557.8" cy="62.2" r="3.5" class="s-gate"/>
+  <text x="564" y="58" class="t s-gate" font-size="13">|+⟩</text>
+  <text x="540" y="205" class="t s-keep" font-size="26" font-weight="600">?</text>
+  <text x="452" y="272" class="t s-keep" font-size="12">new = w / ‖w‖ = ?</text>
+  <text x="452" y="290" class="ts s-muted" font-size="12">must be ⊥ |+⟩, length 1</text>
+</svg>
+<figcaption>Build-up of one Gram–Schmidt round. Blue: the set we start with. Ink: the chosen vector \(v = |0\rangle\). Amber: its shadow on \(|+\rangle\). Dashed: the leftover \(w\), drawn from the shadow's tip to the tip of \(v\), at a right angle to \(|+\rangle\). Teal (panel 3): the new basis vector. The values of \(w\) and of the new vector are the checkpoint; the completed figure is in its answer.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p><strong>Extension theorem.</strong> In an \(n\)-dimensional space, every orthonormal set \(\{|\psi_1\rangle, \dots, |\psi_m\rangle\}\) with \(m < n\) can be extended to an orthonormal basis \(\{|\psi_1\rangle, \dots, |\psi_n\rangle\}\). One round of the <strong>Gram–Schmidt</strong> recipe:</p>
+<ol>
+  <li>Pick any \(|v\rangle\) that is not in the span of \(|\psi_1\rangle,\dots,|\psi_m\rangle\) (not a combination of them).</li>
+  <li>Remove its shadows: \(\displaystyle |w\rangle = |v\rangle - \sum_{j=1}^{m} \langle\psi_j|v\rangle\,|\psi_j\rangle\). Here \(\langle\psi_j|v\rangle|\psi_j\rangle\) is the shadow of \(v\) along \(\psi_j\) (a number times the ruler).</li>
+  <li>Normalise: \(|\psi_{m+1}\rangle = |w\rangle / \|\,|w\rangle\|\).</li>
+</ol>
+<p>Repeat until there are \(n\) vectors.</p>
+
+<p class="part">Derivation</p>
+<h3>Why the leftover is perpendicular to every old vector</h3>
+<p>Take any old vector \(|\psi_i\rangle\) and compute its overlap with \(w\), using linearity in the right slot:</p>
+<div class="math-scroll">\[ \langle\psi_i|w\rangle = \langle\psi_i|v\rangle - \sum_{j} \langle\psi_j|v\rangle\,\langle\psi_i|\psi_j\rangle = \langle\psi_i|v\rangle - \sum_j \langle\psi_j|v\rangle\,\delta_{ij} = \langle\psi_i|v\rangle - \langle\psi_i|v\rangle = 0 . \]</div>
+<p>The old set being orthonormal (\(\langle\psi_i|\psi_j\rangle = \delta_{ij}\)) is what lets exactly one shadow cancel exactly one overlap.</p>
+<h3>Why we may divide by \(\|w\|\)</h3>
+<p>If \(w\) were the zero vector, then \(|v\rangle = \sum_j \langle\psi_j|v\rangle|\psi_j\rangle\) would be in the span, which step 1 of the recipe ruled out. So \(\|w\| > 0\). (This is Step 1's edge case: the zero vector is orthogonal to everything but can never be normalised.)</p>
+<h3>Our case, up to the shadow</h3>
+<p>Shadow coefficient: \(\langle +|0\rangle = \tfrac{1}{\sqrt2}\cdot1 + \tfrac{1}{\sqrt2}\cdot0 = \tfrac{1}{\sqrt2}\). Shadow vector: \(\tfrac{1}{\sqrt2}|+\rangle = \tfrac{1}{\sqrt2}\cdot\tfrac{1}{\sqrt2}(|0\rangle + |1\rangle) = \tfrac12(|0\rangle + |1\rangle) = (0.5,\ 0.5)\). That is the amber segment. Subtracting it from \(v\), and normalising, is the checkpoint.</p>
+
+<p class="part">Verification</p>
+<p>Run the recipe on the mirror case instead: start from \(\{|0\rangle\}\) and pick \(v = |+\rangle\).</p>
+<ul>
+  <li>Shadow: \(\langle0|+\rangle|0\rangle = \tfrac{1}{\sqrt2}|0\rangle = (0.7071,\ 0)\).</li>
+  <li>Leftover: \(w = |+\rangle - \tfrac{1}{\sqrt2}|0\rangle = (0.7071 - 0.7071,\ 0.7071) = (0,\ 0.7071)\).</li>
+  <li>Check perpendicular: \(\langle 0|w\rangle = 1\cdot0 + 0\cdot0.7071 = 0\). ✓</li>
+  <li>Normalise: \(\|w\| = 0.7071\), so the new vector is \((0, 1) = |1\rangle\). The extended set \(\{|0\rangle, |1\rangle\}\) is the standard basis. ✓</li>
+</ul>
+<div class="box">
+  <strong>In Colab:</strong> banner <code>Concept 2: Gram–Schmidt extends {|+>} with |0></code>. The code does the recipe line by line: <code>w = v - np.vdot(ketp, v) * ketp</code>, then <code>new = w / np.linalg.norm(w)</code>. It prints <code>w</code> and <code>new</code>, so predict them first (that is the checkpoint).
+</div>
+
+<p class="part">What it means</p>
+<p>The theorem guarantees that any partial set of perfectly distinguishable states can be completed to a full measurement basis. In Step 5 this becomes: any orthonormal set is the first few columns of some quantum gate. Numerically, Gram–Schmidt is also how computers build orthonormal bases (QR decomposition is the same idea, organised as a matrix factorisation).</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: subtract every shadow, \(w = v - \sum_j\langle\psi_j|v\rangle|\psi_j\rangle\), and the leftover is perpendicular to the whole set; normalise it and you have one more basis vector.</p>
+
+<div class="checkpoint" data-answer="-0.5" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>For \(\{|+\rangle\}\) with \(v = |0\rangle\): predict the leftover \(w = |0\rangle - \tfrac12(|0\rangle + |1\rangle)\) as two amplitudes \((w_0, w_1)\), <em>before</em> normalising. Type the \(|1\rangle\) amplitude \(w_1\) (mind the sign). On paper: what is \(\|w\|\), and which familiar state is \(w/\|w\|\)?</p>
+  <div class="cp-controls">
+    <label>w₁ = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 1/2"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>\(w = \tfrac12(|0\rangle - |1\rangle) = (0.5,\ -0.5)\), so \(w_1 = -0.5\). \(\|w\| = 1/\sqrt2 \approx 0.7071\), and \(w/\|w\| = |-\rangle\).</strong></p>
+    <figure>
+<svg viewBox="0 0 660 300" role="img" aria-label="Completed build-up. 1: ket plus given, v equals ket 0. 2: amber shadow one half of ket 0 plus ket 1, dashed leftover w equals one half of ket 0 minus ket 1, also drawn from the origin. 3: w has length 0.707; dividing gives ket minus, of length 1, perpendicular to ket plus.">
+  <line x1="220" y1="10" x2="220" y2="295" class="l-faint" stroke-width="1"/>
+  <line x1="440" y1="10" x2="440" y2="295" class="l-faint" stroke-width="1"/>
+  <!-- panel 1 -->
+  <text x="12" y="22" class="ts s-ink" font-size="13" font-weight="600">1 · start {|+⟩}, try v = |0⟩</text>
+  <path d="M 40,30 A 110 110 0 0 1 40,250" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="40" y1="140" x2="170" y2="140" class="l-faint" stroke-width="1"/>
+  <line x1="40" y1="140" x2="117.8" y2="62.2" class="l-gate" stroke-width="3"/>
+  <circle cx="117.8" cy="62.2" r="3.5" class="s-gate"/>
+  <line x1="40" y1="140" x2="150" y2="140" class="l-ink" stroke-width="2"/>
+  <circle cx="150" cy="140" r="3" class="s-ink"/>
+  <text x="124" y="58" class="t s-gate" font-size="13">|+⟩</text>
+  <text x="112" y="160" class="t s-ink" font-size="13">v = |0⟩</text>
+  <text x="12" y="272" class="t s-ink" font-size="12">⟨+|0⟩ = 1/√2 ≈ 0.707</text>
+  <text x="12" y="290" class="ts s-muted" font-size="12">nonzero: |0⟩ is not ⊥ |+⟩</text>
+  <!-- panel 2 -->
+  <text x="232" y="22" class="ts s-ink" font-size="13" font-weight="600">2 · cut away the shadow</text>
+  <path d="M 260,30 A 110 110 0 0 1 260,250" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="260" y1="140" x2="337.8" y2="62.2" class="l-gate" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <line x1="260" y1="140" x2="370" y2="140" class="l-ink" stroke-width="2"/>
+  <circle cx="370" cy="140" r="3" class="s-ink"/>
+  <line x1="260" y1="140" x2="315" y2="85" class="l-other" stroke-width="5"/>
+  <line x1="315" y1="85" x2="370" y2="140" class="l-ink" stroke-width="2" stroke-dasharray="5 4"/>
+  <path d="M 322.07,92.07 L 315,99.14 L 307.93,92.07" class="l-muted" stroke-width="1"/>
+  <line x1="260" y1="140" x2="315" y2="195" class="l-ink" stroke-width="2" stroke-dasharray="5 4"/>
+  <circle cx="315" cy="195" r="3" class="s-ink"/>
+  <text x="300" y="74" class="ts s-other" font-size="12" text-anchor="end">shadow</text>
+  <text x="352" y="104" class="t s-ink" font-size="13">w</text>
+  <text x="322" y="210" class="t s-ink" font-size="12">same w, from 0</text>
+  <text x="344" y="160" class="t s-ink" font-size="13">|0⟩</text>
+  <text x="232" y="272" class="t s-other" font-size="12">shadow = ½(|0⟩ + |1⟩)</text>
+  <text x="232" y="290" class="t s-ink" font-size="12">w = ½(|0⟩ − |1⟩)</text>
+  <!-- panel 3 -->
+  <text x="452" y="22" class="ts s-ink" font-size="13" font-weight="600">3 · normalise: w / ‖w‖</text>
+  <path d="M 480,30 A 110 110 0 0 1 480,250" class="l-faint" stroke-width="1" stroke-dasharray="3 4"/>
+  <line x1="480" y1="140" x2="610" y2="140" class="l-faint" stroke-width="1"/>
+  <line x1="480" y1="140" x2="557.8" y2="62.2" class="l-gate" stroke-width="3"/>
+  <circle cx="557.8" cy="62.2" r="3.5" class="s-gate"/>
+  <line x1="480" y1="140" x2="557.8" y2="217.8" class="l-keep" stroke-width="4"/>
+  <circle cx="557.8" cy="217.8" r="3.5" class="s-keep"/>
+  <line x1="480" y1="140" x2="535" y2="195" class="l-ink" stroke-width="2" stroke-dasharray="5 4"/>
+  <path d="M 488.5,131.5 L 497,140 L 488.5,148.5" class="l-muted" stroke-width="1"/>
+  <text x="564" y="58" class="t s-gate" font-size="13">|+⟩</text>
+  <text x="564" y="226" class="t s-keep" font-size="13">|−⟩</text>
+  <text x="506" y="190" class="t s-ink" font-size="12" text-anchor="end">w</text>
+  <text x="452" y="272" class="t s-keep" font-size="12">‖w‖ = 0.707 → new = |−⟩</text>
+  <text x="452" y="290" class="ts s-muted" font-size="12">⊥ |+⟩ ✓  length 1 ✓</text>
+</svg>
+<figcaption>Completed build-up. The dashed leftover \(w\) (also redrawn from the origin) points along \(|-\rangle\) but is only 0.707 long; panel 3 stretches it onto the unit circle.</figcaption>
+    </figure>
+    <ol>
+      <li>Subtract slot by slot: \(w = (1, 0) - (0.5, 0.5) = (0.5,\ -0.5) = \tfrac12(|0\rangle - |1\rangle)\). Colab prints <code>w   = [ 0.5 -0.5]</code>.</li>
+      <li>Check it is perpendicular to \(|+\rangle\): \(\langle +|w\rangle = \tfrac{1}{\sqrt2}(0.5) + \tfrac{1}{\sqrt2}(-0.5) = 0\). ✓</li>
+      <li>Length: \(\|w\| = \sqrt{0.25 + 0.25} = \sqrt{0.5} = 1/\sqrt2 \approx 0.7071\).</li>
+      <li>Normalise: \(w/\|w\| = \sqrt2\cdot\tfrac12(|0\rangle - |1\rangle) = \tfrac{1}{\sqrt2}(|0\rangle - |1\rangle) = |-\rangle\). Colab prints <code>new = [ 0.7071 -0.7071]   equals |-> ? True</code>.</li>
+    </ol>
+    <p>So \(\{|+\rangle\}\) extends to the Hadamard basis \(\{|+\rangle, |-\rangle\}\). Had you picked \(v = |1\rangle\) instead, you would get \(-|-\rangle\): Gram–Schmidt's output depends on the choice of \(v\), but only up to such factors.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 3</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Concept 2: Gram–Schmidt extends {|+&gt;} with |0&gt;&quot;</span><span class="p">)</span>
+<span class="n">v</span> <span class="o">=</span> <span class="n">ket0</span>
+<span class="n">w</span> <span class="o">=</span> <span class="n">v</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">vdot</span><span class="p">(</span><span class="n">ketp</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span> <span class="o">*</span> <span class="n">ketp</span>                     <span class="c1"># remove the shadow on |+&gt;</span>
+<span class="n">new</span> <span class="o">=</span> <span class="n">w</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">w</span><span class="p">)</span>                         <span class="c1"># normalise</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;w   =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  (= ½(|0&gt; − |1&gt;))&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;new =&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">new</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">&quot;  equals |-&gt; ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">new</span><span class="p">,</span> <span class="n">ketm</span><span class="p">))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Concept 2: Gram–Schmidt extends {|+&gt;} with |0&gt;
+============================================================
+w   = [ 0.5 -0.5]   (= ½(|0&gt; − |1&gt;))
+new = [ 0.7071 -0.7071]   equals |-&gt; ? True
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-4" aria-labelledby="h-step-4">
+<div class="progress"><span class="plabel">Step 4 of 5</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-4" tabindex="-1">Step 4: Unitary ⇔ orthonormal columns</h2>
+
+<p class="part">Intuition</p>
+<p>A quantum gate \(U\) sends the basis state \(|k\rangle\) to its \(k\)-th column. A gate must not destroy information or change total probability, so it must keep perpendicular unit rulers perpendicular and unit. That is a statement about its columns, and the product \(U^\dagger U\) is exactly the Gram table of the columns.</p>
+
+<p class="part">The concrete case</p>
+<p>The Hadamard gate \(H = \tfrac{1}{\sqrt2}\begin{pmatrix}1&1\\1&-1\end{pmatrix}\) has columns \(H|0\rangle = |+\rangle\) and \(H|1\rangle = |-\rangle\). Rows of \(H^\dagger\) are the bras of those columns.</p>
+<figure>
+<svg viewBox="0 0 660 250" role="img" aria-label="The 2 by 2 table H dagger H. Columns of H are ket plus and ket minus; rows of H dagger are bra plus and bra minus. Diagonal cells: bra plus ket plus equals 1, bra minus ket minus equals 1. Off-diagonal cells are question marks.">
+  <text x="14" y="24" class="ts s-ink" font-size="14" font-weight="600">H†H: entry (j, k) = ⟨column j | column k⟩</text>
+  <text x="250" y="52" class="ts s-muted" font-size="11" text-anchor="middle">column 1 of H</text>
+  <text x="370" y="52" class="ts s-muted" font-size="11" text-anchor="middle">column 2 of H</text>
+  <text x="250" y="72" class="t s-gate" font-size="15" text-anchor="middle">|+⟩</text>
+  <text x="370" y="72" class="t s-gate" font-size="15" text-anchor="middle">|−⟩</text>
+  <rect x="190" y="84" width="120" height="60" class="f-keep-soft"/>
+  <rect x="310" y="84" width="120" height="60" class="f-other-soft"/>
+  <rect x="190" y="144" width="120" height="60" class="f-other-soft"/>
+  <rect x="310" y="144" width="120" height="60" class="f-keep-soft"/>
+  <rect x="190" y="84" width="240" height="120" class="l-muted" stroke-width="1"/>
+  <line x1="310" y1="84" x2="310" y2="204" class="l-muted" stroke-width="1"/>
+  <line x1="190" y1="144" x2="430" y2="144" class="l-muted" stroke-width="1"/>
+  <text x="176" y="118" class="t s-gate" font-size="15" text-anchor="end">⟨+|</text>
+  <text x="176" y="134" class="ts s-muted" font-size="11" text-anchor="end">row 1 of H†</text>
+  <text x="176" y="178" class="t s-gate" font-size="15" text-anchor="end">⟨−|</text>
+  <text x="176" y="194" class="ts s-muted" font-size="11" text-anchor="end">row 2 of H†</text>
+  <text x="250" y="119" class="t s-keep" font-size="14" text-anchor="middle">⟨+|+⟩ = 1</text>
+  <text x="370" y="119" class="t s-other" font-size="14" text-anchor="middle">⟨+|−⟩ = ?</text>
+  <text x="250" y="179" class="t s-other" font-size="14" text-anchor="middle">⟨−|+⟩ = ?</text>
+  <text x="370" y="179" class="t s-keep" font-size="14" text-anchor="middle">⟨−|−⟩ = 1</text>
+  <text x="450" y="104" class="ts s-keep" font-size="13">diagonal: squared</text>
+  <text x="450" y="122" class="ts s-keep" font-size="13">lengths of columns</text>
+  <text x="450" y="158" class="ts s-other" font-size="13">off-diagonal: overlaps</text>
+  <text x="450" y="176" class="ts s-other" font-size="13">of different columns</text>
+  <text x="190" y="234" class="ts s-ink" font-size="13">H†H = I  ⇔  columns of H orthonormal</text>
+</svg>
+<figcaption>Teal cells: a column with itself (squared length). Amber cells: two different columns (overlap). The two amber entries are the checkpoint.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<p>An \(n\times n\) matrix \(U\) is <strong>unitary</strong> if \(U^\dagger U = I\), where \(U^\dagger\) is the conjugate transpose and \(I\) the \(n\times n\) identity. Write its columns as \(|\psi_1\rangle, \dots, |\psi_n\rangle\), so \(U = \big(|\psi_1\rangle\ \cdots\ |\psi_n\rangle\big)\), \(U_{ak}\) is entry \(a\) of column \(k\), and \(U|k\rangle = |\psi_k\rangle\). The claim:</p>
+<div class="math-scroll">\[ U^\dagger U = I \iff \{|\psi_1\rangle,\dots,|\psi_n\rangle\} \text{ is an orthonormal basis} \iff UU^\dagger = I . \]</div>
+
+<p class="part">Derivation</p>
+<h3>1. Each entry of \(U^\dagger U\) is an inner product of two columns</h3>
+<ol>
+  <li>Matrix product, row \(j\) times column \(k\): \((U^\dagger U)_{jk} = \sum_a (U^\dagger)_{ja}\,U_{ak}\).</li>
+  <li>Conjugate transpose swaps the indices and conjugates: \((U^\dagger)_{ja} = \overline{U_{aj}}\).</li>
+  <li>So \((U^\dagger U)_{jk} = \sum_a \overline{U_{aj}}\,U_{ak}\). Here \(U_{aj}\) runs down column \(j\) and \(U_{ak}\) down column \(k\): conjugate the first column, multiply slot by slot, add. That is the inner product:</li>
+</ol>
+<div class="math-scroll">\[ (U^\dagger U)_{jk} = \langle\psi_j|\psi_k\rangle . \]</div>
+<p>So \(U^\dagger U\) is the Gram table of the columns (Step 1's \(V^\dagger V\) with \(V = U\)), and \(U^\dagger U = I\) says exactly \(\langle\psi_j|\psi_k\rangle = \delta_{jk}\): the columns are orthonormal. Since there are \(n\) of them in \(n\) dimensions, they form an orthonormal basis (Step 2).</p>
+<h3>2. For square matrices, \(U^\dagger U = I\) forces \(UU^\dagger = I\)</h3>
+<ol>
+  <li>Take determinants of \(U^\dagger U = I\): \(\det(U^\dagger)\det(U) = \overline{\det U}\,\det U = |\det U|^2 = 1\). So \(\det U \neq 0\) and \(U\) has an inverse \(U^{-1}\).</li>
+  <li>Multiply \(U^\dagger U = I\) on the right by \(U^{-1}\): \(U^\dagger = U^{-1}\).</li>
+  <li>Then \(UU^\dagger = UU^{-1} = I\).</li>
+</ol>
+<p>Squareness matters: for a non-square \(V\) with orthonormal columns (say a single column \(|+\rangle\)), \(V^\dagger V = (1)\) but \(VV^\dagger = |+\rangle\langle+|\) is not the identity (that matrix is the star of Sitting 3b).</p>
+
+<p class="part">Verification</p>
+<ul>
+  <li>\(X = \begin{pmatrix}0&1\\1&0\end{pmatrix}\): columns \(|1\rangle, |0\rangle\). Gram table \(\begin{pmatrix}\langle1|1\rangle&\langle1|0\rangle\\\langle0|1\rangle&\langle0|0\rangle\end{pmatrix} = I\), so \(X\) is unitary. ✓</li>
+  <li>\(D = \begin{pmatrix}1&0\\0&2\end{pmatrix}\): columns \(|0\rangle\) and \(2|1\rangle\), Step 1's panel B. \(D^\dagger D = \begin{pmatrix}1&0\\0&4\end{pmatrix} \ne I\): orthogonal columns, but one is too long, so \(D\) is not unitary. It would turn the state \(|1\rangle\) into \(2|1\rangle\), with “total probability” 4.</li>
+</ul>
+<div class="box">
+  <strong>In Colab:</strong> banner <code>Concept 3: U†U = I  &lt;=&gt;  columns orthonormal  &lt;=&gt;  rows orthonormal</code>. Its first line prints <code>H: U†U =</code> followed by the table above, filled in. Predict the off-diagonal before you run it.
+</div>
+
+<p class="part">What it means</p>
+<p>A unitary preserves every inner product: \(\langle U\phi|U\psi\rangle = \langle\phi|U^\dagger U|\psi\rangle = \langle\phi|\psi\rangle\). So it keeps unit vectors unit (probabilities still add to 1) and keeps orthogonal states orthogonal (distinguishable states stay distinguishable). Geometrically it is a rigid rotation (possibly with reflections and phases) of the whole space. And because \(U^\dagger = U^{-1}\), every gate can be undone by applying \(U^\dagger\).</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: \((U^\dagger U)_{jk} = \langle\text{col}_j|\text{col}_k\rangle\), so “\(U\) is unitary” and “the columns of \(U\) are an orthonormal basis” are the same statement.</p>
+
+<div class="checkpoint" data-answer="0" data-tol="0.005">
+  <h3>Checkpoint</h3>
+  <p>Compute the top-right entry \((H^\dagger H)_{12}\) by multiplying row 1 of \(H^\dagger\) by column 2 of \(H\). What is it?</p>
+  <div class="cp-controls">
+    <label>(H†H)₁₂ = <input class="cp-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="e.g. 0.5"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>0, so \(H^\dagger H = I\) and \(H\) is unitary.</strong></p>
+    <figure>
+<svg viewBox="0 0 660 250" role="img" aria-label="The completed table H dagger H: diagonal entries 1, off-diagonal entries 0, so H dagger H is the identity.">
+  <text x="14" y="24" class="ts s-ink" font-size="14" font-weight="600">H†H: entry (j, k) = ⟨column j | column k⟩</text>
+  <text x="250" y="52" class="ts s-muted" font-size="11" text-anchor="middle">column 1 of H</text>
+  <text x="370" y="52" class="ts s-muted" font-size="11" text-anchor="middle">column 2 of H</text>
+  <text x="250" y="72" class="t s-gate" font-size="15" text-anchor="middle">|+⟩</text>
+  <text x="370" y="72" class="t s-gate" font-size="15" text-anchor="middle">|−⟩</text>
+  <rect x="190" y="84" width="120" height="60" class="f-keep-soft"/>
+  <rect x="310" y="84" width="120" height="60" class="f-other-soft"/>
+  <rect x="190" y="144" width="120" height="60" class="f-other-soft"/>
+  <rect x="310" y="144" width="120" height="60" class="f-keep-soft"/>
+  <rect x="190" y="84" width="240" height="120" class="l-muted" stroke-width="1"/>
+  <line x1="310" y1="84" x2="310" y2="204" class="l-muted" stroke-width="1"/>
+  <line x1="190" y1="144" x2="430" y2="144" class="l-muted" stroke-width="1"/>
+  <text x="176" y="118" class="t s-gate" font-size="15" text-anchor="end">⟨+|</text>
+  <text x="176" y="134" class="ts s-muted" font-size="11" text-anchor="end">row 1 of H†</text>
+  <text x="176" y="178" class="t s-gate" font-size="15" text-anchor="end">⟨−|</text>
+  <text x="176" y="194" class="ts s-muted" font-size="11" text-anchor="end">row 2 of H†</text>
+  <text x="250" y="119" class="t s-keep" font-size="14" text-anchor="middle">⟨+|+⟩ = 1</text>
+  <text x="370" y="119" class="t s-other" font-size="14" text-anchor="middle">⟨+|−⟩ = 0</text>
+  <text x="250" y="179" class="t s-other" font-size="14" text-anchor="middle">⟨−|+⟩ = 0</text>
+  <text x="370" y="179" class="t s-keep" font-size="14" text-anchor="middle">⟨−|−⟩ = 1</text>
+  <text x="450" y="104" class="ts s-keep" font-size="13">diagonal: squared</text>
+  <text x="450" y="122" class="ts s-keep" font-size="13">lengths of columns</text>
+  <text x="450" y="158" class="ts s-other" font-size="13">off-diagonal: overlaps</text>
+  <text x="450" y="176" class="ts s-other" font-size="13">of different columns</text>
+  <text x="190" y="234" class="ts s-ink" font-size="13">H†H = I  ⇔  columns of H orthonormal ✓</text>
+</svg>
+<figcaption>The completed table: identity.</figcaption>
+    </figure>
+    <p>\(H\) is real, so \(H^\dagger = H^{\mathsf T} = H\) (it is also symmetric). Row 1 of \(H^\dagger\) is \(\tfrac{1}{\sqrt2}(1,\ 1)\) (the bra \(\langle+|\)); column 2 of \(H\) is \(\tfrac{1}{\sqrt2}(1,\ -1)\) (the ket \(|-\rangle\)):</p>
+    <div class="math-scroll">\[ (H^\dagger H)_{12} = \tfrac{1}{\sqrt2}\cdot\tfrac{1}{\sqrt2} + \tfrac{1}{\sqrt2}\cdot\big(-\tfrac{1}{\sqrt2}\big) = \tfrac12 - \tfrac12 = 0 = \langle+|-\rangle . \]</div>
+    <p>The other off-diagonal is its conjugate, \(\langle-|+\rangle = 0\); the diagonal entries are \(\tfrac12 + \tfrac12 = 1\). Colab prints <code>[[ 1. -0.] [-0.  1.]]</code>; the <code>-0.</code> is a rounding residue of about \(-2\times10^{-17}\), i.e. zero.</p>
+  </details>
+</div>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="step-5" aria-labelledby="h-step-5">
+<div class="progress"><span class="plabel">Step 5 of 5</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-step-5" tabindex="-1">Step 5: Rows too, and the Bell basis as columns of a unitary</h2>
+
+<p class="part">Intuition</p>
+<p>Step 4 was about columns. A unitary's rows are orthonormal too. The direct calculation on rows gets tangled in where the conjugates go, so we take a detour: flip the matrix over its diagonal (transpose), which turns rows into columns, and show the flipped matrix is still unitary. Then we read the Bell circuit's matrix column by column and get a free theorem: the Bell states are an orthonormal basis.</p>
+
+<p class="part">The concrete case</p>
+<p>The Bell circuit (H on \(Y\), then CNOT with control \(Y\), target \(X\)) as a \(4\times4\) matrix. Column \(k\) is the output for input \(|k\rangle\), with kets \(|xy\rangle\) ordered \(00, 01, 10, 11\).</p>
+<figure>
+<svg viewBox="0 0 660 330" role="img" aria-label="The 4 by 4 Bell circuit matrix, 1 over root 2 times rows (1,1,0,0), (0,0,1,-1), (0,0,1,1), (1,-1,0,0). Its columns are Phi plus, Phi minus, Psi plus and minus Psi minus. Rows 1 and 4 are outlined; their overlap is one half of 1 minus 1, which is 0.">
+  <text x="14" y="24" class="ts s-ink" font-size="14" font-weight="600">Bell circuit U: column k = U|k⟩</text>
+  <text x="142" y="62" class="ts s-muted" font-size="11" text-anchor="end">input →</text>
+  <text x="188" y="66" class="t s-ink" font-size="13" text-anchor="middle">|00⟩</text>
+  <text x="264" y="66" class="t s-ink" font-size="13" text-anchor="middle">|01⟩</text>
+  <text x="340" y="66" class="t s-ink" font-size="13" text-anchor="middle">|10⟩</text>
+  <text x="416" y="66" class="t s-ink" font-size="13" text-anchor="middle">|11⟩</text>
+  <rect x="150" y="80" width="228" height="160" class="f-keep-soft"/>
+  <rect x="378" y="80" width="76" height="160" class="f-other-soft"/>
+  <rect x="150" y="80" width="304" height="160" class="l-muted" stroke-width="1"/>
+  <line x1="226" y1="80" x2="226" y2="240" class="l-faint" stroke-width="1"/>
+  <line x1="302" y1="80" x2="302" y2="240" class="l-faint" stroke-width="1"/>
+  <line x1="378" y1="80" x2="378" y2="240" class="l-faint" stroke-width="1"/>
+  <line x1="150" y1="120" x2="454" y2="120" class="l-faint" stroke-width="1"/>
+  <line x1="150" y1="160" x2="454" y2="160" class="l-faint" stroke-width="1"/>
+  <line x1="150" y1="200" x2="454" y2="200" class="l-faint" stroke-width="1"/>
+  <text x="12" y="166" class="t s-ink" font-size="14">U = 1/√2 ×</text>
+  <text x="142" y="105" class="t s-muted" font-size="12" text-anchor="end">⟨00|</text>
+  <text x="142" y="145" class="t s-muted" font-size="12" text-anchor="end">⟨01|</text>
+  <text x="142" y="185" class="t s-muted" font-size="12" text-anchor="end">⟨10|</text>
+  <text x="142" y="225" class="t s-muted" font-size="12" text-anchor="end">⟨11|</text>
+  <g class="t s-ink" font-size="15" text-anchor="middle">
+    <text x="188" y="105">1</text><text x="264" y="105">1</text><text x="340" y="105">0</text><text x="416" y="105">0</text>
+    <text x="188" y="145">0</text><text x="264" y="145">0</text><text x="340" y="145">1</text><text x="416" y="145">−1</text>
+    <text x="188" y="185">0</text><text x="264" y="185">0</text><text x="340" y="185">1</text><text x="416" y="185">1</text>
+    <text x="188" y="225">1</text><text x="264" y="225">−1</text><text x="340" y="225">0</text><text x="416" y="225">0</text>
+  </g>
+  <rect x="152" y="83" width="300" height="34" rx="4" class="l-gate" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <rect x="152" y="203" width="300" height="34" rx="4" class="l-gate" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="188" y="264" class="t s-keep" font-size="15" text-anchor="middle">Φ⁺</text>
+  <text x="264" y="264" class="t s-keep" font-size="15" text-anchor="middle">Φ⁻</text>
+  <text x="340" y="264" class="t s-keep" font-size="15" text-anchor="middle">Ψ⁺</text>
+  <text x="416" y="264" class="t s-other" font-size="15" text-anchor="middle">−Ψ⁻</text>
+  <text x="470" y="98" class="ts s-gate" font-size="12">row 1 · row 4 (blue):</text>
+  <text x="470" y="116" class="t s-gate" font-size="12">½(1·1 + 1·(−1)) = 0</text>
+  <text x="470" y="160" class="ts s-keep" font-size="12">columns: unit, ⊥</text>
+  <text x="470" y="178" class="ts s-keep" font-size="12">→ U†U = I</text>
+  <text x="470" y="216" class="ts s-gate" font-size="12">rows: unit, ⊥</text>
+  <text x="470" y="234" class="ts s-gate" font-size="12">→ Uᵀ unitary too</text>
+  <text x="14" y="296" class="ts s-muted" font-size="12">Column 4 carries a minus sign: the circuit makes −Ψ⁻ from |11⟩. A sign does not change length or orthogonality.</text>
+  <text x="14" y="316" class="ts s-muted" font-size="12">Teal/amber: columns (Bell states). Blue dashed: two of the rows, checked against each other.</text>
+</svg>
+<figcaption>Entries are multiplied by \(1/\sqrt2\). Reading down column 1: \(\tfrac{1}{\sqrt2}(|00\rangle + |11\rangle) = |\Phi^+\rangle\); column 4: \(\tfrac{1}{\sqrt2}(-|01\rangle + |10\rangle) = -|\Psi^-\rangle\). Reading across, each row is also a unit vector, and the outlined rows 1 and 4 are orthogonal.</figcaption>
+</figure>
+
+<p class="part">Definition</p>
+<ul>
+  <li>The <strong>transpose</strong> \(U^{\mathsf T}\): \((U^{\mathsf T})_{jk} = U_{kj}\). It turns row \(j\) of \(U\) into column \(j\) of \(U^{\mathsf T}\).</li>
+  <li>The <strong>entrywise conjugate</strong> \(\overline{U}\): \((\overline{U})_{jk} = \overline{U_{jk}}\), no transposing.</li>
+  <li>So \(U^\dagger = \overline{U}^{\mathsf T}\), and conjugating a product conjugates each factor: \(\overline{AB} = \overline{A}\,\overline{B}\).</li>
+  <li>“The rows of \(U\) are orthonormal” means: the rows, each stood up as a column (that is, the columns of \(U^{\mathsf T}\)), form an orthonormal set.</li>
+</ul>
+
+<p class="part">Derivation</p>
+<h3>1. \(U\) unitary ⇒ \(U^{\mathsf T}\) unitary</h3>
+<ol>
+  <li>The conjugate transpose of \(U^{\mathsf T}\) is \((U^{\mathsf T})^\dagger = \overline{(U^{\mathsf T})}^{\mathsf T} = \overline{U}\) (transposing twice undoes itself; only the conjugate is left).</li>
+  <li>So \((U^{\mathsf T})^\dagger\,U^{\mathsf T} = \overline{U}\,U^{\mathsf T}\).</li>
+  <li>Write \(U^{\mathsf T} = \overline{\,\overline{U}^{\mathsf T}\,} = \overline{U^\dagger}\). Then \(\overline{U}\,U^{\mathsf T} = \overline{U}\;\overline{U^\dagger} = \overline{UU^\dagger}\).</li>
+  <li>Step 4 showed \(UU^\dagger = I\) for a square unitary. So \(\overline{UU^\dagger} = \overline{I} = I\).</li>
+</ol>
+<p>Hence \(U^{\mathsf T}\) is unitary. The same argument with \(U^{\mathsf T}\) in place of \(U\) gives the converse, so \(U\) is unitary ⇔ \(U^{\mathsf T}\) is unitary.</p>
+<h3>2. Rows of \(U\) = columns of \(U^{\mathsf T}\)</h3>
+<p>By Step 4 applied to \(U^{\mathsf T}\), its columns are orthonormal; those columns are the rows of \(U\). Together:</p>
+<div class="math-scroll">\[ U \text{ unitary} \iff \text{columns of } U \text{ orthonormal} \iff \text{rows of } U \text{ orthonormal.} \]</div>
+<h3>3. The Bell basis, for free</h3>
+<p>The Bell circuit is built from gates, so its matrix \(U\) is unitary (a product of unitaries is unitary: \((AB)^\dagger AB = B^\dagger A^\dagger A B = I\)). Its columns are \(|\Phi^+\rangle, |\Phi^-\rangle, |\Psi^+\rangle, -|\Psi^-\rangle\), so these four are orthonormal, and multiplying one by \(-1\) changes neither its length nor any overlap with zero. So \(\{|\Phi^+\rangle, |\Phi^-\rangle, |\Psi^+\rangle, |\Psi^-\rangle\}\) is an orthonormal basis, with no 16-entry Gram table to compute by hand.</p>
+<h3>4. Any orthonormal set is the first columns of some unitary</h3>
+<p>Given an orthonormal set of \(m < n\) vectors: extend it to an orthonormal basis by Gram–Schmidt (Step 3), stack the \(n\) vectors as columns, and Step 4 says the result is unitary. Example: \(\{|+\rangle\}\) extends to \(\{|+\rangle, |-\rangle\}\), and the matrix with those columns is \(H\).</p>
+
+<p class="part">Verification</p>
+<ul>
+  <li>Rows of \(H\): \(\tfrac{1}{\sqrt2}(1, 1)\) and \(\tfrac{1}{\sqrt2}(1, -1)\), the same as its columns (\(H\) is symmetric), orthonormal. ✓</li>
+  <li>Rows 1 and 4 of the Bell \(U\) (the blue outlines): \(\tfrac12\big(1\cdot1 + 1\cdot(-1) + 0 + 0\big) = 0\); each row has squared length \(\tfrac12(1 + 1) = 1\). Rows 2 and 3: \(\tfrac12\big(1\cdot1 + (-1)\cdot1\big) = 0\). Rows 1 and 2 share no non-zero slot, so 0. ✓</li>
+</ul>
+<div class="box">
+  <strong>In Colab:</strong> banner <code>Concept 3: U†U = I  &lt;=&gt;  columns orthonormal  &lt;=&gt;  rows orthonormal</code>, the last three lines. They print <code>Bell U: U†U = I ? True</code>, <code>Bell U columns (= Bell states) orthonormal ? True</code> and <code>Bell U rows orthonormal ? True</code>. <code>gram(*UB.T)</code> builds the Gram table of the columns, <code>gram(*UB)</code> of the rows.
+</div>
+
+<p class="part">What it means</p>
+<p>A circuit is a change of orthonormal basis. Running the Bell circuit forward turns standard-basis inputs into Bell states; running it backwards (\(U^\dagger\)) turns Bell states into standard-basis states, which a standard-basis measurement can read. That is how a Bell-basis measurement is done in practice, and it works only because the Bell states are orthonormal. Conversely, any orthonormal set you want to prepare can be the output of some gate.</p>
+
+<p class="part">Digest</p>
+<p class="takeaway">Takeaway: unitary ⇔ orthonormal columns ⇔ orthonormal rows (via \(U^{\mathsf T}\)); reading a circuit's matrix column by column proves its outputs form an orthonormal basis.</p>
+
+<div class="checkpoint" data-answer="" data-tol="0.005" data-alt="yes|y|true|unitary|itisunitary|yes,unitary" data-wrong="no|n|false|notunitary" data-hint="Type yes or no, or press “I’ve tried it”.">
+  <h3>Checkpoint</h3>
+  <p>Is the matrix with rows \((1, 0)\) and \((0, i)\), that is \(R = \begin{pmatrix}1&0\\0&i\end{pmatrix}\), unitary? Check its rows (or its columns). Type yes or no.</p>
+  <div class="cp-controls">
+    <label>unitary? <input class="cp-input" type="text" autocomplete="off" spellcheck="false" placeholder="yes or no"></label>
+    <button type="button" class="btn cp-check">Check</button>
+    <button type="button" class="btn quiet cp-tried">I've tried it</button>
+  </div>
+  <p class="cp-feedback" aria-live="polite"></p>
+  <details>
+    <summary>Answer and working</summary>
+    <p><strong>Yes. \(R^\dagger R = I\). (\(R\) is the phase gate \(S\) from Sitting 1.)</strong></p>
+    <ul>
+      <li>Row 2 is \((0, i)\). Its squared length is \(\overline{0}\cdot0 + \overline{i}\cdot i = (-i)(i) = 1\). The common slip is to forget the conjugate and compute \(i\cdot i = -1\), which would wrongly say “not unit”.</li>
+      <li>Row 1 is \((1, 0)\), squared length 1. Overlap of the rows: \(\overline{1}\cdot0 + \overline{0}\cdot i = 0\).</li>
+      <li>As a matrix product: \(R^\dagger = \begin{pmatrix}1&0\\0&-i\end{pmatrix}\), so \(R^\dagger R = \begin{pmatrix}1&0\\0&(-i)(i)\end{pmatrix} = \begin{pmatrix}1&0\\0&1\end{pmatrix}\). ✓</li>
+    </ul>
+    <p>Checked in Python: <code>np.allclose(R.conj().T @ R, np.eye(2))</code> gives <code>True</code>. A diagonal matrix is unitary exactly when every diagonal entry has size 1.</p>
+  </details>
+</div>
+
+<details class="codeblock"><summary><span class="code-tag">Python</span> Code for step 5</summary><p class="code-note">Open this after you have answered the checkpoint: the comments and output show the answer. The code runs in order with the earlier steps (the full script is <code>qiskit_lesson03_colab.py</code>).</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="n">show</span><span class="p">(</span><span class="s2">&quot;Concept 3: U†U = I  &lt;=&gt;  columns orthonormal  &lt;=&gt;  rows orthonormal&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;H: U†U =</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">H</span><span class="o">.</span><span class="n">conj</span><span class="p">()</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">H</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="n">UB</span> <span class="o">=</span> <span class="n">Operator</span><span class="p">(</span><span class="n">bell</span><span class="p">)</span><span class="o">.</span><span class="n">data</span>                            <span class="c1"># the Bell circuit from 1.5</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Bell U: U†U = I ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">UB</span><span class="o">.</span><span class="n">conj</span><span class="p">()</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">UB</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">4</span><span class="p">)))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Bell U columns (= Bell states) orthonormal ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">gram</span><span class="p">(</span><span class="o">*</span><span class="n">UB</span><span class="o">.</span><span class="n">T</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">4</span><span class="p">)))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Bell U rows orthonormal ?&quot;</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">gram</span><span class="p">(</span><span class="o">*</span><span class="n">UB</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">4</span><span class="p">)))</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Concept 3: U†U = I  &lt;=&gt;  columns orthonormal  &lt;=&gt;  rows orthonormal
+============================================================
+H: U†U =
+ [[ 1. -0.]
+ [-0.  1.]]
+Bell U: U†U = I ? True
+Bell U columns (= Bell states) orthonormal ? True
+Bell U rows orthonormal ? True
+</pre></details></details>
+</section>
+
+<!-- ======================================================= -->
+<section class="step" id="consolidation" aria-labelledby="h-consolidation">
+<div class="progress"><span class="plabel">Consolidation</span><span class="dots" aria-label="Progress"></span></div>
+<h2 id="h-consolidation" tabindex="-1">Consolidation</h2>
+
+<h3>Digest of the sitting</h3>
+<ul>
+  <li>Orthogonal: \(\langle\psi_j|\psi_k\rangle = 0\) for \(j\ne k\). Orthonormal: also unit length, \(\langle\psi_j|\psi_k\rangle = \delta_{jk}\), i.e. the Gram table \(V^\dagger V\) is the identity. \(\{|0\rangle, 2|1\rangle\}\) and any set containing the zero vector are orthogonal but not orthonormal.</li>
+  <li>An orthonormal basis is \(n\) orthonormal vectors in \(n\) dimensions (\(2^n\) for \(n\) qubits); in it, coordinates are shadows \(\langle\psi_k|v\rangle\). \(\{|0\rangle, |+\rangle\}\) is a basis but not orthogonal (\(\langle0|+\rangle = 1/\sqrt2\)).</li>
+  <li>Gram–Schmidt: \(w = v - \sum_j\langle\psi_j|v\rangle|\psi_j\rangle\), then normalise; \(\{|+\rangle\}\) with \(v = |0\rangle\) gives \(w = \tfrac12(|0\rangle - |1\rangle)\) and then \(|-\rangle\).</li>
+  <li>\((U^\dagger U)_{jk} = \langle\text{col}_j|\text{col}_k\rangle\), so unitary ⇔ orthonormal columns; for square matrices \(U^\dagger U = I\) forces \(UU^\dagger = I\); and \(U\) unitary ⇔ \(U^{\mathsf T}\) unitary gives orthonormal rows.</li>
+  <li>The Bell circuit's matrix is unitary with columns \(\Phi^+, \Phi^-, \Psi^+, -\Psi^-\), so the Bell states form an orthonormal basis. Any orthonormal set is the first columns of some unitary (\(\{|+\rangle\}\to H\)).</li>
+</ul>
+<p><strong>The distinction to keep:</strong> perpendicular is not enough and unit length is not enough; a unitary needs both, column by column, and both are visible at once in one table, \(U^\dagger U\).</p>
+
+<h3>Check questions</h3>
+<p>Work them by hand first. The Colab section <code>SITTING 3a CHECK QUESTIONS</code> has matching fill-in variables (<code>my_3a</code>, <code>my_3b</code>, <code>my_3c</code>); set <code>SHOW_ANSWERS_3 = True</code> only after trying.</p>
+<ol type="a">
+  <li>Is \(\Big\{\tfrac{1}{\sqrt2}(|0\rangle + i|1\rangle),\ \tfrac{1}{\sqrt2}(|0\rangle - i|1\rangle)\Big\}\) orthonormal? True or False.</li>
+  <li>The first column of a \(2\times2\) unitary is \(\tfrac{1}{\sqrt2}(|0\rangle + i|1\rangle)\). Give a second column, as two amplitudes \([a_0, a_1]\).</li>
+  <li>Is \(M = \begin{pmatrix}1&1\\0&1\end{pmatrix}\) unitary? True or False.</li>
+</ol>
+
+<details>
+  <summary>Answer key (open after trying)</summary>
+  <h3>(a) True</h3>
+  <p>Call the vectors \(u_1 = \tfrac{1}{\sqrt2}(1,\ i)\) and \(u_2 = \tfrac{1}{\sqrt2}(1,\ -i)\).</p>
+  <ul>
+    <li>Lengths: \(\langle u_1|u_1\rangle = \tfrac12\big(\overline{1}\cdot1 + \overline{i}\cdot i\big) = \tfrac12(1 + 1) = 1\), and likewise \(\langle u_2|u_2\rangle = \tfrac12\big(1 + (i)(-i)\big) = 1\).</li>
+    <li>Overlap: conjugate \(u_1\)'s amplitudes, \((1, i)\to(1, -i)\), then multiply by \(u_2\)'s:</li>
+  </ul>
+  <div class="math-scroll">\[ \langle u_1|u_2\rangle = \tfrac12\big(1\cdot1 + \overline{i}\cdot(-i)\big) = \tfrac12\big(1 + (-i)(-i)\big) = \tfrac12(1 - 1) = 0 . \]</div>
+  <p>Gram table = \(I\). Without the conjugate you would get \(\tfrac12(1 + i(-i)) = 1\) and wrongly conclude they overlap fully.</p>
+
+  <h3>(b) \(\tfrac{1}{\sqrt2}(|0\rangle - i|1\rangle) = [1/\sqrt2,\ -i/\sqrt2]\), or any phase times it</h3>
+  <p>The columns must be orthonormal (Step 4). By (a), \(u_2\) works. In 2 dimensions the direction perpendicular to \(u_1\) is fixed, so the only freedom is a unit-size factor: \(e^{i\theta}u_2\). For example \(-u_2 = [-1/\sqrt2,\ i/\sqrt2]\) or \(i\,u_2 = [i/\sqrt2,\ 1/\sqrt2]\). Check the last one: \(\langle u_1|\,i u_2\rangle = i\cdot 0 = 0\), length \(\tfrac12(1 + 1) = 1\). Resulting unitary, for the first choice: \(\tfrac{1}{\sqrt2}\begin{pmatrix}1&1\\i&-i\end{pmatrix}\), whose \(U^\dagger U = I\) (checked in Python).</p>
+
+  <h3>(c) False</h3>
+  <p>Columns \((1, 0)\) and \((1, 1)\). The second has squared length \(1 + 1 = 2\ne1\), and their overlap is \(1\cdot1 + 0\cdot1 = 1 \neq 0\). So</p>
+  <div class="math-scroll">\[ M^\dagger M = \begin{pmatrix}1&0\\1&1\end{pmatrix}\begin{pmatrix}1&1\\0&1\end{pmatrix} = \begin{pmatrix}1&1\\1&2\end{pmatrix} \neq I, \]</div>
+  <p>exactly the Gram table of the columns, as Colab prints. (Note \(\det M = 1\): an invertible matrix need not be unitary.)</p>
+</details>
+
+<h3>Next</h3>
+<p><strong>Next (Sitting 3b: projections):</strong> the outer product \(|\psi\rangle\langle\psi|\), the matrix that keeps a vector's shadow along \(|\psi\rangle\) and deletes the rest; why applying it twice changes nothing, and why that needs \(|\psi\rangle\) to be a unit vector.</p>
+
+<details class="codeblock" open><summary><span class="code-tag">Python</span> Check questions in code (fill in your answers, then run)</summary><p class="code-note">Replace each <code>None</code> with your answer (write i as <code>1j</code>) and run. Set the <code>SHOW_ANSWERS…</code> switch to <code>True</code> to print the key.</p><div class="code-wrap"><button type="button" class="copy-code" aria-label="Copy code">Copy</button><pre class="hl"><code><span class="c1"># ============================================================</span>
+<span class="c1"># SITTING 3a CHECK QUESTIONS</span>
+<span class="c1">#   (a) Is { (|0&gt; + i|1&gt;)/√2 , (|0&gt; − i|1&gt;)/√2 } orthonormal?   True / False</span>
+<span class="c1">#   (b) The first column of a 2x2 unitary is (|0&gt; + i|1&gt;)/√2.</span>
+<span class="c1">#       Give a second column, as a list [amp0, amp1].  (i = 1j, √2 = np.sqrt(2))</span>
+<span class="c1">#   (c) Is M = [[1, 1], [0, 1]] unitary?   True / False</span>
+<span class="c1"># ============================================================</span>
+<span class="n">my_3a</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_3b</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="n">my_3c</span> <span class="o">=</span> <span class="kc">None</span>
+
+<span class="n">show</span><span class="p">(</span><span class="s2">&quot;Checking your sitting 3a answers&quot;</span><span class="p">)</span>
+<span class="n">u1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="n">j</span><span class="p">])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">u2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="n">j</span><span class="p">])</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">M</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]])</span>
+<span class="n">ans_3a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">gram</span><span class="p">(</span><span class="n">u1</span><span class="p">,</span> <span class="n">u2</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
+<span class="n">ans_3c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">M</span><span class="o">.</span><span class="n">conj</span><span class="p">()</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">M</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a):&quot;</span><span class="p">,</span> <span class="s2">&quot;not answered&quot;</span> <span class="k">if</span> <span class="n">my_3a</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">my_3a</span> <span class="o">==</span> <span class="n">ans_3a</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">))</span>
+<span class="k">if</span> <span class="n">my_3b</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(b): not answered&quot;</span><span class="p">)</span>
+<span class="k">else</span><span class="p">:</span>
+    <span class="n">ok_b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">gram</span><span class="p">(</span><span class="n">u1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">my_3b</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)),</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span> <span class="n">atol</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(b):&quot;</span><span class="p">,</span> <span class="s2">&quot;correct (any column orthonormal to the first works)&quot;</span> <span class="k">if</span> <span class="n">ok_b</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(c):&quot;</span><span class="p">,</span> <span class="s2">&quot;not answered&quot;</span> <span class="k">if</span> <span class="n">my_3c</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="s2">&quot;correct&quot;</span> <span class="k">if</span> <span class="n">my_3c</span> <span class="o">==</span> <span class="n">ans_3c</span> <span class="k">else</span> <span class="s2">&quot;not yet, try again&quot;</span><span class="p">))</span>
+
+<span class="n">SHOW_ANSWERS_3</span> <span class="o">=</span> <span class="kc">False</span>
+
+<span class="k">if</span> <span class="n">SHOW_ANSWERS_3</span><span class="p">:</span>
+    <span class="n">show</span><span class="p">(</span><span class="s2">&quot;Sitting 3a answer key&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(a) True.  Lengths: ½(1 + 1) = 1 each.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    Overlap: ½(1·1 + (i)*·(−i)) = ½(1 + (−i)(−i)) = ½(1 − 1) = 0&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    table:</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">gram</span><span class="p">(</span><span class="n">u1</span><span class="p">,</span> <span class="n">u2</span><span class="p">))</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(b) [1/√2, −i/√2], i.e. (|0&gt; − i|1&gt;)/√2.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    Any phase times it also works, e.g. [−1/√2, i/√2] or [i/√2, 1/√2].&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    Reason: the columns must be orthonormal, and in 2D the perpendicular&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    direction is fixed up to a phase.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;(c) False.  Columns (1,0) and (1,1): second has length² 2, and &lt;col1|col2&gt; = 1 ≠ 0.&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;    M†M =</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">M</span><span class="o">.</span><span class="n">conj</span><span class="p">()</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">M</span><span class="p">)</span>
+</code></pre></div><details class="code-out"><summary>Output</summary><pre class="out">
+============================================================
+Checking your sitting 3a answers
+============================================================
+(a): not answered
+(b): not answered
+(c): not answered
+</pre></details></details>
+</section>
+
+</main>
+<script>
+(function () {
+  var root = document.documentElement;
+  try {
+    var panels = Array.prototype.slice.call(document.querySelectorAll('section.step'));
+    if (panels.length < 2) return;
+    var LAST = panels.length - 1;            /* the consolidation panel */
+    var KEY = 'lesson03-sitting3a-progress-v1';
+    var unlocked = 0, current = 0;           /* unlocked = highest panel index the learner may open */
+
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(KEY) || 'null');
+      if (saved && typeof saved.u === 'number' && typeof saved.c === 'number') {
+        unlocked = Math.max(0, Math.min(LAST, Math.floor(saved.u)));
+        current = Math.max(0, Math.min(unlocked, Math.floor(saved.c)));
+      }
+    } catch (e) {}
+    function save() {
+      try { window.localStorage.setItem(KEY, JSON.stringify({ u: unlocked, c: current })); } catch (e) {}
+    }
+
+    /* small arithmetic parser: numbers, + - * /, parentheses, √ or sqrt */
+    function evaluate(raw) {
+      var s = String(raw).toLowerCase().replace(/[−–—]/g, '-').replace(/[×·]/g, '*')
+                         .replace(/sqrt/g, '√').replace(/\s+/g, '').replace(/°$/, '');
+      if (!s) return null;
+      var i = 0;
+      function peek() { return s.charAt(i); }
+      function num() {
+        var m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));
+        if (!m) throw new Error('bad');
+        i += m[0].length; return parseFloat(m[0]);
+      }
+      function factor() {
+        var c = peek();
+        if (c === '+') { i++; return factor(); }
+        if (c === '-') { i++; return -factor(); }
+        if (c === '√') { i++; return Math.sqrt(factor()); }
+        if (c === '(') { i++; var v = expr(); if (peek() !== ')') throw new Error('bad'); i++; return v; }
+        return num();
+      }
+      function term() {
+        var v = factor();
+        for (;;) {
+          var c = peek();
+          if (c === '*' || c === '/') { i++; var w = factor(); v = (c === '*') ? v * w : v / w; }
+          else if (c === '√' || c === '(') { v = v * factor(); }
+          else return v;
+        }
+      }
+      function expr() {
+        var v = term();
+        for (;;) {
+          var c = peek();
+          if (c === '+' || c === '-') { i++; var w = term(); v = (c === '+') ? v + w : v - w; }
+          else return v;
+        }
+      }
+      try { var v = expr(); return (i === s.length && isFinite(v)) ? v : null; } catch (e) { return null; }
+    }
+
+    /* progress dots and Back / Next controls in every panel */
+    panels.forEach(function (panel, idx) {
+      var dots = panel.querySelector('.dots');
+      if (dots) {
+        panels.forEach(function (_, j) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'dot' + (j === LAST ? ' final' : '');
+          b.setAttribute('data-go', String(j));
+          b.setAttribute('aria-label', j === LAST ? 'Consolidation' : 'Step ' + (j + 1));
+          b.addEventListener('click', function () { go(j, true); });
+          dots.appendChild(b);
+        });
+      }
+      var nav = document.createElement('div');
+      nav.className = 'stepnav';
+      nav.innerHTML = '<button type="button" class="btn quiet nav-back">← Back</button>' +
+                      '<span class="nav-status" aria-live="polite"></span>' +
+                      (idx < LAST ? '<button type="button" class="btn nav-next">' +
+                        (idx === LAST - 1 ? 'Go to consolidation →' : 'Next step →') + '</button>' : '');
+      panel.appendChild(nav);
+      nav.querySelector('.nav-back').addEventListener('click', function () { go(idx - 1, true); });
+      var nx = nav.querySelector('.nav-next');
+      if (nx) nx.addEventListener('click', function () { go(idx + 1, true); });
+    });
+
+    /* checkpoints: committing (a typed answer or "I've tried it") unlocks the next panel */
+    Array.prototype.slice.call(document.querySelectorAll('.checkpoint')).forEach(function (cp) {
+      var panel = cp.closest('section.step');
+      var idx = panels.indexOf(panel);
+      var input = cp.querySelector('.cp-input');
+      var fb = cp.querySelector('.cp-feedback');
+      var target = parseFloat(cp.getAttribute('data-answer'));
+      var tol = parseFloat(cp.getAttribute('data-tol') || '0.005');
+      var alts = (cp.getAttribute('data-alt') || '').split('|').filter(Boolean).map(function (a) {
+        return a.toLowerCase().replace(/\s+/g, '');
+      });
+      var wrongs = (cp.getAttribute('data-wrong') || '').split('|').filter(Boolean).map(function (a) {
+        return a.toLowerCase().replace(/\s+/g, '');
+      });
+      var hint = cp.getAttribute('data-hint') ||
+                 'Type a number (for example 0.5, 1/2, -1 or (2+√3)/4), or press “I’ve tried it”.';
+      function say(text, cls) { fb.textContent = text; fb.className = 'cp-feedback' + (cls ? ' ' + cls : ''); }
+      cp.querySelector('.cp-check').addEventListener('click', function () {
+        var raw = input.value;
+        var key = raw.toLowerCase().replace(/\s+/g, '').replace(/−/g, '-');
+        var ok;
+        if (alts.indexOf(key) !== -1) { ok = true; }
+        else if (wrongs.indexOf(key) !== -1) { ok = false; }
+        else {
+          var v = evaluate(raw);
+          if (v === null) {
+            say(hint, '');
+            return;
+          }
+          ok = Math.abs(v - target) <= tol;
+        }
+        if (ok) say('Correct. Open the working below to compare your reasoning; the next step is now open.', 'ok');
+        else say('Not yet. Your answer is recorded and the next step is open, but first open the working below to see where it differs.', 'no');
+        commit(idx);
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); cp.querySelector('.cp-check').click(); }
+      });
+      cp.querySelector('.cp-tried').addEventListener('click', function () {
+        say('Noted. Open the working below and compare it with what you wrote; the next step is now open.', '');
+        commit(idx);
+      });
+    });
+
+    function commit(idx) {
+      if (unlocked < idx + 1) unlocked = Math.min(LAST, idx + 1);
+      save(); render();
+    }
+
+    function go(j, user) {
+      if (j < 0 || j > unlocked || j > LAST) return;
+      current = j; save(); render();
+      if (user) {
+        var top = panels[j].getBoundingClientRect().top + window.pageYOffset - 8;
+        window.scrollTo(0, Math.max(0, top));
+        var h = panels[j].querySelector('h2');
+        if (h) { try { h.focus({ preventScroll: true }); } catch (e) { h.focus(); } }
+      }
+    }
+
+    function render() {
+      panels.forEach(function (panel, idx) {
+        panel.classList.toggle('is-current', idx === current);
+        Array.prototype.slice.call(panel.querySelectorAll('.dot')).forEach(function (d) {
+          var j = parseInt(d.getAttribute('data-go'), 10);
+          d.classList.toggle('is-here', j === current);
+          d.classList.toggle('is-open', j <= unlocked);
+          d.disabled = j > unlocked;
+          if (j === current) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
+        });
+        var back = panel.querySelector('.nav-back');
+        if (back) back.disabled = idx === 0;
+        var nx = panel.querySelector('.nav-next');
+        if (nx) nx.disabled = idx >= unlocked;
+        var st = panel.querySelector('.nav-status');
+        if (st) {
+          st.textContent = (idx < LAST && idx >= unlocked)
+            ? 'Answer the checkpoint, or press “I’ve tried it”, to open the next step.'
+            : (idx === LAST ? 'All five steps done.' : '');
+        }
+      });
+    }
+
+    render();
+    root.classList.add('paced');
+  } catch (err) {
+    root.classList.remove('paced');   /* fall back to showing every step */
+  }
+})();
+</script>
+
+<script id="code-copy">
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.copy-code'); if (!b) return;
+  var t = b.parentNode.querySelector('pre.hl').innerText;
+  var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1200); };
+  try { navigator.clipboard.writeText(t).then(done, done); } catch (err) { done(); }
+});
+</script>
+</body>
+</html>
